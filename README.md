@@ -1,4 +1,4 @@
-# Workiva Product Skills
+# Workiva Product Skills v2
 
  A shared library of AI-ready skill files for Workiva product teams.
 
