@@ -1,6 +1,6 @@
 ---
 name: opportunity-proposal-workiva
-description: Guides PMs through writing a compelling Workiva Opportunity Proposal — the pre-planning document required before an initiative can be prioritized. Use when starting, drafting, reviewing, or pressure-testing an Opportunity Proposal. Covers all four sections: Executive Summary, Prioritization Context, Product Discovery, and Mock Announcement. Upstream of the Product Brief — what gets approved here becomes the foundation for everything the Product Brief documents.
+description: "Guides PMs through writing a compelling Workiva Opportunity Proposal — the pre-planning document required before an initiative can be prioritized. Use when starting, drafting, reviewing, or pressure-testing an Opportunity Proposal. Covers all four sections: Executive Summary, Prioritization Context, Product Discovery, and Mock Announcement. Upstream of the Product Brief — what gets approved here becomes the foundation for everything the Product Brief documents."
 ---
 
 # Opportunity Proposal — Workiva
