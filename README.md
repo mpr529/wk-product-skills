@@ -59,3 +59,7 @@ Each skill file includes:
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose, draft, and get a new skill reviewed.
 
 This is a shared asset. The goal is a library that reflects how Workiva's best product leaders think and work — not generic PM advice.
+
+To learn more about contributing in GitHub, check out this link: https://www.scrolly.to/s/github-101
+
+To learn more about contributing in Guthub, check out this link: https://www.scrolly.to/s/github-101
