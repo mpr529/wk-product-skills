@@ -25,11 +25,21 @@ The core idea is the same regardless of which AI tool you use: **paste the skill
 
 ### Cursor *(available to some)*
 
+**One-time setup — reference skills in this repo directly:**
+
 1. Open your working document or notes folder in Cursor
 2. In the chat, use `@` to reference the skill file directly: `@product-brief-workiva/SKILL.md`
 3. Ask your question — Cursor will use the skill as context
 
-Or add the skill folder to your project context so it's always available.
+**Make skills available in every project (recommended):**
+
+If you want the Workiva skills to be available no matter what repo you have open, you can sync them to your user-level Cursor skills folder. You do not need to run any commands yourself — just open **this repo** in Cursor and type:
+
+> *"Sync skills to my user profile"*
+
+Cursor will use the **[sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md)** skill to copy each skill into your personal Cursor folder. After that, the product skills show up automatically in any project.
+
+Run this again any time you pull updates from the repo to keep your local copies current.
 
 ---
 
