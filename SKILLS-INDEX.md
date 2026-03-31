@@ -12,6 +12,7 @@ A quick reference for all skills in this library. Each skill is a structured fil
 | W2 | **[product-brief-workiva](product-brief-workiva/SKILL.md)** | Starting, drafting, reviewing, or pressure-testing any section of a Workiva Product Brief | Covers all sections: JTBD problem framing, GSM metrics, KPRs, Amplitude tracking plan, and the Pre-EAP → EAP → Beta → LA → GA launch milestone framework |
 | W3 | **[opportunity-proposal-workiva](opportunity-proposal-workiva/SKILL.md)** | Starting, drafting, reviewing, or pressure-testing a Workiva Opportunity Proposal before planning prioritization | Covers all four sections: Executive Summary, Prioritization Context, Product Discovery, and Mock Announcement. Upstream of the Product Brief. |
 | W4 | **[product-discovery-workiva](product-discovery-workiva/SKILL.md)** | Planning or running discovery, interviewing customers, synthesizing research, facilitating brainstorming, or deciding when discovery is ready for an Opportunity Proposal | Covers customer models, Product Trio, interviewing, problem distillation (WHO/WHAT/WHY + Pattern/Tension/Impact), solution discovery, facilitation, and discovery cadence |
+| W5 | **[product-skills-repo-cursor-canonical-workiva](product-skills-repo-cursor-canonical-workiva/SKILL.md)** | Making `wk-product-skills` referenceable from any Cursor project without copying skills; global rules, multi-root workspace, single git clone for pull/PR | Meta-skill for library distribution—keeps one source of truth on disk and on GitHub |
 
 ---
 
@@ -29,6 +30,7 @@ Discovery  →  Opportunity Proposal  →  Product Brief  →  Launch
 - **W3 (Opportunity Proposal)** captures the broad problem and business case, upstream of planning
 - **W2 (Product Brief)** narrows the problem statement and commits to a solution after solution discovery
 - **W1 (Product Adoption)** provides the measurement framework that informs success criteria at W3 and W2
+- **W5 (Product skills repo — Cursor canonical)** is **meta**: it explains how to wire Cursor so skills in this library are read from one clone and not vendored into other repos
 
 ---
 

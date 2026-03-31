@@ -14,6 +14,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [product-brief-workiva](product-brief-workiva/SKILL.md) | Write and review any section of a Workiva Product Brief — JTBD framing, GSM metrics, KPRs, Amplitude tracking plan, launch milestones |
 | [opportunity-proposal-workiva](opportunity-proposal-workiva/SKILL.md) | Draft, review, or pressure-test an Opportunity Proposal — Executive Summary, Prioritization Context, Product Discovery, Mock Announcement |
 | [product-discovery-workiva](product-discovery-workiva/SKILL.md) | Plan and run discovery — customer models, Product Trio, interviewing, problem distillation, solution discovery, brainstorming, cadence |
+| [product-skills-repo-cursor-canonical-workiva](product-skills-repo-cursor-canonical-workiva/SKILL.md) | Use one git clone of this library from any Cursor project—global rules, optional multi-root workspace, no copying skills into app repos |
 
 ---
 
