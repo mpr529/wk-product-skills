@@ -1,6 +1,6 @@
 ---
 name: wk-set-up-dev-server
-description: Stashes local changes, aligns git (continue, checkout from a GitHub PR/branch URL, or reset from default remote and branch new), runs the dev server on port 8080, instructs Simple Browser with the right URL, and troubleshoots Vite. Use when the user says set up dev server, wants a clean prototyping environment, or is starting local dev from scratch (e.g. ts-grc monorepo).
+description: Stashes local changes, aligns git (continue, checkout from a GitHub PR/branch URL, or reset from default remote and branch new), runs the dev server on port 8080, instructs Simple Browser with the right URL, and troubleshoots Vite. Use when the user says set up dev server, wants a clean prototyping environment, or is starting local dev from scratch in a pnpm monorepo.
 ---
 
 # Set Up Dev Server
@@ -11,14 +11,14 @@ An AI agent uses this skill when:
 
 - The user invokes **set up dev server** or similar (clean run, prototyping, local dev from scratch).
 - They want a **clean branch** aligned with remote and a **running dev server** (default **port 8080**).
-- They work in a **pnpm monorepo** (e.g. ts-grc) where `pnpm start` lives at the **workspace / monorepo root**.
+- They work in a **pnpm monorepo** where `pnpm start` lives at the **workspace / monorepo root**.
 - **Vite** or dev-server failures need systematic troubleshooting after the server is started.
 
 ## Core Frameworks
 
 ### 1. Workspace and working directory
 
-Use the **workspace root** as the shell working directory. For ts-grc, that is the monorepo root where `pnpm start` is defined. Do not assume a sub-app folder unless `package.json` / `CLAUDE.md` says otherwise.
+Use the **workspace root** as the shell working directory—typically the monorepo root where `pnpm start` is defined. Do not assume a sub-app folder unless `package.json` / `CLAUDE.md` says otherwise.
 
 ### 2. Git hygiene before branching
 
@@ -64,7 +64,7 @@ git pull origin master 2>/dev/null || git pull origin main
 git checkout -b prototype/<short-topic>-$(date +%Y%m%d)
 ```
 
-Many repos use `main`; ts-grc uses `master`. Replace `<short-topic>` with a user slug or `scratch`.
+Repos may use `main` or `master` as the default branch—follow `origin/HEAD` or team convention. Replace `<short-topic>` with a user slug or `scratch`.
 
 ### 4. Stash vs dependencies (continue path)
 
@@ -95,7 +95,7 @@ From monorepo root:
 The Simple Browser is not opened from the terminal. Instruct the user:
 
 1. `Cmd+Shift+P` → **Simple Browser: Show**
-2. URL: `http://localhost:8080/?wkdev=true` for ts-grc / Workiva shell; use `http://localhost:8080` if they want plain localhost only.
+2. URL: `http://localhost:8080/?wkdev=true` when the local Workiva shell expects that query flag; use `http://localhost:8080` if they want plain localhost only.
 
 **Never** use the system `open` command when they asked for the Cursor browser.
 
@@ -109,13 +109,13 @@ Then, in order:
 - Clear Vite cache → `rm -rf node_modules/.vite` at the path the error implies; retry.
 - Dependency errors → `pnpm install` from monorepo root; retry.
 - Lockfile drift → `git checkout HEAD -- pnpm-lock.yaml` then `pnpm install`.
-- Full-screen Vite overlay blocking UI → in `apps/ts-grc/vite.config.ts`, `server.hmr.overlay: false` as a temporary measure; prefer fixing deps/cache/install.
+- Full-screen Vite overlay blocking UI → in the relevant package's `vite.config.ts` (under `apps/` or as documented for the repo), set `server.hmr.overlay: false` as a temporary measure; prefer fixing deps/cache/install.
 
 After fixes, ask them to refresh Simple Browser.
 
 ### 8. Handoff
 
-State that the environment is ready (branch, stash note, URL). Ask for the **prototype topic** next. **Chat rename**: the agent cannot rename Cursor chats; tell the user to rename the conversation in the UI (avoid a generic title like "Start dev server").
+State that the environment is ready (branch, stash note, URL). Ask for the **prototype topic** next.
 
 ## Decision Trees
 
@@ -202,7 +202,7 @@ git stash pop
 - [ ] Port 8080 free → `pnpm start` (or documented alternate script).
 - [ ] Simple Browser URL given; no `open` for Cursor browser.
 - [ ] If errors: stash+deps → port → `.vite` → install → lockfile → overlay → docs.
-- [ ] Ready message + prototype topic prompt + rename chat reminder.
+- [ ] Ready message + prototype topic prompt.
 
 ## Common Pitfalls
 

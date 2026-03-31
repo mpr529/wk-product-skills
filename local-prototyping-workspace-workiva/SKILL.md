@@ -14,7 +14,7 @@ An AI agent uses this skill when:
 - The user wants a **local prototyping workspace** ready—repo, dependencies, dev server, and browser—without guessing folder layout.
 - **Something is wrong** locally (install fails, port conflicts, blank page, agent cannot run commands, wrong directory) and they need **structured troubleshooting**.
 - They are **pairing PM or UX work** with a running build and need the environment described clearly (branch, URL, where logs live).
-- They mention **ts-grc**, **monorepo**, **8080**, **Vite**, **Simple Browser**, or **clean start** in the context of prototyping.
+- They mention **monorepo**, **8080**, **Vite**, **Simple Browser**, or **clean start** in the context of prototyping.
 
 ## Core Frameworks
 
@@ -48,7 +48,7 @@ Align with **set-up-dev-server-workiva**: stash before disruptive checkouts, let
 
 ### 5. Dev server and app URL
 
-- Default expectation: **port 8080** and `pnpm start` at monorepo root for ts-grc-style repos—override from project docs if different.
+- Default expectation: **port 8080** and `pnpm start` at monorepo root for typical Workiva web app repos—override from project docs if different.
 - After start, verify listen: e.g. `lsof -i :8080` (or platform equivalent).
 
 ### 6. Troubleshooting ladder (beyond Vite)
@@ -62,7 +62,7 @@ Use **set-up-dev-server-workiva** for the **stash → port → `.vite` → insta
 | SSL or registry errors on install | Corporate proxy, cert | Follow org Node/pnpm proxy docs; retry with correct `npm config` / env vars. |
 | OOM or heap errors during build | Large bundle, default Node heap | Suggest `NODE_OPTIONS=--max-old-space-size=8192` for the session (adjust per machine). |
 | App loads but feature missing | Wrong query flag or env | Confirm `?wkdev=true` or env flags documented for local shell. |
-| Stale workspace in Cursor | Index or context wrong | Suggest reload window; ensure multi-root workspace includes app + any canonical skills repo if used. |
+| Stale workspace in Cursor | Index or context wrong | Suggest reload window; ensure multi-root workspace includes every folder the user relies on for context (app, shared docs, etc.). |
 
 After each fix attempt, **re-run the smallest verification** (e.g. one request to localhost or one build step) before moving down the ladder.
 
@@ -72,7 +72,6 @@ When the environment is healthy:
 
 - State **branch name**, **URL**, and whether **stash** still exists.
 - Prompt for the **prototype goal** (what to validate or demo).
-- Remind the user they can rename the chat to the initiative name.
 
 ## Decision Trees
 
@@ -134,5 +133,5 @@ rm -rf node_modules/.vite
 
 ## Related Skills
 
-- **set-up-dev-server-workiva** — Canonical stash/branch/start/Vite troubleshooting flow for pnpm monorepos (e.g. ts-grc).
+- **set-up-dev-server-workiva** — Canonical stash/branch/start/Vite troubleshooting flow for pnpm monorepos.
 - **product-brief-workiva** / **product-discovery-workiva** — Once the app runs, for structuring product thinking around the prototype.
