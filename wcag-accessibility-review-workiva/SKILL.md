@@ -63,13 +63,15 @@ Workiva serves customers in regulated environments and is **sometimes treated as
 
 **Reference links for disability data, WCAG in policy, and US accessibility law (for citations in reports)**
 
-| Topic | Resource |
-|-------|----------|
+
+| Topic                                               | Resource                                                                                                                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Global disability prevalence, inclusive development | [WHO — World report on disability](https://www.who.int/teams/noncommunicable-diseases/sensory-functions-disability-and-rehabilitation/world-report-on-disability) |
-| How WCAG relates to international policy (overview) | [W3C WAI — Accessibility, laws & policies](https://www.w3.org/WAI/policies/) |
-| US ADA — civil rights overview (DOJ) | [ADA.gov](https://www.ada.gov/) |
-| US federal ICT accessibility (Section 508, etc.) | [Section508.gov — Laws and policies](https://www.section508.gov/manage/laws-and-policies/) |
-| Normative technical baseline | [WCAG 2.2 TR](https://www.w3.org/TR/WCAG22/) |
+| How WCAG relates to international policy (overview) | [W3C WAI — Accessibility, laws & policies](https://www.w3.org/WAI/policies/)                                                                                      |
+| US ADA — civil rights overview (DOJ)                | [ADA.gov](https://www.ada.gov/)                                                                                                                                   |
+| US federal ICT accessibility (Section 508, etc.)    | [Section508.gov — Laws and policies](https://www.section508.gov/manage/laws-and-policies/)                                                                        |
+| Normative technical baseline                        | [WCAG 2.2 TR](https://www.w3.org/TR/WCAG22/)                                                                                                                      |
+
 
 Use these links to **ground** why accessibility matters; always separate **technical WCAG results** from **legal conclusions** (reserved for counsel and formal audits).
 
@@ -89,9 +91,9 @@ While only a **Working Draft** or incomplete successor exists, keep **WCAG 2.2**
 2. **Enumerate applicable SCs** at or below the target level using the [quick reference](https://www.w3.org/WAI/WCAG22/quickref/) (filter to the claimed level).
 3. **For each SC:** record **number and short name** from the TR; **result** = Pass | Fail | Cannot determine; **evidence** (DOM, behavior, screenshots described, test steps); **remediation** tied to Understanding / Techniques where helpful.
 4. **For each Fail or consequential Cannot determine**, add a short **stakeholder bundle** (see §2 for tone):
-   - **User impact** — Which users are blocked or slowed (permanent, temporary, situational)? What task fails?
-   - **Business value** — Risk to customer trust, expansion of the issue to similar patterns, efficiency for support/CPX, alignment with Workiva’s stated AA / first-class experience commitment.
-   - **Compliance / standards context** — Tie the finding to the **specific SC** and **Level**; note that customers and regulators often expect **WCAG-aligned** ICT and **VPAT** transparency—**without** stating that this finding equals an ADA or 508 **violation** (that requires legal/professional determination).
+  - **User impact** — Which users are blocked or slowed (permanent, temporary, situational)? What task fails?
+  - **Business value** — Risk to customer trust, expansion of the issue to similar patterns, efficiency for support/CPX, alignment with Workiva’s stated AA / first-class experience commitment.
+  - **Compliance / standards context** — Tie the finding to the **specific SC** and **Level**; note that customers and regulators often expect **WCAG-aligned** ICT and **VPAT** transparency—**without** stating that this finding equals an ADA or 508 **violation** (that requires legal/professional determination).
 5. **Organize by the four principles:** Perceivable, Operable, Understandable, Robust (matches WCAG structure).
 6. **Call out:** third-party or embedded content, reliance on **accessibility-supported** technologies, and anything needing **instrumentation** (contrast meters, flash analysis, screen reader, keyboard-only).
 7. **Always** complete the **AI limitations** section in the report—non-negotiable (see §5 and Action Templates).
@@ -171,14 +173,14 @@ Tools, human audit, specialist sign-off. Link to org issue path if user provides
 
 ## Quick Reference
 
-- [ ] Scope and conformance level confirmed (**default AA** for Workiva-aligned reviews if unstated); report header states WCAG version.
-- [ ] Applicable SCs enumerated from quick ref at or below target level.
-- [ ] Each SC: number, name, Pass | Fail | Cannot determine, evidence, remediation links where useful.
-- [ ] Each **Fail** / material **Cannot determine**: **user impact**, **business value**, **compliance framing** (§4)—no false legal claims.
-- [ ] Findings grouped by Perceivable, Operable, Understandable, Robust.
-- [ ] Third-party / embedded content (PDF, widgets) and instrumentation needs called out.
-- [ ] **Limitations of this review** section completed every time.
-- [ ] No finalized VPAT or legal conformance implied without explicit draft + verification framing.
+- Scope and conformance level confirmed (**default AA** for Workiva-aligned reviews if unstated); report header states WCAG version.
+- Applicable SCs enumerated from quick ref at or below target level.
+- Each SC: number, name, Pass | Fail | Cannot determine, evidence, remediation links where useful.
+- Each **Fail** / material **Cannot determine**: **user impact**, **business value**, **compliance framing** (§4)—no false legal claims.
+- Findings grouped by Perceivable, Operable, Understandable, Robust.
+- Third-party / embedded content (PDF, widgets) and instrumentation needs called out.
+- **Limitations of this review** section completed every time.
+- No finalized VPAT or legal conformance implied without explicit draft + verification framing.
 
 ## Common Pitfalls
 
@@ -192,3 +194,4 @@ Tools, human audit, specialist sign-off. Link to org issue path if user provides
 ## Related Skills
 
 - **prototype-usability-evaluation-workiva** — Broader UX heuristics (Nielsen, complex apps, GRC product principles) with WCAG at the design-decision level; see its `reference.md` for WCAG 2.2 pointers.
+
