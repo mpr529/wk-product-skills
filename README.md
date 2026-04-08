@@ -16,6 +16,8 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [product-discovery-workiva](product-discovery-workiva/SKILL.md) | Plan and run discovery — customer models, Product Trio, interviewing, problem distillation, solution discovery, brainstorming, cadence |
 | [local-prototyping-workspace-workiva](local-prototyping-workspace-workiva/SKILL.md) | *(Draft)* Set up or fix a local prototyping workspace — repo root, environment checks, Cursor/agent constraints, troubleshooting when local runs fail |
 | [set-up-dev-server-workiva](set-up-dev-server-workiva/SKILL.md) | Align git, run the dev server (e.g. port 8080), open Simple Browser, troubleshoot Vite — typical ts-grc monorepo flow |
+| [prototype-usability-evaluation-workiva](prototype-usability-evaluation-workiva/SKILL.md) | Review prototypes and UI for usability and design-level accessibility — Nielsen, NN/g, Rams, GRC UX principles |
+| [wcag-accessibility-review-workiva](wcag-accessibility-review-workiva/SKILL.md) | Point-by-point WCAG 2.2 reviews with pass/fail/cannot determine, evidence, and required limitations |
 
 ---
 
@@ -27,11 +29,25 @@ The core idea is the same regardless of which AI tool you use: **paste the skill
 
 ### Cursor *(available to some)*
 
-1. Open your working document or notes folder in Cursor
-2. In the chat, use `@` to reference the skill file directly: `@product-brief-workiva/SKILL.md`
-3. Ask your question — Cursor will use the skill as context
+**First-time setup (takes ~1 minute):**
 
-Or add the skill folder to your project context so it's always available.
+1. Open **this repo** in Cursor (clone it if you haven't already).
+2. In the chat, type: *"Sync skills to my user profile"*
+3. Cursor will copy all the Workiva product skills into your personal Cursor folder.
+
+**That's it.** From now on the skills are available in **every project** you open in Cursor — you don't need this repo open anymore.
+
+**Updating skills:**
+
+When new skills are added or existing ones are updated, just open any project in Cursor and type:
+
+> *"Sync skills to my user profile"*
+
+Cursor will pull the latest from GitHub and update your local copies automatically.
+
+**Using skills day-to-day:**
+
+Once synced, just ask your question — Cursor will pick the right skill automatically. You can also reference one explicitly: `@product-brief-workiva/SKILL.md`
 
 ---
 

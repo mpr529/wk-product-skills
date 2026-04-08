@@ -14,6 +14,9 @@ A quick reference for all skills in this library. Each skill is a structured fil
 | W4 | **[product-discovery-workiva](product-discovery-workiva/SKILL.md)** | Planning or running discovery, interviewing customers, synthesizing research, facilitating brainstorming, or deciding when discovery is ready for an Opportunity Proposal | Covers customer models, Product Trio, interviewing, problem distillation (WHO/WHAT/WHY + Pattern/Tension/Impact), solution discovery, facilitation, and discovery cadence |
 | W5 | **[local-prototyping-workspace-workiva](local-prototyping-workspace-workiva/SKILL.md)** *(draft)* | Standing up or repairing a local prototyping workspace—repo root, env checks, Cursor constraints, handoff to a running app, and troubleshooting beyond Vite-only failures | **Draft** for review; complements W6; pairs with PM skills once the app runs |
 | W6 | **[set-up-dev-server-workiva](set-up-dev-server-workiva/SKILL.md)** | Clean git posture, branch/PR alignment, `pnpm start` on port 8080, Cursor Simple Browser URL, and systematic Vite/dev-server troubleshooting (e.g. ts-grc monorepo) | Operational counterpart to W5 for the stash → branch choice → install → start flow |
+| W7 | **[prototype-usability-evaluation-workiva](prototype-usability-evaluation-workiva/SKILL.md)** | Heuristic and design-level usability/accessibility review of prototypes and product UI (Nielsen, NN/g complex apps, Rams, GRC UX principles, WCAG-oriented at design layer) | Pairs with W8 for full WCAG conformance-style audits; includes prototype tolerance and `reference.md` expansions |
+| W8 | **[wcag-accessibility-review-workiva](wcag-accessibility-review-workiva/SKILL.md)** | SC-by-SC WCAG review (pass/fail/cannot determine), PR/release gates, VPAT-style drafts; mandatory limitations and verification guidance | Normative WCAG 2.2 baseline; use W7 for broader UX heuristics first when appropriate |
+| W9 | **[sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md)** | Installing or refreshing Workiva skills under `~/.cursor/skills/` so they apply in every Cursor repo; user asks to sync or copy skills globally | Operational: lives under `.cursor/skills/` in this repo; copies top-level skill dirs and other `.cursor/skills/*` (except itself) with `cp -R` — does not assume `rsync` |
 
 ---
 
@@ -32,6 +35,7 @@ Discovery  →  Opportunity Proposal  →  Product Brief  →  Launch
 - **W2 (Product Brief)** narrows the problem statement and commits to a solution after solution discovery
 - **W1 (Product Adoption)** provides the measurement framework that informs success criteria at W3 and W2
 - **W5 (Local prototyping workspace)** and **W6 (Set up dev server)** support running product and UX prototypes locally; W6 carries the detailed git + Vite sequence, W5 adds workspace-wide setup and extended troubleshooting
+- **W7 (Prototype usability evaluation)** and **W8 (WCAG accessibility review)** support design and engineering reviews; W7 emphasizes heuristics and prototype-friendly scope, W8 provides point-by-point conformance-style WCAG output
 
 ---
 
