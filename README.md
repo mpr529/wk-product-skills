@@ -14,6 +14,8 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [product-brief-workiva](product-brief-workiva/SKILL.md) | Write and review any section of a Workiva Product Brief — JTBD framing, GSM metrics, KPRs, Amplitude tracking plan, launch milestones |
 | [opportunity-proposal-workiva](opportunity-proposal-workiva/SKILL.md) | Draft, review, or pressure-test an Opportunity Proposal — Executive Summary, Prioritization Context, Product Discovery, Mock Announcement |
 | [product-discovery-workiva](product-discovery-workiva/SKILL.md) | Plan and run discovery — customer models, Product Trio, interviewing, problem distillation, solution discovery, brainstorming, cadence |
+| [prototype-usability-evaluation-workiva](prototype-usability-evaluation-workiva/SKILL.md) | Review prototypes and UI for usability and design-level accessibility — Nielsen, NN/g, Rams, GRC UX principles |
+| [wcag-accessibility-review-workiva](wcag-accessibility-review-workiva/SKILL.md) | Point-by-point WCAG 2.2 reviews with pass/fail/cannot determine, evidence, and required limitations |
 
 ---
 
