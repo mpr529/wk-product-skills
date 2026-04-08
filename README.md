@@ -14,6 +14,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [product-brief-workiva](product-brief-workiva/SKILL.md) | Write and review any section of a Workiva Product Brief — JTBD framing, GSM metrics, KPRs, Amplitude tracking plan, launch milestones |
 | [opportunity-proposal-workiva](opportunity-proposal-workiva/SKILL.md) | Draft, review, or pressure-test an Opportunity Proposal — Executive Summary, Prioritization Context, Product Discovery, Mock Announcement |
 | [product-discovery-workiva](product-discovery-workiva/SKILL.md) | Plan and run discovery — customer models, Product Trio, interviewing, problem distillation, solution discovery, brainstorming, cadence |
+| [jtbd-workiva](jtbd-workiva/SKILL.md) | Apply Strategyn's ODI methodology — market definition, job mapping, desired outcome statements, Opportunity Algorithm, outcome-based segmentation, JTBD Growth Strategy Matrix |
 
 ---
 
