@@ -33,6 +33,7 @@ Discovery  →  Opportunity Proposal  →  Product Brief  →  Launch
 - **W3 (Opportunity Proposal)** captures the broad problem and business case, upstream of planning
 - **W2 (Product Brief)** narrows the problem statement and commits to a solution after solution discovery
 - **W1 (Product Adoption)** provides the measurement framework that informs success criteria at W3 and W2
+- **W7 (Prototype usability evaluation)** and **W8 (WCAG accessibility review)** support design and engineering reviews; W7 emphasizes heuristics and prototype-friendly scope, W8 provides point-by-point conformance-style WCAG output
 
 ---
 

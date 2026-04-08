@@ -280,6 +280,22 @@ Each event in the tracking plan requires the following fields:
 
 ---
 
+### LLM Evaluation *(AI/LLM features only)*
+
+If this product brief covers a feature with an LLM component, you are responsible for completing the Automated Evaluation Framework before moving to `In Development`. The AIQG team executes the evaluation — you are not expected to run it yourself.
+
+**As the Product Manager, you are responsible for:**
+- Defining realistic prompts
+- Creating high-quality "golden" answers
+- Ensuring the right context is used
+- Setting evaluation thresholds
+- Selecting evaluation metrics
+- Reviewing results and driving improvements
+
+For the full step-by-step process, template, and metric definitions, see the [Automated Evaluation Framework User Guide](https://wiki.atl.workiva.net/spaces/DMA/pages/449646556/Automated+Evaluation+Framework+User+Guide+-+Product+Manager).
+
+---
+
 ### Observability
 
 **What observability is:** The ability to understand the internal health and behavior of a system from its external outputs — without asking engineering to manually dig through logs. Observability is distinct from instrumentation: instrumentation measures *user behavior* (what users do); observability measures *system health* (how the product is performing).
@@ -426,6 +442,10 @@ Links to related artifacts. Include at minimum:
 - [ ] Tracking plan complete for all primary and supporting metrics
 - [ ] Every GSM metric has a corresponding Amplitude event
 - [ ] Business Question field completed for every event
+
+**LLM Evaluation** *(if applicable)*
+- [ ] LLM Evaluation Framework template complete (prompts, golden answers, context, thresholds, metrics)
+- [ ] Template submitted to AIQG team before moving to `In Development`
 
 **Launch Plan**
 - [ ] Milestone path named
