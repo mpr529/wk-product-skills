@@ -242,25 +242,15 @@ After Node is fixed, say "continue setup" and I'll verify the version.
 
 #### 4.2 Registry Authentication Check
 
+First, check if .npmrc exists and has token:
 ```bash
-node -e "
-  const fs = require('fs');
-  try {
-    const npmrc = fs.readFileSync(process.env.HOME + '/.npmrc', 'utf8');
-    const m = npmrc.match(/_authToken=(.+)/);
-    if (!m) { 
-      console.log('❌ NO_TOKEN'); 
-      process.exit(1); 
-    }
-    const payload = JSON.parse(Buffer.from(m[1].split('.')[1], 'base64url'));
-    const valid = payload.exp > Date.now() / 1000;
-    console.log(valid ? '✅ TOKEN_VALID' : '❌ TOKEN_EXPIRED');
-    process.exit(valid ? 0 : 1);
-  } catch (e) {
-    console.log('❌ TOKEN_CHECK_FAILED:', e.message);
-    process.exit(1);
-  }
-"
+ls -la ~/.npmrc 2>/dev/null && echo "✅ NPMRC_EXISTS" || echo "❌ NPMRC_MISSING"
+grep -q "_authToken" ~/.npmrc 2>/dev/null && echo "✅ TOKEN_FOUND" || echo "❌ NO_TOKEN"
+```
+
+Then validate token expiration:
+```bash
+node -e 'const fs=require("fs");const p=process.env.HOME+"/.npmrc";if(!fs.existsSync(p)){console.log("❌ NO_NPMRC_FILE");process.exit(1);}const c=fs.readFileSync(p,"utf8");const m=c.match(/_authToken=(.+)/);if(!m){console.log("❌ NO_TOKEN");process.exit(1);}try{const t=m[1].split(".");const d=JSON.parse(Buffer.from(t[1],"base64url"));const n=Math.floor(Date.now()/1000);const v=d.exp>n;console.log(v?"✅ TOKEN_VALID":"❌ TOKEN_EXPIRED");if(!v)console.log("Expires:",new Date(d.exp*1000));process.exit(v?0:1);}catch(e){console.log("❌ TOKEN_CHECK_FAILED:",e.message);process.exit(1);}'
 ```
 
 **If any ❌ token status**, first check wk CLI availability:
@@ -298,10 +288,12 @@ PLEASE INSTALL WK CLI:
 
 Your npm registry token is expired or missing.
 
-PLEASE RUN IN YOUR TERMINAL:
+PLEASE RUN IN YOUR TERMINAL (in exact order):
 1. export PATH="$HOME/.wk/bin:$PATH"
-2. wk login
+2. wk login  
 3. source ~/.wk/profile
+
+💡 CRITICAL: Run step 1 first, or wk login will fail with "command not found"
 
 This will:
 - Open your browser for Workiva SSO login  
@@ -356,6 +348,53 @@ echo 'source ~/.wk/profile' >> ~/.zshrc
 ```
 
 Then say "continue setup" to verify the token and proceed.
+
+**If token still shows expired after successful wk login**:
+
+🔍 **Debug steps to run**:
+```bash
+# Check if ~/.npmrc exists and has content
+ls -la ~/.npmrc
+head -10 ~/.npmrc
+
+# Verify wk profile was sourced
+echo $PATH | grep -q ".wk/bin" && echo "✅ wk in PATH" || echo "❌ wk not in PATH"
+
+# Check if wk can see the token
+wk doctor
+
+# Try re-running the login process
+wk login
+source ~/.wk/profile
+```
+
+🚨 **Common issues**:
+- **wk not in PATH**: Most common issue! Fix with:
+  ```bash
+  export PATH="$HOME/.wk/bin:$PATH"
+  source ~/.wk/profile
+  ```
+- **Profile not sourced**: Run `source ~/.wk/profile` after every `wk login`  
+- **Different user context**: Ensure you're running commands as the same user Cursor uses
+- **Stale token cache**: Try `rm ~/.npmrc` then `wk login` again
+- **Workiva registry not configured**: Check if `.npmrc` in project root overrides user settings
+
+**Quick fix for "wk not in PATH" error**:
+```bash
+# Add wk to PATH immediately
+export PATH="$HOME/.wk/bin:$PATH"
+
+# Verify wk is now accessible  
+which wk
+wk version
+
+# Source the profile to get environment variables
+source ~/.wk/profile
+
+# Add to shell config for persistence (optional)
+echo 'export PATH="$HOME/.wk/bin:$PATH"' >> ~/.zshrc
+echo 'source ~/.wk/profile' >> ~/.zshrc
+```
 
 ### Step 5: Dependency Installation
 
@@ -680,21 +719,12 @@ exit 1
 **Step 4.2: Registry token check**
 
 ```bash
-node -e "
-  const fs = require('fs');
-  try {
-    const npmrc = fs.readFileSync(process.env.HOME + '/.npmrc', 'utf8');
-    const m = npmrc.match(/_authToken=(.+)/);
-    if (!m) { console.log('❌ NO_TOKEN'); process.exit(1); }
-    const payload = JSON.parse(Buffer.from(m[1].split('.')[1], 'base64url'));
-    const valid = payload.exp > Date.now() / 1000;
-    console.log(valid ? '✅ TOKEN_VALID' : '❌ TOKEN_EXPIRED');
-    process.exit(valid ? 0 : 1);
-  } catch (e) {
-    console.log('❌ TOKEN_CHECK_FAILED:', e.message);
-    process.exit(1);
-  }
-"
+# Check if .npmrc exists and has token
+ls -la ~/.npmrc >/dev/null 2>&1 && echo "✅ NPMRC_EXISTS" || echo "❌ NPMRC_MISSING"
+grep -q "_authToken" ~/.npmrc 2>/dev/null && echo "✅ TOKEN_FOUND" || echo "❌ NO_TOKEN"
+
+# Validate token expiration (compact single-line version)
+node -e 'const fs=require("fs");const p=process.env.HOME+"/.npmrc";if(!fs.existsSync(p)){console.log("❌ NO_NPMRC_FILE");process.exit(1);}const c=fs.readFileSync(p,"utf8");const m=c.match(/_authToken=(.+)/);if(!m){console.log("❌ NO_TOKEN");process.exit(1);}try{const t=m[1].split(".");const d=JSON.parse(Buffer.from(t[1],"base64url"));const n=Math.floor(Date.now()/1000);const v=d.exp>n;console.log(v?"✅ TOKEN_VALID":"❌ TOKEN_EXPIRED");process.exit(v?0:1);}catch(e){console.log("❌ TOKEN_CHECK_FAILED:",e.message);process.exit(1);}'
 ```
 
 **Step 4.2: wk CLI installation (if needed)**
