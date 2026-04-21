@@ -242,16 +242,33 @@ After Node is fixed, say "continue setup" and I'll verify the version.
 
 #### 4.2 Registry Authentication Check
 
-First, check if .npmrc exists and has token:
+**IMPORTANT**: `wk login` writes credentials to `~/.wk/config/npm.toml`, NOT `~/.npmrc`. The actual auth is controlled by `~/.wk/profile` setting `NPM_CONFIG_USERCONFIG=~/.wk/config/npm.toml`. We validate by testing the registry directly.
+
+**Step 1**: Ensure wk profile is loaded (sets NPM_CONFIG_USERCONFIG):
 ```bash
-ls -la ~/.npmrc 2>/dev/null && echo "✅ NPMRC_EXISTS" || echo "❌ NPMRC_MISSING"
-grep -q "_authToken" ~/.npmrc 2>/dev/null && echo "✅ TOKEN_FOUND" || echo "❌ NO_TOKEN"
+export PATH="$HOME/.wk/bin:$PATH"
+source ~/.wk/profile 2>/dev/null || echo "⚠️  ~/.wk/profile not found - run: wk login"
+echo "NPM_CONFIG_USERCONFIG=$NPM_CONFIG_USERCONFIG"
 ```
 
-Then validate token expiration:
+**Step 2**: Check all possible npm config locations:
 ```bash
-node -e 'const fs=require("fs");const p=process.env.HOME+"/.npmrc";if(!fs.existsSync(p)){console.log("❌ NO_NPMRC_FILE");process.exit(1);}const c=fs.readFileSync(p,"utf8");const m=c.match(/_authToken=(.+)/);if(!m){console.log("❌ NO_TOKEN");process.exit(1);}try{const t=m[1].split(".");const d=JSON.parse(Buffer.from(t[1],"base64url"));const n=Math.floor(Date.now()/1000);const v=d.exp>n;console.log(v?"✅ TOKEN_VALID":"❌ TOKEN_EXPIRED");if(!v)console.log("Expires:",new Date(d.exp*1000));process.exit(v?0:1);}catch(e){console.log("❌ TOKEN_CHECK_FAILED:",e.message);process.exit(1);}'
+echo "=== Checking npm config locations ==="
+[ -f ~/.wk/config/npm.toml ] && echo "✅ wk npm config: $(stat -f '%Sm' ~/.wk/config/npm.toml 2>/dev/null || stat -c '%y' ~/.wk/config/npm.toml)" || echo "❌ ~/.wk/config/npm.toml missing"
+[ -f ~/.npmrc ] && echo "ℹ️  ~/.npmrc exists: $(stat -f '%Sm' ~/.npmrc 2>/dev/null || stat -c '%y' ~/.npmrc)" || echo "ℹ️  ~/.npmrc not present"
+[ -f .npmrc ] && echo "ℹ️  project .npmrc exists" || echo "ℹ️  no project .npmrc"
 ```
+
+**Step 3**: Test the actual registry authentication (most reliable method):
+```bash
+# Test auth by pinging the registry - this uses whatever config npm actually resolves
+pnpm ping 2>&1 | head -5
+```
+
+**Interpreting results**:
+- ✅ `pnpm ping` succeeds → auth is working, proceed to Step 5
+- ❌ 401/Unauthorized → token expired or not being loaded, run `wk login` + `source ~/.wk/profile`
+- ❌ ECONNREFUSED/network error → non-auth issue, check network/VPN
 
 **If any ❌ token status**, first check wk CLI availability:
 ```bash
@@ -281,12 +298,17 @@ PLEASE INSTALL WK CLI:
 4. Then say "continue setup" and I'll resume authentication
 ```
 
-**If WK_FOUND but TOKEN_EXPIRED/NO_TOKEN**, pause and provide **login guidance**:
+**If WK_FOUND but registry auth fails**, pause and provide **login guidance**:
 
 ```
 🚫 Workiva registry authentication needed!
 
-Your npm registry token is expired or missing.
+The npm registry is returning 401/Unauthorized. Run wk login to refresh.
+
+🔑 KEY INSIGHT: wk login writes credentials to ~/.wk/config/npm.toml 
+   (NOT ~/.npmrc). The ~/.wk/profile sets NPM_CONFIG_USERCONFIG to 
+   point npm/pnpm at this file. You MUST source ~/.wk/profile in every 
+   new shell for pnpm to find the credentials.
 
 PLEASE RUN IN YOUR TERMINAL (in exact order):
 1. export PATH="$HOME/.wk/bin:$PATH"
@@ -294,6 +316,8 @@ PLEASE RUN IN YOUR TERMINAL (in exact order):
 3. source ~/.wk/profile
 
 💡 CRITICAL: Run step 1 first, or wk login will fail with "command not found"
+💡 CRITICAL: Run step 3 in the SAME shell Cursor is using, or pnpm won't 
+   see the credentials (the NPM_CONFIG_USERCONFIG env var is shell-scoped)
 
 This will:
 - Open your browser for Workiva SSO login  
@@ -349,51 +373,53 @@ echo 'source ~/.wk/profile' >> ~/.zshrc
 
 Then say "continue setup" to verify the token and proceed.
 
-**If token still shows expired after successful wk login**:
+**If auth still fails after successful wk login**:
+
+🔑 **Remember**: `wk login` writes to `~/.wk/config/npm.toml`, NOT `~/.npmrc`. The env var `NPM_CONFIG_USERCONFIG` (set by `~/.wk/profile`) tells npm/pnpm to use the wk config.
 
 🔍 **Debug steps to run**:
 ```bash
-# Check if ~/.npmrc exists and has content
-ls -la ~/.npmrc
-head -10 ~/.npmrc
+# 1. Check wk's npm config was recently updated
+stat -f "%Sm" ~/.wk/config/npm.toml   # macOS
+stat -c "%y" ~/.wk/config/npm.toml     # Linux
 
-# Verify wk profile was sourced
-echo $PATH | grep -q ".wk/bin" && echo "✅ wk in PATH" || echo "❌ wk not in PATH"
+# 2. Verify NPM_CONFIG_USERCONFIG is set (from sourcing wk profile)
+echo "NPM_CONFIG_USERCONFIG=$NPM_CONFIG_USERCONFIG"
+# Should be: /Users/<you>/.wk/config/npm.toml
 
-# Check if wk can see the token
-wk doctor
-
-# Try re-running the login process
-wk login
+# 3. If empty, source the profile
 source ~/.wk/profile
+
+# 4. Test actual auth (most reliable check)
+pnpm ping
+
+# 5. If pnpm ping succeeds, proceed. If 401, see below.
 ```
 
-🚨 **Common issues**:
-- **wk not in PATH**: Most common issue! Fix with:
-  ```bash
-  export PATH="$HOME/.wk/bin:$PATH"
-  source ~/.wk/profile
-  ```
-- **Profile not sourced**: Run `source ~/.wk/profile` after every `wk login`  
-- **Different user context**: Ensure you're running commands as the same user Cursor uses
-- **Stale token cache**: Try `rm ~/.npmrc` then `wk login` again
-- **Workiva registry not configured**: Check if `.npmrc` in project root overrides user settings
+🚨 **Common causes of persistent 401 after wk login**:
+- **Profile not sourced in Cursor's shell**: `NPM_CONFIG_USERCONFIG` is set per-shell. Run `source ~/.wk/profile` in the SAME shell Cursor uses.
+- **Stale ~/.npmrc overrides wk config**: If `~/.npmrc` has an old `_authToken` for the same registry, it may take precedence. Either delete it or move aside: `mv ~/.npmrc ~/.npmrc.bak`
+- **Project `.npmrc` forces user config**: Some projects have `userconfig=` or specific registry overrides. Check the project's `.npmrc`.
+- **wk login didn't actually complete**: Check timestamp of `~/.wk/config/npm.toml` — should be recent.
 
-**Quick fix for "wk not in PATH" error**:
+**Nuclear option** (if all else fails):
 ```bash
-# Add wk to PATH immediately
+# Back up old .npmrc (often the culprit)
+mv ~/.npmrc ~/.npmrc.bak.$(date +%Y%m%d)
+
+# Re-run wk login
 export PATH="$HOME/.wk/bin:$PATH"
-
-# Verify wk is now accessible  
-which wk
-wk version
-
-# Source the profile to get environment variables
+wk login
 source ~/.wk/profile
 
-# Add to shell config for persistence (optional)
+# Verify auth works now
+pnpm ping
+```
+
+**For persistent shell setup** (recommended):
+```bash
 echo 'export PATH="$HOME/.wk/bin:$PATH"' >> ~/.zshrc
-echo 'source ~/.wk/profile' >> ~/.zshrc
+echo 'source ~/.wk/profile 2>/dev/null' >> ~/.zshrc
 ```
 
 ### Step 5: Dependency Installation
@@ -716,15 +742,21 @@ fi
 exit 1
 ```
 
-**Step 4.2: Registry token check**
+**Step 4.2: Registry authentication check (uses wk config, not ~/.npmrc)**
 
 ```bash
-# Check if .npmrc exists and has token
-ls -la ~/.npmrc >/dev/null 2>&1 && echo "✅ NPMRC_EXISTS" || echo "❌ NPMRC_MISSING"
-grep -q "_authToken" ~/.npmrc 2>/dev/null && echo "✅ TOKEN_FOUND" || echo "❌ NO_TOKEN"
+# Load wk environment (sets NPM_CONFIG_USERCONFIG to point at ~/.wk/config/npm.toml)
+export PATH="$HOME/.wk/bin:$PATH"
+source ~/.wk/profile 2>/dev/null || echo "⚠️  Run: wk login"
 
-# Validate token expiration (compact single-line version)
-node -e 'const fs=require("fs");const p=process.env.HOME+"/.npmrc";if(!fs.existsSync(p)){console.log("❌ NO_NPMRC_FILE");process.exit(1);}const c=fs.readFileSync(p,"utf8");const m=c.match(/_authToken=(.+)/);if(!m){console.log("❌ NO_TOKEN");process.exit(1);}try{const t=m[1].split(".");const d=JSON.parse(Buffer.from(t[1],"base64url"));const n=Math.floor(Date.now()/1000);const v=d.exp>n;console.log(v?"✅ TOKEN_VALID":"❌ TOKEN_EXPIRED");process.exit(v?0:1);}catch(e){console.log("❌ TOKEN_CHECK_FAILED:",e.message);process.exit(1);}'
+# Test actual registry authentication - most reliable validation
+# Exit 0 = auth works, non-zero = auth failed
+pnpm ping 2>&1 | tee /tmp/pnpm-ping-result
+if grep -qi "pong\|200" /tmp/pnpm-ping-result; then
+  echo "✅ REGISTRY_AUTH_OK"
+else
+  grep -qi "401\|unauthorized\|EAUTHUNKNOWN" /tmp/pnpm-ping-result && echo "❌ TOKEN_EXPIRED_OR_MISSING" || echo "❌ REGISTRY_UNREACHABLE"
+fi
 ```
 
 **Step 4.2: wk CLI installation (if needed)**
