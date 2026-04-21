@@ -16,7 +16,14 @@ An AI agent uses this skill when:
 
 ## Agent Execution Flow
 
-Execute these steps in **strict sequence**. Do not skip steps or ask user for choices unless explicitly required.
+Execute these steps in **strict sequence**. **User interaction is expected** for prerequisite blockers - pause execution and provide clear guidance.
+
+### Continuation Commands
+
+When user completes manual steps, they can resume with:
+- **"continue setup"** - Resume from last failed step
+- **"retry from step X"** - Restart from specific step  
+- **"start over"** - Begin entire flow again
 
 ### Step 1: Environment Setup
 
@@ -42,25 +49,49 @@ git stash show stash@{0} -- '**/package.json' 'pnpm-lock.yaml' 2>/dev/null | hea
 git stash pop
 ```
 
-### Step 3: Branch Strategy (Autonomous Decision)
+### Step 3: Branch Strategy (Smart Decision)
 
-**Default behavior**: Create fresh prototype branch unless user explicitly provides GitHub URL.
+**Intelligent branch handling** based on current state:
 
-**If user provided GitHub URL** (PR or branch link):
-- Parse URL and checkout as described in Action Templates
-- **Always create safety branch** from checked-out state: `git checkout -b prototype/from-$(git rev-parse --short HEAD)-$(date +%Y%m%d)`
-
-**If no URL provided** (default path):
 ```bash
-git fetch origin
-git checkout master 2>/dev/null || git checkout main 2>/dev/null || git checkout $(git symbolic-ref refs/remotes/origin/HEAD | sed 's@^refs/remotes/origin/@@')
-git pull origin $(git branch --show-current)
-git checkout -b prototype/dev-setup-$(date +%Y%m%d-%H%M)
+CURRENT_BRANCH=$(git branch --show-current)
+echo "Currently on branch: $CURRENT_BRANCH"
+
+# If user provided GitHub URL, parse and checkout
+if [[ -n "$GITHUB_URL" ]]; then
+  # Handle GitHub URL as described in Action Templates  
+  echo "Checking out from GitHub URL: $GITHUB_URL"
+  # (Parse PR/branch URL logic here)
+  
+# If on existing prototype branch, stay and sync
+elif [[ "$CURRENT_BRANCH" =~ ^prototype/ ]]; then
+  echo "✅ Already on prototype branch - syncing with remote"
+  git fetch origin
+  if git show-ref --verify --quiet "refs/remotes/origin/$CURRENT_BRANCH"; then
+    git pull --ff-only origin "$CURRENT_BRANCH" || {
+      echo "⚠️  Cannot fast-forward. Your branch has diverged."
+      echo "Continuing with current state - resolve conflicts later if needed."
+    }
+  else
+    echo "ℹ️  Local prototype branch (no remote tracking)"
+  fi
+  
+# Default: Create fresh prototype branch  
+else
+  echo "Creating fresh prototype branch from default"
+  DEFAULT_BRANCH=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@' || echo "main")
+  git fetch origin
+  git checkout "$DEFAULT_BRANCH" 2>/dev/null || git checkout main 2>/dev/null || git checkout master
+  git pull origin $(git branch --show-current)
+  git checkout -b prototype/dev-setup-$(date +%Y%m%d-%H%M)
+fi
 ```
+
+**Key improvement**: Preserves user's existing prototype work instead of always creating new branches.
 
 ### Step 4: Prerequisites Validation Chain
 
-Execute in **exact order**. Each step must pass before proceeding.
+Execute in **exact order**. Each step must pass before proceeding. **User interaction is expected** for blockers.
 
 #### 4.1 Node Version Check
 
@@ -70,22 +101,48 @@ node -e "
 const pkg = require('./package.json');
 const required = pkg.engines && pkg.engines.node;
 const actual = process.version;
-console.log('Required:', required || 'not specified');
-console.log('Actual:', actual);
+console.log('Repository requires:', required || 'not specified');
+console.log('Currently active:', actual);
 if (required) {
-  // Simple major version check for common cases
   const reqMajor = required.match(/(\d+)/)?.[1];
   const actMajor = actual.match(/v(\d+)/)?.[1];
   if (reqMajor && actMajor && reqMajor !== actMajor) {
-    console.log('❌ VERSION MISMATCH - tell user to run: nvm use');
+    console.log('❌ VERSION_MISMATCH');
     process.exit(1);
   }
 }
-console.log('✅ Node version acceptable');
+console.log('✅ NODE_VERSION_OK');
 "
 ```
 
-**If version check fails**: Stop execution. Tell user: "Run `nvm use` to switch to the correct Node version, then try again."
+**If VERSION_MISMATCH detected**, pause execution and provide **clear user guidance**:
+
+```
+🚫 Node.js version mismatch detected!
+
+Repository needs: Node.js [X]
+You currently have: Node.js [Y]
+
+PLEASE RUN THESE COMMANDS IN YOUR TERMINAL:
+1. nvm use
+   (This switches to the version specified in .nvmrc)
+
+2. If you get "N/A: version not installed":
+   nvm install [required-version]
+   nvm use
+
+3. Verify the switch worked:
+   node -v
+   (Should show v[required-version])
+
+4. Then say "continue setup" and I'll resume from Step 4.1
+
+❓ Need help with nvm? 
+   - Install: https://github.com/nvm-sh/nvm#installing-and-updating
+   - If nvm command not found, restart your terminal after install
+```
+
+**After user confirms Node version fixed**: Resume from Step 4.1 validation.
 
 #### 4.2 Registry Authentication Check
 
@@ -110,35 +167,59 @@ node -e "
 "
 ```
 
-**If token check fails (any ❌ output)**:
-
-1. **Check wk CLI availability**:
+**If any ❌ token status**, first check wk CLI availability:
 ```bash
-command -v wk >/dev/null || echo "WK_NOT_FOUND"
+command -v wk >/dev/null && echo "✅ WK_FOUND" || echo "❌ WK_NOT_FOUND"
 ```
 
-2. **If WK_NOT_FOUND**, install wk CLI:
-```bash
-# Validate prerequisites first
-docker --version >/dev/null 2>&1 || { echo "❌ Docker not running. Start Docker Desktop first."; exit 1; }
-command -v aws-iam-authenticator >/dev/null || { echo "❌ Missing aws-iam-authenticator. Run: brew install aws-iam-authenticator"; exit 1; }
-command -v helm >/dev/null || { echo "❌ Missing helm. Run: brew install helm"; exit 1; }
+**If WK_NOT_FOUND**, pause and provide **installation guidance**:
 
-# Install wk
-curl -s https://h.inf.workiva.net/s/wk-backend/install.sh -o install.sh && bash install.sh && rm install.sh
-export PATH=~/.wk/bin:$PATH
-wk login
-source ~/.wk/profile 2>/dev/null || true
+```
+🚫 Workiva CLI (wk) not found!
+
+PLEASE INSTALL WK CLI:
+
+1. Ensure prerequisites are ready:
+   □ Docker Desktop is running
+   □ SSH keys set up for GitHub (no passphrase!)
+   □ brew install aws-iam-authenticator  
+   □ brew install helm
+
+2. Install wk CLI:
+   curl -s https://h.inf.workiva.net/s/wk-backend/install.sh -o install.sh && bash install.sh && rm install.sh
+
+3. Set up your shell:
+   echo 'export PATH="$HOME/.wk/bin:$PATH"' >> ~/.zshrc
+   source ~/.zshrc
+
+4. Then say "continue setup" and I'll resume authentication
 ```
 
-3. **If wk exists but token still invalid**, run:
-```bash
-export PATH=~/.wk/bin:$PATH
-source ~/.wk/profile 2>/dev/null || true
-wk login
+**If WK_FOUND but TOKEN_EXPIRED/NO_TOKEN**, pause and provide **login guidance**:
+
+```
+🚫 Workiva registry authentication needed!
+
+Your npm registry token is expired or missing.
+
+PLEASE RUN IN YOUR TERMINAL:
+1. export PATH="$HOME/.wk/bin:$PATH"
+2. wk login
+
+This will:
+- Open your browser for Workiva SSO login  
+- Automatically update ~/.npmrc with fresh token
+- May require MFA approval
+
+After successful login, say "continue setup" and I'll verify the token.
+
+❓ If wk login fails:
+   - Ensure Docker is running
+   - Check SSH keys have no passphrase
+   - Try: wk build (installs missing build tools)
 ```
 
-4. **Re-run token check**. If still fails, stop execution with message: "Registry authentication failed. Contact platform support."
+**After user completes login**: Re-run Step 4.2 token validation before proceeding.
 
 ### Step 5: Dependency Installation
 
@@ -270,12 +351,22 @@ Output **exactly**:
 ```
 🎉 Development environment ready!
 
-✅ Git: Clean prototype branch created
-✅ Dependencies: Installed and verified  
+✅ Git: Working on branch [branch-name]
+✅ Node.js: Version [version] (matches repository requirements)  
+✅ Registry: Authenticated with Workiva npm registry
+✅ Dependencies: Installed and verified ([X] packages)
 ✅ Server: Running on http://localhost:8080
-✅ Browser: Instructions provided for Cursor Simple Browser
+✅ Browser: Use Cmd+Shift+P → Simple Browser: Show → http://localhost:8080/?wkdev=true
 
-Ready for prototyping. What would you like to build?
+🚀 Environment is ready for prototyping!
+
+What would you like to build? I can help you:
+- Create new components or pages
+- Modify existing UI elements  
+- Set up routing or state management
+- Add new features to the application
+
+Just describe what you want to prototype and I'll help implement it.
 ```
 
 ## Execution Rules for AI Agents
@@ -340,15 +431,29 @@ if [[ "$GITHUB_URL" =~ tree/(.+)$ ]]; then
 fi
 ```
 
-**Step 3: Default prototype branch creation**
+**Step 3: Smart branch handling**
 
 ```bash
-# Create fresh prototype branch (default path)
-git fetch origin
-DEFAULT_BRANCH=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@' || echo "main")
-git checkout $DEFAULT_BRANCH 2>/dev/null || git checkout main 2>/dev/null || git checkout master
-git pull origin $(git branch --show-current)
-git checkout -b prototype/dev-setup-$(date +%Y%m%d-%H%M)
+CURRENT_BRANCH=$(git branch --show-current)
+echo "Currently on branch: $CURRENT_BRANCH"
+
+# Check if already on prototype branch
+if [[ "$CURRENT_BRANCH" =~ ^prototype/ ]]; then
+  echo "✅ Already on prototype branch - syncing with remote"
+  git fetch origin
+  if git show-ref --verify --quiet "refs/remotes/origin/$CURRENT_BRANCH"; then
+    git pull --ff-only origin "$CURRENT_BRANCH" 2>/dev/null || {
+      echo "⚠️  Branch diverged - continuing with current state"
+    }
+  fi
+else
+  # Create fresh prototype branch
+  DEFAULT_BRANCH=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@' || echo "main") 
+  git fetch origin
+  git checkout "$DEFAULT_BRANCH" 2>/dev/null || git checkout main 2>/dev/null || git checkout master
+  git pull origin $(git branch --show-current)
+  git checkout -b prototype/dev-setup-$(date +%Y%m%d-%H%M)
+fi
 ```
 
 **Step 4.1: Node version validation**
@@ -468,23 +573,24 @@ done
 
 **Critical mistakes that break the flow**:
 
-- **Skipping dependency stash check** (Step 2) — causes lockfile conflicts during installation
-- **Not validating prerequisites** before attempting wk installation — leads to cascading failures  
+- **Attempting to automate interactive processes** — wk login and nvm use require user interaction
+- **Not pausing for prerequisite failures** — continuing despite Node version mismatches or auth failures  
+- **Providing unclear user instructions** — vague "fix this and try again" instead of specific commands
 - **Using system browser** instead of Cursor Simple Browser — ignores user's explicit request
-- **Asking user for branch decisions** — violates autonomous execution principle
+- **Creating unnecessary branches** — destroying user's existing prototype work
 - **Assuming `pnpm install` success** based on exit code alone — hidden 401 errors cause runtime failures
 - **Working around Vite errors** instead of fixing root cause — creates technical debt
 - **Not clearing port 8080** before server startup — causes "address in use" failures
-- **Modifying vite.config.ts** to fix dependency issues — treats symptom instead of cause (auth/install)
 
 **Success patterns for agents**:
 
-- **Execute steps 1-7 in strict sequence** — never skip or reorder
-- **Use exact command templates** from Action Templates section  
-- **Fail fast with clear remediation** — don't attempt workarounds
-- **Auto-create prototype branches** — eliminates user decision points
+- **Execute steps 1-7 in sequence** but **pause for user interaction** when needed
+- **Provide crystal-clear instructions** with exact commands and expected outcomes
+- **Preserve user's existing work** — sync prototype branches instead of always creating new ones
+- **Fail fast with specific remediation** — detailed guidance for Node version and auth issues
 - **Validate each step completion** before proceeding to next
-- **Return to prerequisite step** on any failure, not just retry current step
+- **Support continuation commands** — "continue setup", "retry from step X"
+- **Use exact command templates** from Action Templates section
 
 ## Related Skills
 
