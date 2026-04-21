@@ -14,359 +14,477 @@ An AI agent uses this skill when:
 - They work in a **pnpm monorepo** where `pnpm start` lives at the **workspace / monorepo root**.
 - `pnpm install` or `pnpm start` fails and they need systematic troubleshooting.
 
-## Core Frameworks
+## Agent Execution Flow
 
-### 1. Workspace and working directory
+Execute these steps in **strict sequence**. Do not skip steps or ask user for choices unless explicitly required.
 
-Use the **workspace root** as the shell working directory—typically the monorepo root where `pnpm start` is defined. Do not assume a sub-app folder unless `package.json` / `CLAUDE.md` says otherwise.
+### Step 1: Environment Setup
 
-### 2. Git hygiene before branching
+Set working directory to **workspace root** (where `pnpm start` is defined). Verify with `ls package.json pnpm-workspace.yaml 2>/dev/null`.
 
-**Stash first** so the tree is clean for checkout/pull:
+### Step 2: Git State Management
+
+**Always stash first** to ensure clean git state:
 
 ```bash
 git status
 git stash push -u -m "set-up-dev-server: before prototype setup"
 ```
 
-If there is nothing to stash, note it and continue. **Git mutations** (`stash`, `checkout`, `pull`, `branch`) require **git_write** permission when executed by the agent.
-
-### 3. Branch alignment (three user choices)
-
-After stashing, report current branch and short status (`git branch --show-current`, `git status -sb`), then ask the user **exactly one** path and **wait**—do **not** start the dev server until they answer:
-
-| Choice | Meaning |
-|--------|---------|
-| **Continue** | Stay on current branch; handle stash vs dependencies (see Decision Trees). |
-| **Change branch** | User supplies a **GitHub link** (PR or branch/tree URL). |
-| **Start over** | Fetch default remote branch, pull, create a **new** `prototype/...` branch. |
-
-**GitHub link parsing:**
-
-- **PR**: `https://github.com/<org>/<repo>/pull/<n>` → prefer `gh pr checkout <n>` from workspace root if `gh` exists and PR targets this repo; else `git fetch origin pull/<n>/head:pr-<n>` then `git checkout pr-<n>`.
-- **Branch / tree**: `.../tree/<branch-name>` → `git fetch origin`, then `git checkout <branch-name>` or `git checkout -t origin/<branch-name>` if needed.
-
-**Author safety** (when checking out someone else's work): compare `git log -1 --format='%ae %an'` with `git config user.email`. If they do not match (or user is not the author), create a new branch from `HEAD`:
+**Immediately after stashing**, check if dependency files were stashed:
 
 ```bash
-git checkout -b prototype/from-<short-ref>-$(date +%Y%m%d)
+git stash show stash@{0} -- '**/package.json' 'pnpm-lock.yaml' 2>/dev/null | head -5
 ```
 
-Use a short readable suffix (PR number or sanitized branch name) instead of `<short-ref>` when possible.
-
-**Start over** (fresh from default remote branch):
-
+**If any dependency files appear in stash output**, pop immediately:
 ```bash
-git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null || true
+git stash pop
+```
+
+### Step 3: Branch Strategy (Autonomous Decision)
+
+**Default behavior**: Create fresh prototype branch unless user explicitly provides GitHub URL.
+
+**If user provided GitHub URL** (PR or branch link):
+- Parse URL and checkout as described in Action Templates
+- **Always create safety branch** from checked-out state: `git checkout -b prototype/from-$(git rev-parse --short HEAD)-$(date +%Y%m%d)`
+
+**If no URL provided** (default path):
+```bash
 git fetch origin
-git checkout master 2>/dev/null || git checkout main
-git pull origin master 2>/dev/null || git pull origin main
-git checkout -b prototype/<short-topic>-$(date +%Y%m%d)
+git checkout master 2>/dev/null || git checkout main 2>/dev/null || git checkout $(git symbolic-ref refs/remotes/origin/HEAD | sed 's@^refs/remotes/origin/@@')
+git pull origin $(git branch --show-current)
+git checkout -b prototype/dev-setup-$(date +%Y%m%d-%H%M)
 ```
 
-Repos may use `main` or `master` as the default branch—follow `origin/HEAD` or team convention. Replace `<short-topic>` with a user slug or `scratch`.
+### Step 4: Prerequisites Validation Chain
 
-### 4. Stash vs dependencies (continue path)
+Execute in **exact order**. Each step must pass before proceeding.
 
-Before starting the server, if the user chose **continue**, check whether the stash touches dependency files:
+#### 4.1 Node Version Check
 
 ```bash
-git stash show stash@{0} -- '**/package.json' 'pnpm-lock.yaml' 2>/dev/null | head -20
+# Check required vs actual Node version
+node -e "
+const pkg = require('./package.json');
+const required = pkg.engines && pkg.engines.node;
+const actual = process.version;
+console.log('Required:', required || 'not specified');
+console.log('Actual:', actual);
+if (required) {
+  // Simple major version check for common cases
+  const reqMajor = required.match(/(\d+)/)?.[1];
+  const actMajor = actual.match(/v(\d+)/)?.[1];
+  if (reqMajor && actMajor && reqMajor !== actMajor) {
+    console.log('❌ VERSION MISMATCH - tell user to run: nvm use');
+    process.exit(1);
+  }
+}
+console.log('✅ Node version acceptable');
+"
 ```
 
-If **any** `package.json` or `pnpm-lock.yaml` changes (or new workspace package dirs) appear, **pop now**: `git stash pop`. Otherwise `pnpm install` / `pnpm start` runs against the wrong tree and causes bad lockfiles and conflicts. If the stash is **only** source, it can stay until later (optional pop in Action Templates).
+**If version check fails**: Stop execution. Tell user: "Run `nvm use` to switch to the correct Node version, then try again."
 
-### 5. Pre-flight: registry auth and Node version
-
-Run these checks **before** `pnpm install` or `pnpm start`. Skipping them is the single most common cause of cascading failures.
-
-#### Registry auth (JFrog / Artifactory)
-
-Many Workiva repos set `registry = https://workivaeast.jfrog.io/.../npm-prod/` and `always-auth = true` in the project `.npmrc`. Credentials live in the developer's **`~/.npmrc`** (not committed) as a `_authToken` JWT.
-
-1. **Check whether the token is valid** (does not print the token itself):
-
-   ```bash
-   node -e "
-     const fs = require('fs');
-     const m = fs.readFileSync(process.env.HOME+'/.npmrc','utf8').match(/_authToken=(.+)/);
-     if (!m) { console.log('NO TOKEN in ~/.npmrc'); process.exit(1); }
-     const payload = JSON.parse(Buffer.from(m[1].split('.')[1], 'base64url'));
-     const ok = payload.exp > Date.now() / 1000;
-     console.log(ok ? 'token valid' : 'TOKEN EXPIRED — run: wk login');
-   "
-   ```
-
-2. **If expired or missing**, the user must run **`wk login`**. First confirm the `wk` CLI is installed:
-
-   ```bash
-   command -v wk >/dev/null && echo "wk found: $(wk -v)" || echo "wk NOT FOUND — install it first"
-   ```
-
-   **If `wk` is not found**, follow the complete installation process:
-
-   **Prerequisites** (user must complete these manually):
-   - **Workiva GitHub Setup**: SSH Authentication Key and SSH Signing Key (no passphrase!)
-   - **Docker**: Must be running (`docker --version`)
-   - **aws-iam-authenticator**: `brew install aws-iam-authenticator`
-   - **helm**: `brew install helm`
-
-   **Install wk CLI**:
-
-   ```bash
-   curl -s https://h.inf.workiva.net/s/wk-backend/install.sh -o install.sh && bash install.sh && rm install.sh
-   ```
-
-   **Setup PATH and environment**:
-
-   ```bash
-   export PATH=~/.wk/bin:$PATH
-   wk login
-   source ~/.wk/profile
-   ```
-
-   **Verify installation** by running the wk CLI check again. If issues persist, troubleshoot:
-
-   - **`wk not found`** → Ensure `/Users/$USER/.wk/bin` is on PATH: `export PATH=~/.wk/bin:$PATH`
-   - **`env | FAIL`** → Run `source ~/.wk/profile` (if file doesn't exist, run `wk login` first)
-   - **`ssh | FAIL` (passphrase protected)** → Remove SSH key passphrase: `ssh-keygen -p -f ~/.ssh/id_ed25519`
-   - **`workiva-build-cli | FAIL`** → Run `wk build` to install missing build CLI
-
-   After successful installation, re-run the token check above to confirm `~/.npmrc` was updated.
-
-3. **If 401 persists after a fresh `wk login`**, this is an access/policy issue (lost Artifactory permissions), not a code or Vite bug. Direct the user to their platform support channel.
-
-#### Node version
-
-1. Read `engines.node` from root `package.json` (e.g. `^20.19.2`).
-2. Check the active version: `node -v`.
-3. If they do not match:
-   - Tell the user to run **`nvm use`** (or `fnm use`) — the repo should have `.nvmrc` / `.node-version`.
-   - If the project `.npmrc` has **`use-node-version=`**, pnpm will use that Node for `pnpm` commands automatically, but bare `node` still uses the shell version.
-   - If the project `.npmrc` has **`engine-strict=true`**, `pnpm install` will **hard-fail** until Node matches — this is intentional.
-
-### 6. Install dependencies
-
-From the monorepo root, run **`pnpm install`**. Read the output carefully:
-
-- **Exit 0 with no 401 lines** → healthy install. Proceed to §7.
-- **`ERR_PNPM_FETCH_401`** → token is expired or invalid. Go back to §5 registry auth.
-- **Exit 0 but log shows 401s with `downloaded 0` / heavy `reused` counts** → pnpm served everything from its local store while the registry rejected requests. The `node_modules` tree is **not reliable** for a clean start. Fix auth (§5), then `pnpm install` again. If packages are still stale, delete root `node_modules` and reinstall.
-- **`ERR_PNPM_UNSUPPORTED_ENGINE`** → wrong Node version. Go back to §5 Node version.
-
-### 7. Dev server on port 8080
-
-From monorepo root:
-
-1. Free the port:
-
-   ```bash
-   lsof -ti :8080 | xargs kill -9 2>/dev/null || true
-   ```
-
-2. Start (long-running; often background): `pnpm start`. If `start` is missing, check `package.json` or `CLAUDE.md` for the right script (e.g. `pnpm start:standalone`).
-
-3. Confirm something listens (e.g. `lsof -i :8080`).
-
-### 8. Cursor Simple Browser (not system browser)
-
-The Simple Browser is not opened from the terminal. Instruct the user:
-
-1. `Cmd+Shift+P` → **Simple Browser: Show**
-2. URL: `http://localhost:8080/?wkdev=true` when the local Workiva shell expects that query flag; use `http://localhost:8080` if they want plain localhost only.
-
-**Never** use the system `open` command when they asked for the Cursor browser.
-
-### 9. Troubleshooting (server started but errors appear)
-
-**First**: if a stash from setup still exists, check it for `package.json` / `pnpm-lock.yaml` changes (`git stash list`, `git stash show stash@{0} -- ...`). **Pop before reinstalling** if those files are in the stash.
-
-Work through these **in order** — stop as soon as the server runs cleanly:
-
-1. **Port in use** → kill 8080, retry `pnpm start`.
-2. **Vite "Failed to run dependency scan" / "cannot resolve" workspace or npm packages** → almost always an incomplete `node_modules` from a prior failed or partial install. Verify auth (§5), reinstall (§6), then clear Vite cache: `rm -rf node_modules/.vite*` (or `apps/<app>/node_modules/.vite-<mode>`). **Do not** work around this with `resolve.alias` hacks in `vite.config.ts`.
-3. **Lockfile drift** (error mentions missing versions or phantom deps) → `git checkout HEAD -- pnpm-lock.yaml`, then `pnpm install`.
-4. **Full-screen Vite HMR overlay blocking UI** → set `server.hmr.overlay: false` in the app's `vite.config.ts` as a **temporary** measure while you fix the real cause above.
-
-After fixes, ask the user to refresh Simple Browser.
-
-### 10. Handoff
-
-State that the environment is ready (branch, stash note, URL). Ask for the **prototype topic** next.
-
-## Decision Trees
-
-**After stash, before server**
-
-1. User chose **continue**?
-   - Yes → Inspect stash for `package.json` / `pnpm-lock.yaml` → if present, **stash pop** → proceed to §5.
-   - No → go to 2.
-2. User chose **change branch**?
-   - Yes → Parse GitHub URL → checkout → **author check** → if not author, **new branch** from `HEAD` → proceed to §5.
-   - No → go to 3.
-3. User chose **start over**?
-   - Yes → detect default branch → fetch → checkout main/master → pull → **new** `prototype/<topic>-<date>` → proceed to §5.
-
-**Troubleshooting**
-
-1. Stash still listed and includes lock/package changes? → **Pop** → then §6 install.
-2. Registry auth failed (401)? → §5 registry auth → §6 install.
-3. Wrong Node version? → §5 Node version → §6 install.
-4. Install succeeded but Vite errors? → §9 in order (port → dep scan / cache → lockfile → overlay).
-
-**Optional stash restore**
-
-- User continued on same branch and wants work back → `git stash list` → `git stash pop` → resolve conflicts before prototyping.
-
-## Action Templates
-
-**Initial stash**
-
-```bash
-git status
-git stash push -u -m "set-up-dev-server: before prototype setup"
-```
-
-**Report and pause (run before asking user)**
-
-```bash
-git branch --show-current
-git status -sb
-```
-
-**PR checkout (example without gh)**
-
-```bash
-git fetch origin pull/<n>/head:pr-<n>
-git checkout pr-<n>
-```
-
-**Stash dependency check**
-
-```bash
-git stash show stash@{0} -- '**/package.json' 'pnpm-lock.yaml' 2>/dev/null | head -20
-```
-
-**Check wk CLI installed**
-
-```bash
-command -v wk >/dev/null && echo "wk found: $(wk -v)" || echo "wk NOT FOUND — install it first"
-```
-
-**Install wk CLI (if missing) with full setup**
-
-```bash
-# Install wk CLI
-curl -s https://h.inf.workiva.net/s/wk-backend/install.sh -o install.sh && bash install.sh && rm install.sh
-
-# Setup PATH and environment
-export PATH=~/.wk/bin:$PATH
-wk login
-source ~/.wk/profile
-
-# Verify installation
-command -v wk >/dev/null && echo "wk found: $(wk -v)" || echo "wk installation failed"
-```
-
-**wk CLI troubleshooting (run after installation fails)**
-
-```bash
-# Check if wk is on PATH
-command -v wk >/dev/null && echo "wk found: $(wk -v)" || echo "wk NOT on PATH"
-
-# Add wk to PATH if missing
-export PATH=~/.wk/bin:$PATH
-
-# Check if profile exists and source it
-if [ -f ~/.wk/profile ]; then
-  source ~/.wk/profile
-  echo "Sourced ~/.wk/profile"
-else
-  echo "~/.wk/profile not found - run 'wk login' first"
-fi
-
-# Test wk functionality
-wk version || echo "wk command failed - check prerequisites"
-```
-
-**Check registry token validity**
+#### 4.2 Registry Authentication Check
 
 ```bash
 node -e "
   const fs = require('fs');
-  const m = fs.readFileSync(process.env.HOME+'/.npmrc','utf8').match(/_authToken=(.+)/);
-  if (!m) { console.log('NO TOKEN in ~/.npmrc'); process.exit(1); }
-  const payload = JSON.parse(Buffer.from(m[1].split('.')[1], 'base64url'));
-  const ok = payload.exp > Date.now() / 1000;
-  console.log(ok ? 'token valid' : 'TOKEN EXPIRED — run: wk login');
+  try {
+    const npmrc = fs.readFileSync(process.env.HOME + '/.npmrc', 'utf8');
+    const m = npmrc.match(/_authToken=(.+)/);
+    if (!m) { 
+      console.log('❌ NO_TOKEN'); 
+      process.exit(1); 
+    }
+    const payload = JSON.parse(Buffer.from(m[1].split('.')[1], 'base64url'));
+    const valid = payload.exp > Date.now() / 1000;
+    console.log(valid ? '✅ TOKEN_VALID' : '❌ TOKEN_EXPIRED');
+    process.exit(valid ? 0 : 1);
+  } catch (e) {
+    console.log('❌ TOKEN_CHECK_FAILED:', e.message);
+    process.exit(1);
+  }
 "
 ```
 
-**Check Node version against engines**
+**If token check fails (any ❌ output)**:
 
+1. **Check wk CLI availability**:
 ```bash
-node -v
-node -e "const e=require('./package.json').engines; console.log('engines.node:', e && e.node || 'not set');"
+command -v wk >/dev/null || echo "WK_NOT_FOUND"
 ```
 
-**Kill 8080 and start**
-
+2. **If WK_NOT_FOUND**, install wk CLI:
 ```bash
-lsof -ti :8080 | xargs kill -9 2>/dev/null || true
-pnpm start
+# Validate prerequisites first
+docker --version >/dev/null 2>&1 || { echo "❌ Docker not running. Start Docker Desktop first."; exit 1; }
+command -v aws-iam-authenticator >/dev/null || { echo "❌ Missing aws-iam-authenticator. Run: brew install aws-iam-authenticator"; exit 1; }
+command -v helm >/dev/null || { echo "❌ Missing helm. Run: brew install helm"; exit 1; }
+
+# Install wk
+curl -s https://h.inf.workiva.net/s/wk-backend/install.sh -o install.sh && bash install.sh && rm install.sh
+export PATH=~/.wk/bin:$PATH
+wk login
+source ~/.wk/profile 2>/dev/null || true
 ```
 
-**Simple Browser instructions (copy for user)**
+3. **If wk exists but token still invalid**, run:
+```bash
+export PATH=~/.wk/bin:$PATH
+source ~/.wk/profile 2>/dev/null || true
+wk login
+```
 
-- `Cmd+Shift+P` → Simple Browser: Show → `http://localhost:8080/?wkdev=true` (or plain `http://localhost:8080` if they prefer).
+4. **Re-run token check**. If still fails, stop execution with message: "Registry authentication failed. Contact platform support."
 
-**Lockfile reset**
+### Step 5: Dependency Installation
 
 ```bash
-git checkout HEAD -- pnpm-lock.yaml
+# Clean install to avoid stale cache issues
+rm -rf node_modules/.pnpm node_modules/.cache 2>/dev/null || true
+
+# Install dependencies
 pnpm install
 ```
 
-**Clear Vite cache**
-
+**Installation validation**:
 ```bash
-rm -rf node_modules/.vite*
-# For monorepos with per-app caches:
-rm -rf apps/*/node_modules/.vite*
+# Check exit code and scan for auth errors
+if [ $? -ne 0 ]; then
+  echo "❌ pnpm install failed"
+  exit 1
+fi
+
+# Check for hidden auth failures (exit 0 but 401s in log)
+if pnpm install --loglevel=info 2>&1 | grep -q "401\|Unauthorized"; then
+  echo "❌ Hidden auth failures detected"
+  echo "Re-run registry authentication and retry"
+  exit 1
+fi
+
+echo "✅ Dependencies installed successfully"
 ```
 
-**Optional pop after continue**
+**If installation fails**: Return to Step 4.2 (registry auth) and retry entire chain.
+
+### Step 6: Development Server Startup
 
 ```bash
-git stash list
-git stash pop
+# Clear port 8080
+lsof -ti :8080 | xargs kill -9 2>/dev/null || true
+
+# Determine start command
+START_CMD="start"
+if ! npm run $START_CMD --silent 2>/dev/null; then
+  # Check for alternative start commands
+  if npm run start:standalone --silent 2>/dev/null; then
+    START_CMD="start:standalone"
+  elif npm run serve --silent 2>/dev/null; then
+    START_CMD="serve"
+  else
+    echo "❌ No valid start command found in package.json"
+    exit 1
+  fi
+fi
+
+# Start development server (background)
+echo "Starting development server with: pnpm $START_CMD"
+pnpm $START_CMD &
+SERVER_PID=$!
+
+# Wait for server to be ready
+for i in {1..30}; do
+  if lsof -i :8080 >/dev/null 2>&1; then
+    echo "✅ Development server running on port 8080 (PID: $SERVER_PID)"
+    break
+  fi
+  sleep 1
+done
+
+# Verify server is actually responding
+if ! curl -s http://localhost:8080 >/dev/null; then
+  echo "❌ Server started but not responding. Check logs."
+  # Leave server running for user to debug
+fi
 ```
 
-## Quick Reference
+### Step 7: Browser Setup
 
-- [ ] Stash if dirty (or note clean tree).
-- [ ] User chose: continue / GitHub branch / start over (server blocked until answer).
-- [ ] If continue: dependency files in stash? → pop before install/start.
-- [ ] If borrowed branch: not author? → new `prototype/from-...` branch.
-- [ ] **Pre-flight**: registry token valid? Node version matches `engines`?
-- [ ] `pnpm install` clean (no 401, correct engine)?
-- [ ] Port 8080 free → `pnpm start` (or documented alternate script).
-- [ ] Simple Browser URL given; no `open` for Cursor browser.
-- [ ] If errors: stash+deps → auth → Node → port → Vite cache → lockfile → overlay.
-- [ ] Ready message + prototype topic prompt.
+**Instruct user exactly**:
+```
+Development server is ready! To view your application:
 
-## Common Pitfalls
+1. Press Cmd+Shift+P (macOS) or Ctrl+Shift+P (Windows/Linux)
+2. Type "Simple Browser: Show" and press Enter
+3. Enter URL: http://localhost:8080/?wkdev=true
 
-- **Running `pnpm install` while dependency changes are only in the stash** — regenerates lockfile / `node_modules` against the wrong tree; pop stash with dep changes first.
-- **Using `open` or the system default browser** when the user wanted **Cursor Simple Browser**.
-- **Committing on someone else's branch** — always branch off when author email does not match (unless they explicitly own that branch).
-- **Starting the dev server before the user picks** continue / change / start over — breaks the workflow and may use the wrong branch.
-- **Ignoring repo-specific start scripts** — always confirm `package.json` / `CLAUDE.md` if `pnpm start` fails or is missing.
-- **Treating Vite "cannot resolve" as a Vite-only bug** — this is almost always an incomplete `node_modules` from an expired JFrog token or failed install. Fix auth and reinstall **before** editing `vite.config.ts`.
-- **Assuming `pnpm install` succeeded because exit code 0** — if the log shows 401s and zero downloads, the tree was served from cache and may be stale. Refresh auth and reinstall.
-- **Incomplete wk CLI installation** — just running the install script isn't enough; must also set PATH (`export PATH=~/.wk/bin:$PATH`), run `wk login`, and `source ~/.wk/profile`.
-- **SSH keys with passphrases breaking wk** — wk cannot use passphrase-protected SSH keys; remove with `ssh-keygen -p -f ~/.ssh/id_ed25519`.
-- **Missing prerequisites for wk** — Docker must be running, and aws-iam-authenticator + helm must be installed before wk will work properly.
+Your development environment is now ready for prototyping.
+```
+
+**Never use `open` command** - the user specifically requested Cursor's Simple Browser.
+
+### Step 8: Error Recovery Patterns
+
+**If server startup fails or shows errors**, execute recovery in this order:
+
+#### 8.1 Vite Dependency Resolution Errors
+```bash
+# Clear all Vite caches
+rm -rf node_modules/.vite* apps/*/node_modules/.vite* 2>/dev/null || true
+
+# Clear pnpm cache and reinstall
+pnpm store prune
+rm -rf node_modules
+pnpm install
+
+# Restart server
+lsof -ti :8080 | xargs kill -9 2>/dev/null || true
+pnpm $START_CMD
+```
+
+#### 8.2 Lockfile Conflicts
+```bash
+# Reset lockfile and reinstall
+git checkout HEAD -- pnpm-lock.yaml 2>/dev/null || true
+pnpm install
+lsof -ti :8080 | xargs kill -9 2>/dev/null || true
+pnpm $START_CMD
+```
+
+#### 8.3 Persistent HMR Overlay Issues
+```bash
+# Temporarily disable overlay (last resort)
+find . -name "vite.config.*" -not -path "./node_modules/*" | head -1 | xargs -I {} \
+  sed -i.bak 's/server: {/server: { hmr: { overlay: false },/' {}
+echo "⚠️ Disabled HMR overlay as temporary fix. Address root cause when possible."
+```
+
+**After any recovery**: Instruct user to refresh Simple Browser.
+
+### Step 9: Success Handoff
+
+Output **exactly**:
+```
+🎉 Development environment ready!
+
+✅ Git: Clean prototype branch created
+✅ Dependencies: Installed and verified  
+✅ Server: Running on http://localhost:8080
+✅ Browser: Instructions provided for Cursor Simple Browser
+
+Ready for prototyping. What would you like to build?
+```
+
+## Execution Rules for AI Agents
+
+### Critical Success Patterns
+
+1. **Always execute steps 1-7 in sequence** - never skip or reorder
+2. **Fail fast on prerequisites** - don't attempt workarounds for missing tools
+3. **Auto-create prototype branches** - reduces user decision fatigue
+4. **Validate each step** before proceeding to next
+5. **Use exact command templates** from Action Templates section
+
+### Error Recovery Strategy
+
+**On any step failure**: Return to the failed step's prerequisite and re-execute the chain from there.
+
+**Example**: If Step 5 (dependencies) fails → return to Step 4.2 (registry auth) → re-execute Steps 4.2, 5, 6, 7.
+
+### User Interaction Minimization
+
+**Never ask branching questions**. Default behaviors:
+- No GitHub URL provided → Create fresh prototype branch
+- GitHub URL provided → Checkout + safety branch  
+- Prerequisite missing → Stop with clear remediation instructions
+- Server errors → Auto-attempt recovery patterns
+
+## Action Templates for AI Agents
+
+Use these exact command sequences. Do not modify unless explicitly required.
+
+**Step 2: Git stash and dependency check**
+
+```bash
+# Always stash first
+git status
+git stash push -u -m "set-up-dev-server: before prototype setup"
+
+# Check for dependency files in stash
+if git stash show stash@{0} -- '**/package.json' 'pnpm-lock.yaml' 2>/dev/null | head -5 | grep -q .; then
+  echo "Dependency files in stash - popping immediately"
+  git stash pop
+fi
+```
+
+**Step 3: GitHub URL parsing (if provided)**
+
+```bash
+# Parse PR URL: https://github.com/org/repo/pull/123
+if [[ "$GITHUB_URL" =~ pull/([0-9]+) ]]; then
+  PR_NUM=${BASH_REMATCH[1]}
+  git fetch origin pull/$PR_NUM/head:pr-$PR_NUM
+  git checkout pr-$PR_NUM
+  git checkout -b prototype/from-pr$PR_NUM-$(date +%Y%m%d-%H%M)
+fi
+
+# Parse branch URL: https://github.com/org/repo/tree/branch-name  
+if [[ "$GITHUB_URL" =~ tree/(.+)$ ]]; then
+  BRANCH_NAME=${BASH_REMATCH[1]}
+  git fetch origin
+  git checkout $BRANCH_NAME 2>/dev/null || git checkout -t origin/$BRANCH_NAME
+  git checkout -b prototype/from-$(echo $BRANCH_NAME | tr '/' '-')-$(date +%Y%m%d-%H%M)
+fi
+```
+
+**Step 3: Default prototype branch creation**
+
+```bash
+# Create fresh prototype branch (default path)
+git fetch origin
+DEFAULT_BRANCH=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's@^refs/remotes/origin/@@' || echo "main")
+git checkout $DEFAULT_BRANCH 2>/dev/null || git checkout main 2>/dev/null || git checkout master
+git pull origin $(git branch --show-current)
+git checkout -b prototype/dev-setup-$(date +%Y%m%d-%H%M)
+```
+
+**Step 4.1: Node version validation**
+
+```bash
+node -e "
+const pkg = require('./package.json');
+const required = pkg.engines && pkg.engines.node;
+const actual = process.version;
+console.log('Required:', required || 'not specified');  
+console.log('Actual:', actual);
+if (required) {
+  const reqMajor = required.match(/(\d+)/)?.[1];
+  const actMajor = actual.match(/v(\d+)/)?.[1];
+  if (reqMajor && actMajor && reqMajor !== actMajor) {
+    console.log('❌ VERSION_MISMATCH');
+    process.exit(1);
+  }
+}
+console.log('✅ NODE_VERSION_OK');
+" || { echo "Tell user: Run 'nvm use' to switch Node version"; exit 1; }
+```
+
+**Step 4.2: Registry token check**
+
+```bash
+node -e "
+  const fs = require('fs');
+  try {
+    const npmrc = fs.readFileSync(process.env.HOME + '/.npmrc', 'utf8');
+    const m = npmrc.match(/_authToken=(.+)/);
+    if (!m) { console.log('❌ NO_TOKEN'); process.exit(1); }
+    const payload = JSON.parse(Buffer.from(m[1].split('.')[1], 'base64url'));
+    const valid = payload.exp > Date.now() / 1000;
+    console.log(valid ? '✅ TOKEN_VALID' : '❌ TOKEN_EXPIRED');
+    process.exit(valid ? 0 : 1);
+  } catch (e) {
+    console.log('❌ TOKEN_CHECK_FAILED:', e.message);
+    process.exit(1);
+  }
+"
+```
+
+**Step 4.2: wk CLI installation (if needed)**
+
+```bash
+# Validate prerequisites
+docker --version >/dev/null 2>&1 || { echo "❌ Docker not running"; exit 1; }
+command -v aws-iam-authenticator >/dev/null || { echo "❌ Run: brew install aws-iam-authenticator"; exit 1; }
+command -v helm >/dev/null || { echo "❌ Run: brew install helm"; exit 1; }
+
+# Install and configure wk
+curl -s https://h.inf.workiva.net/s/wk-backend/install.sh -o install.sh && bash install.sh && rm install.sh
+export PATH=~/.wk/bin:$PATH  
+wk login
+source ~/.wk/profile 2>/dev/null || true
+```
+
+**Step 5: Clean dependency installation**
+
+```bash
+# Clean install
+rm -rf node_modules/.pnpm node_modules/.cache 2>/dev/null || true
+pnpm install
+
+# Validate installation
+if [ $? -ne 0 ] || pnpm install --loglevel=info 2>&1 | grep -q "401\|Unauthorized"; then
+  echo "❌ Installation failed - retry authentication"
+  exit 1
+fi
+```
+
+**Step 6: Server startup with validation**
+
+```bash
+# Clear port and start server
+lsof -ti :8080 | xargs kill -9 2>/dev/null || true
+
+# Find correct start command
+START_CMD="start"
+npm run $START_CMD --silent >/dev/null 2>&1 || {
+  npm run start:standalone --silent >/dev/null 2>&1 && START_CMD="start:standalone" || {
+    npm run serve --silent >/dev/null 2>&1 && START_CMD="serve" || {
+      echo "❌ No valid start command found"; exit 1;
+    }
+  }
+}
+
+# Start and validate
+pnpm $START_CMD &
+for i in {1..30}; do
+  lsof -i :8080 >/dev/null 2>&1 && { echo "✅ Server ready on :8080"; break; }
+  sleep 1
+done
+```
+
+## Agent Execution Checklist
+
+**Prerequisites (validate before starting)**:
+- [ ] Workspace root directory confirmed (`ls package.json pnpm-workspace.yaml`)
+- [ ] Git repository present
+
+**Execution sequence (do not skip steps)**:
+- [ ] **Step 1**: Set working directory to workspace root
+- [ ] **Step 2**: Stash changes + check/pop dependency files immediately  
+- [ ] **Step 3**: Create prototype branch (auto-decision based on GitHub URL presence)
+- [ ] **Step 4**: Validate Node version + registry authentication in sequence
+- [ ] **Step 5**: Clean dependency installation with validation
+- [ ] **Step 6**: Server startup with port clearing and command detection
+- [ ] **Step 7**: Browser instruction output (never use `open` command)
+
+**On any failure**: Return to the prerequisite step and re-execute chain from there.
+
+**Success output**: Exact template from Step 9 including ✅ checkmarks and "Ready for prototyping" prompt.
+
+## Agent Execution Pitfalls
+
+**Critical mistakes that break the flow**:
+
+- **Skipping dependency stash check** (Step 2) — causes lockfile conflicts during installation
+- **Not validating prerequisites** before attempting wk installation — leads to cascading failures  
+- **Using system browser** instead of Cursor Simple Browser — ignores user's explicit request
+- **Asking user for branch decisions** — violates autonomous execution principle
+- **Assuming `pnpm install` success** based on exit code alone — hidden 401 errors cause runtime failures
+- **Working around Vite errors** instead of fixing root cause — creates technical debt
+- **Not clearing port 8080** before server startup — causes "address in use" failures
+- **Modifying vite.config.ts** to fix dependency issues — treats symptom instead of cause (auth/install)
+
+**Success patterns for agents**:
+
+- **Execute steps 1-7 in strict sequence** — never skip or reorder
+- **Use exact command templates** from Action Templates section  
+- **Fail fast with clear remediation** — don't attempt workarounds
+- **Auto-create prototype branches** — eliminates user decision points
+- **Validate each step completion** before proceeding to next
+- **Return to prerequisite step** on any failure, not just retry current step
 
 ## Related Skills
 
