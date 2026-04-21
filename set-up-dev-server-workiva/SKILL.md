@@ -186,26 +186,31 @@ You currently have: Node.js [current-version]
 
 "nvm: command not found" means Node Version Manager isn't available.
 
-QUICKEST FIX - Install fnm (fast Node manager):
-brew install fnm
-echo 'eval "$(fnm env --use-on-cd)"' >> ~/.zshrc
-source ~/.zshrc
-fnm install [required-major-version]
-fnm use
+RECOMMENDED (Workiva-sanctioned approach):
+Use Homebrew (already used for aws-iam-authenticator, helm, etc.):
 
-ALTERNATIVE 1 - Install nvm:
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
-source ~/.zshrc
-nvm install [required-major-version]  
-nvm use
+1. Update Homebrew first (ensures latest packages):
+   brew update
 
-ALTERNATIVE 2 - Quick manual install:
-1. Download Node.js [required-major-version] from: https://nodejs.org/
-2. Install the .pkg file
-3. Restart terminal: source ~/.zshrc
+2. Install fnm via Homebrew:
+   brew install fnm
+   echo 'eval "$(fnm env --use-on-cd)"' >> ~/.zshrc
+   source ~/.zshrc
+
+3. Install and use Node version:
+   fnm install [required-major-version]
+   
+   If prompted "Can't find an installed Node version matching v[X.Y.Z]. Do you want to install it? answer [y/N]:"
+   → Type "y" and press Enter
+   
+   fnm use
+
 4. Verify: node -v (should show v[required-major-version])
 
 After Node is fixed, say "continue setup" and I'll verify the version.
+
+💡 fnm is recommended because it uses Homebrew (Workiva's standard package manager) 
+   and is faster than nvm for daily Node version switching.
 ```
 
 **After user confirms Node version fixed**: Resume from Step 4.1 validation.
@@ -545,10 +550,26 @@ if (required) {
 console.log('✅ NODE_VERSION_OK');
 "
 
-# If version mismatch, check available Node managers
+# If version mismatch, check available Node managers and Homebrew
 if [ $? -ne 0 ]; then
   echo "Checking available Node version managers..."
   
+  # Check Homebrew availability first (for fnm installation)
+  if command -v brew >/dev/null 2>&1; then
+    echo "✅ HOMEBREW_AVAILABLE"
+    
+    # Check if Homebrew needs updating
+    BREW_OUTDATED=$(brew outdated --quiet | wc -l | tr -d ' ')
+    if [ "$BREW_OUTDATED" -gt 0 ]; then
+      echo "⚠️  HOMEBREW_OUTDATED ($BREW_OUTDATED packages can be updated)"
+    else
+      echo "✅ HOMEBREW_UP_TO_DATE"
+    fi
+  else
+    echo "❌ HOMEBREW_NOT_FOUND"
+  fi
+  
+  # Check existing Node managers
   if command -v nvm >/dev/null 2>&1 || [[ -s "$HOME/.nvm/nvm.sh" ]]; then
     echo "✅ NVM_AVAILABLE"
   elif command -v fnm >/dev/null 2>&1; then
@@ -610,6 +631,36 @@ if [ $? -ne 0 ] || pnpm install --loglevel=info 2>&1 | grep -q "401\|Unauthorize
   echo "❌ Installation failed - retry authentication"
   exit 1
 fi
+```
+
+**Step 4.1: Automated fnm installation (if agent can run)**
+
+```bash
+# Update Homebrew first
+echo "Updating Homebrew..."
+brew update
+
+# Install fnm via Homebrew  
+echo "Installing fnm via Homebrew..."
+brew install fnm
+
+# Setup fnm in shell
+echo 'eval "$(fnm env --use-on-cd)"' >> ~/.zshrc
+source ~/.zshrc
+
+# Get required Node version
+REQUIRED_NODE=$(node -e "const pkg=require('./package.json'); console.log((pkg.engines?.node || '').match(/(\d+)/)?.[1] || '20')")
+
+# Install Node version with automatic "y" response
+echo "Installing Node.js v$REQUIRED_NODE..."
+echo "y" | fnm install $REQUIRED_NODE 2>/dev/null || fnm install $REQUIRED_NODE
+
+# Use the installed version
+fnm use $REQUIRED_NODE
+
+# Verify installation
+node -v
+echo "✅ Node.js version switched successfully"
 ```
 
 **Step 6: Server startup with validation**
