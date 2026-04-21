@@ -115,31 +115,97 @@ console.log('✅ NODE_VERSION_OK');
 "
 ```
 
-**If VERSION_MISMATCH detected**, pause execution and provide **clear user guidance**:
+**If VERSION_MISMATCH detected**, first check if nvm is available:
 
+```bash
+# Check for nvm availability
+if command -v nvm >/dev/null 2>&1 || [[ -s "$HOME/.nvm/nvm.sh" ]]; then
+  echo "✅ NVM_AVAILABLE"
+elif command -v fnm >/dev/null 2>&1; then
+  echo "✅ FNM_AVAILABLE" 
+elif command -v n >/dev/null 2>&1; then
+  echo "✅ N_AVAILABLE"
+else
+  echo "❌ NO_NODE_MANAGER"
+fi
+```
+
+**Then provide appropriate guidance based on availability**:
+
+**If NVM_AVAILABLE**:
 ```
 🚫 Node.js version mismatch detected!
 
-Repository needs: Node.js [X]
-You currently have: Node.js [Y]
+Repository needs: Node.js [required-version]
+You currently have: Node.js [current-version]
 
-PLEASE RUN THESE COMMANDS IN YOUR TERMINAL:
+PLEASE RUN IN YOUR TERMINAL:
 1. nvm use
-   (This switches to the version specified in .nvmrc)
+2. If "N/A: version not installed":
+   nvm install [required-major-version]
+   nvm use  
+3. Verify: node -v
+4. Then say "continue setup"
+```
 
-2. If you get "N/A: version not installed":
-   nvm install [required-version]
-   nvm use
+**If FNM_AVAILABLE**:
+```
+🚫 Node.js version mismatch detected!
 
-3. Verify the switch worked:
-   node -v
-   (Should show v[required-version])
+Repository needs: Node.js [required-version]  
+You currently have: Node.js [current-version]
 
-4. Then say "continue setup" and I'll resume from Step 4.1
+PLEASE RUN IN YOUR TERMINAL:
+1. fnm use
+2. If version not installed:
+   fnm install [required-major-version]
+   fnm use
+3. Verify: node -v
+4. Then say "continue setup"
+```
 
-❓ Need help with nvm? 
-   - Install: https://github.com/nvm-sh/nvm#installing-and-updating
-   - If nvm command not found, restart your terminal after install
+**If N_AVAILABLE**:
+```
+🚫 Node.js version mismatch detected!
+
+Repository needs: Node.js [required-version]
+You currently have: Node.js [current-version]
+
+PLEASE RUN IN YOUR TERMINAL:
+1. n [required-major-version]
+2. Verify: node -v  
+3. Then say "continue setup"
+```
+
+**If NO_NODE_MANAGER**:
+```
+🚫 Node.js version mismatch detected!
+
+Repository needs: Node.js [required-version]
+You currently have: Node.js [current-version]
+
+"nvm: command not found" means Node Version Manager isn't available.
+
+QUICKEST FIX - Install fnm (fast Node manager):
+brew install fnm
+echo 'eval "$(fnm env --use-on-cd)"' >> ~/.zshrc
+source ~/.zshrc
+fnm install [required-major-version]
+fnm use
+
+ALTERNATIVE 1 - Install nvm:
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
+source ~/.zshrc
+nvm install [required-major-version]  
+nvm use
+
+ALTERNATIVE 2 - Quick manual install:
+1. Download Node.js [required-major-version] from: https://nodejs.org/
+2. Install the .pkg file
+3. Restart terminal: source ~/.zshrc
+4. Verify: node -v (should show v[required-major-version])
+
+After Node is fixed, say "continue setup" and I'll verify the version.
 ```
 
 **After user confirms Node version fixed**: Resume from Step 4.1 validation.
@@ -456,25 +522,45 @@ else
 fi
 ```
 
-**Step 4.1: Node version validation**
+**Step 4.1: Node version validation with manager detection**
 
 ```bash
+# Check Node version compatibility
 node -e "
 const pkg = require('./package.json');
 const required = pkg.engines && pkg.engines.node;
 const actual = process.version;
-console.log('Required:', required || 'not specified');  
-console.log('Actual:', actual);
+console.log('Repository requires:', required || 'not specified');  
+console.log('Currently active:', actual);
 if (required) {
   const reqMajor = required.match(/(\d+)/)?.[1];
   const actMajor = actual.match(/v(\d+)/)?.[1];
   if (reqMajor && actMajor && reqMajor !== actMajor) {
     console.log('❌ VERSION_MISMATCH');
+    console.log('Required major:', reqMajor);
+    console.log('Active major:', actMajor);
     process.exit(1);
   }
 }
 console.log('✅ NODE_VERSION_OK');
-" || { echo "Tell user: Run 'nvm use' to switch Node version"; exit 1; }
+"
+
+# If version mismatch, check available Node managers
+if [ $? -ne 0 ]; then
+  echo "Checking available Node version managers..."
+  
+  if command -v nvm >/dev/null 2>&1 || [[ -s "$HOME/.nvm/nvm.sh" ]]; then
+    echo "✅ NVM_AVAILABLE"
+  elif command -v fnm >/dev/null 2>&1; then
+    echo "✅ FNM_AVAILABLE"
+  elif command -v n >/dev/null 2>&1; then
+    echo "✅ N_AVAILABLE"  
+  else
+    echo "❌ NO_NODE_MANAGER"
+  fi
+  
+  exit 1
+fi
 ```
 
 **Step 4.2: Registry token check**
