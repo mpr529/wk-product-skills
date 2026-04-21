@@ -103,19 +103,36 @@ Many Workiva repos set `registry = https://workivaeast.jfrog.io/.../npm-prod/` a
    command -v wk >/dev/null && echo "wk found: $(wk -v)" || echo "wk NOT FOUND — install it first"
    ```
 
-   If `wk` is **not found**, install it ([Workiva/wk README](https://github.com/Workiva/wk?tab=readme-ov-file#run-install-script)):
+   **If `wk` is not found**, follow the complete installation process:
+
+   **Prerequisites** (user must complete these manually):
+   - **Workiva GitHub Setup**: SSH Authentication Key and SSH Signing Key (no passphrase!)
+   - **Docker**: Must be running (`docker --version`)
+   - **aws-iam-authenticator**: `brew install aws-iam-authenticator`
+   - **helm**: `brew install helm`
+
+   **Install wk CLI**:
 
    ```bash
    curl -s https://h.inf.workiva.net/s/wk-backend/install.sh -o install.sh && bash install.sh && rm install.sh
    ```
 
-   After install, reload the shell so `wk` is on PATH — the agent should run this automatically:
+   **Setup PATH and environment**:
 
    ```bash
-   source ~/.zshrc
+   export PATH=~/.wk/bin:$PATH
+   wk login
+   source ~/.wk/profile
    ```
 
-   Then run **`wk login`** and re-run the token check above to confirm `~/.npmrc` was updated.
+   **Verify installation** by running the wk CLI check again. If issues persist, troubleshoot:
+
+   - **`wk not found`** → Ensure `/Users/$USER/.wk/bin` is on PATH: `export PATH=~/.wk/bin:$PATH`
+   - **`env | FAIL`** → Run `source ~/.wk/profile` (if file doesn't exist, run `wk login` first)
+   - **`ssh | FAIL` (passphrase protected)** → Remove SSH key passphrase: `ssh-keygen -p -f ~/.ssh/id_ed25519`
+   - **`workiva-build-cli | FAIL`** → Run `wk build` to install missing build CLI
+
+   After successful installation, re-run the token check above to confirm `~/.npmrc` was updated.
 
 3. **If 401 persists after a fresh `wk login`**, this is an access/policy issue (lost Artifactory permissions), not a code or Vite bug. Direct the user to their platform support channel.
 
@@ -124,7 +141,7 @@ Many Workiva repos set `registry = https://workivaeast.jfrog.io/.../npm-prod/` a
 1. Read `engines.node` from root `package.json` (e.g. `^20.19.2`).
 2. Check the active version: `node -v`.
 3. If they do not match:
-   - Run **`nvm use`** (or `fnm use`) — the repo should have `.nvmrc` / `.node-version`.
+   - Tell the user to run **`nvm use`** (or `fnm use`) — the repo should have `.nvmrc` / `.node-version`.
    - If the project `.npmrc` has **`use-node-version=`**, pnpm will use that Node for `pnpm` commands automatically, but bare `node` still uses the shell version.
    - If the project `.npmrc` has **`engine-strict=true`**, `pnpm install` will **hard-fail** until Node matches — this is intentional.
 
@@ -236,11 +253,40 @@ git stash show stash@{0} -- '**/package.json' 'pnpm-lock.yaml' 2>/dev/null | hea
 command -v wk >/dev/null && echo "wk found: $(wk -v)" || echo "wk NOT FOUND — install it first"
 ```
 
-**Install wk CLI (if missing) and reload shell**
+**Install wk CLI (if missing) with full setup**
 
 ```bash
+# Install wk CLI
 curl -s https://h.inf.workiva.net/s/wk-backend/install.sh -o install.sh && bash install.sh && rm install.sh
-source ~/.zshrc
+
+# Setup PATH and environment
+export PATH=~/.wk/bin:$PATH
+wk login
+source ~/.wk/profile
+
+# Verify installation
+command -v wk >/dev/null && echo "wk found: $(wk -v)" || echo "wk installation failed"
+```
+
+**wk CLI troubleshooting (run after installation fails)**
+
+```bash
+# Check if wk is on PATH
+command -v wk >/dev/null && echo "wk found: $(wk -v)" || echo "wk NOT on PATH"
+
+# Add wk to PATH if missing
+export PATH=~/.wk/bin:$PATH
+
+# Check if profile exists and source it
+if [ -f ~/.wk/profile ]; then
+  source ~/.wk/profile
+  echo "Sourced ~/.wk/profile"
+else
+  echo "~/.wk/profile not found - run 'wk login' first"
+fi
+
+# Test wk functionality
+wk version || echo "wk command failed - check prerequisites"
 ```
 
 **Check registry token validity**
@@ -318,6 +364,9 @@ git stash pop
 - **Ignoring repo-specific start scripts** — always confirm `package.json` / `CLAUDE.md` if `pnpm start` fails or is missing.
 - **Treating Vite "cannot resolve" as a Vite-only bug** — this is almost always an incomplete `node_modules` from an expired JFrog token or failed install. Fix auth and reinstall **before** editing `vite.config.ts`.
 - **Assuming `pnpm install` succeeded because exit code 0** — if the log shows 401s and zero downloads, the tree was served from cache and may be stale. Refresh auth and reinstall.
+- **Incomplete wk CLI installation** — just running the install script isn't enough; must also set PATH (`export PATH=~/.wk/bin:$PATH`), run `wk login`, and `source ~/.wk/profile`.
+- **SSH keys with passphrases breaking wk** — wk cannot use passphrase-protected SSH keys; remove with `ssh-keygen -p -f ~/.ssh/id_ed25519`.
+- **Missing prerequisites for wk** — Docker must be running, and aws-iam-authenticator + helm must be installed before wk will work properly.
 
 ## Related Skills
 
