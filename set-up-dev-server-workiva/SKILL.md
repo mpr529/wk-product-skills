@@ -130,9 +130,46 @@ else
 fi
 ```
 
-**Then provide appropriate guidance based on availability**:
+**Then attempt autonomous execution if possible, otherwise provide user guidance**:
 
-**If NVM_AVAILABLE**:
+**If FNM_AVAILABLE - TRY AUTONOMOUS FIRST**:
+```bash
+# Attempt autonomous Node version switch with fnm
+REQUIRED_MAJOR=$(node -e "const pkg=require('./package.json'); console.log((pkg.engines?.node || '').match(/(\d+)/)?.[1] || '20')")
+
+echo "🔧 Attempting autonomous Node version switch..."
+echo "Switching to Node.js v$REQUIRED_MAJOR using fnm..."
+
+# Try to use existing version first
+if fnm use $REQUIRED_MAJOR 2>/dev/null; then
+  echo "✅ Node version switched successfully"
+  node -v
+elif fnm install $REQUIRED_MAJOR && fnm use $REQUIRED_MAJOR; then
+  echo "✅ Node version installed and switched successfully"  
+  node -v
+else
+  echo "❌ Autonomous Node switch failed - user interaction required"
+  exit 1
+fi
+```
+
+**If autonomous execution fails, provide user guidance**:
+```
+🚫 Node.js version switch failed - manual intervention needed
+
+Repository needs: Node.js [required-version]
+You currently have: Node.js [current-version]
+
+PLEASE RUN IN YOUR TERMINAL:
+1. fnm use [required-major-version]
+2. If version not installed:
+   fnm install [required-major-version]
+   fnm use
+3. Verify: node -v
+4. Then say "continue setup"
+```
+
+**If NVM_AVAILABLE - MANUAL ONLY** (shell function complexity):
 ```
 🚫 Node.js version mismatch detected!
 
@@ -148,23 +185,7 @@ PLEASE RUN IN YOUR TERMINAL:
 4. Then say "continue setup"
 ```
 
-**If FNM_AVAILABLE**:
-```
-🚫 Node.js version mismatch detected!
-
-Repository needs: Node.js [required-version]  
-You currently have: Node.js [current-version]
-
-PLEASE RUN IN YOUR TERMINAL:
-1. fnm use
-2. If version not installed:
-   fnm install [required-major-version]
-   fnm use
-3. Verify: node -v
-4. Then say "continue setup"
-```
-
-**If N_AVAILABLE**:
+**If N_AVAILABLE - MANUAL ONLY** (requires sudo):
 ```
 🚫 Node.js version mismatch detected!
 
@@ -213,7 +234,11 @@ After Node is fixed, say "continue setup" and I'll verify the version.
    and is faster than nvm for daily Node version switching.
 ```
 
-**After user confirms Node version fixed**: Resume from Step 4.1 validation.
+**If autonomous Node switching succeeds**: Continue directly to Step 4.2 (registry authentication).
+
+**If autonomous switching fails or other Node managers detected**: Pause and provide manual guidance above.
+
+**After user manually fixes Node version**: Resume from Step 4.1 validation.
 
 #### 4.2 Registry Authentication Check
 
@@ -527,11 +552,15 @@ else
 fi
 ```
 
-**Step 4.1: Node version validation with manager detection**
+**Step 4.1: Node version validation with autonomous switching**
 
 ```bash
 # Check Node version compatibility
-node -e "
+REQUIRED_NODE=""
+REQUIRED_MAJOR=""
+ACTUAL_MAJOR=""
+
+eval $(node -e "
 const pkg = require('./package.json');
 const required = pkg.engines && pkg.engines.node;
 const actual = process.version;
@@ -540,6 +569,9 @@ console.log('Currently active:', actual);
 if (required) {
   const reqMajor = required.match(/(\d+)/)?.[1];
   const actMajor = actual.match(/v(\d+)/)?.[1];
+  console.log('export REQUIRED_NODE=\"' + required + '\"');
+  console.log('export REQUIRED_MAJOR=\"' + reqMajor + '\"');
+  console.log('export ACTUAL_MAJOR=\"' + actMajor + '\"');
   if (reqMajor && actMajor && reqMajor !== actMajor) {
     console.log('❌ VERSION_MISMATCH');
     console.log('Required major:', reqMajor);
@@ -548,40 +580,61 @@ if (required) {
   }
 }
 console.log('✅ NODE_VERSION_OK');
-"
+")
 
-# If version mismatch, check available Node managers and Homebrew
-if [ $? -ne 0 ]; then
-  echo "Checking available Node version managers..."
-  
-  # Check Homebrew availability first (for fnm installation)
-  if command -v brew >/dev/null 2>&1; then
-    echo "✅ HOMEBREW_AVAILABLE"
-    
-    # Check if Homebrew needs updating
-    BREW_OUTDATED=$(brew outdated --quiet | wc -l | tr -d ' ')
-    if [ "$BREW_OUTDATED" -gt 0 ]; then
-      echo "⚠️  HOMEBREW_OUTDATED ($BREW_OUTDATED packages can be updated)"
-    else
-      echo "✅ HOMEBREW_UP_TO_DATE"
-    fi
-  else
-    echo "❌ HOMEBREW_NOT_FOUND"
-  fi
-  
-  # Check existing Node managers
-  if command -v nvm >/dev/null 2>&1 || [[ -s "$HOME/.nvm/nvm.sh" ]]; then
-    echo "✅ NVM_AVAILABLE"
-  elif command -v fnm >/dev/null 2>&1; then
-    echo "✅ FNM_AVAILABLE"
-  elif command -v n >/dev/null 2>&1; then
-    echo "✅ N_AVAILABLE"  
-  else
-    echo "❌ NO_NODE_MANAGER"
-  fi
-  
-  exit 1
+# If version matches, continue
+if [ $? -eq 0 ]; then
+  echo "✅ NODE_VERSION_OK"
+  exit 0
 fi
+
+# Version mismatch - attempt autonomous fix with fnm first
+if command -v fnm >/dev/null 2>&1; then
+  echo "✅ FNM_AVAILABLE - attempting autonomous Node switch..."
+  
+  # Try to use existing version first
+  if fnm use $REQUIRED_MAJOR 2>/dev/null; then
+    echo "✅ Switched to existing Node.js v$REQUIRED_MAJOR"
+    node -v
+    echo "NODE_SWITCH_SUCCESS"
+    exit 0
+  # Try to install and use  
+  elif fnm install $REQUIRED_MAJOR 2>/dev/null && fnm use $REQUIRED_MAJOR 2>/dev/null; then
+    echo "✅ Installed and switched to Node.js v$REQUIRED_MAJOR"
+    node -v
+    echo "NODE_SWITCH_SUCCESS"  
+    exit 0
+  else
+    echo "❌ FNM_AUTONOMOUS_FAILED - user interaction needed"
+  fi
+fi
+
+# If autonomous failed or other managers, check all available tools
+echo "Checking available Node version managers for manual guidance..."
+
+if command -v brew >/dev/null 2>&1; then
+  echo "✅ HOMEBREW_AVAILABLE"
+  BREW_OUTDATED=$(brew outdated --quiet 2>/dev/null | wc -l | tr -d ' ')
+  if [ "$BREW_OUTDATED" -gt 0 ]; then
+    echo "⚠️  HOMEBREW_OUTDATED ($BREW_OUTDATED packages - optional: brew update when convenient)"
+  else
+    echo "✅ HOMEBREW_UP_TO_DATE"
+  fi
+else
+  echo "❌ HOMEBREW_NOT_FOUND"
+fi
+
+if command -v nvm >/dev/null 2>&1 || [[ -s "$HOME/.nvm/nvm.sh" ]]; then
+  echo "✅ NVM_AVAILABLE"
+elif command -v fnm >/dev/null 2>&1; then
+  echo "✅ FNM_AVAILABLE"
+elif command -v n >/dev/null 2>&1; then
+  echo "✅ N_AVAILABLE"  
+else
+  echo "❌ NO_NODE_MANAGER"
+fi
+
+exit 1
 ```
 
 **Step 4.2: Registry token check**
