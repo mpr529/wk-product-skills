@@ -301,21 +301,61 @@ Your npm registry token is expired or missing.
 PLEASE RUN IN YOUR TERMINAL:
 1. export PATH="$HOME/.wk/bin:$PATH"
 2. wk login
+3. source ~/.wk/profile
 
 This will:
 - Open your browser for Workiva SSO login  
-- Automatically update ~/.npmrc with fresh token
+- Update ~/.npmrc with fresh token
+- Configure environment variables
 - May require MFA approval
+
+EXPECTED OUTPUT:
+✅ Look for: "Authentication Process Complete"
+⚠️  Common warnings (can ignore):
+   - "using deprecated github configuration parsing" 
+   - "SSH key is not passphrase protected" (this is correct for wk)
+   - "Environment not configured" (fixed by step 3)
+   - Docker config merge warnings (non-critical)
+
+IMPORTANT: Run step 3 (source ~/.wk/profile) after wk login completes.
 
 After successful login, say "continue setup" and I'll verify the token.
 
-❓ If wk login fails:
+❓ If wk login fails completely:
    - Ensure Docker is running
-   - Check SSH keys have no passphrase
+   - Check SSH keys have no passphrase  
+   - Try: mkdir -p ~/.docker (fixes config merge warning)
    - Try: wk build (installs missing build tools)
 ```
 
 **After user completes login**: Re-run Step 4.2 token validation before proceeding.
+
+**Common wk login scenarios and next steps**:
+
+✅ **Success indicators in wk login output**:
+- "Authentication Process Complete"
+- "Artifactory: Successfully authenticated!"
+- Various "[INFO] writing config" messages
+
+⚠️ **Warnings you can ignore**:
+- "using deprecated github configuration parsing" - cosmetic warning
+- "SSH key is not passphrase protected" - this is correct for wk compatibility  
+- "Environment not configured" + "Run: source ~/.wk/profile" - you'll fix this next
+- Docker config merge failures - non-critical for npm authentication
+
+🔧 **What to do after wk login succeeds**:
+```bash
+# REQUIRED: Load the new environment
+source ~/.wk/profile
+
+# OPTIONAL: Fix Docker warning (if you use Docker)
+mkdir -p ~/.docker
+
+# OPTIONAL: Add to shell profile (prevents future "env FAIL")
+echo 'source ~/.wk/profile' >> ~/.zshrc
+```
+
+Then say "continue setup" to verify the token and proceed.
 
 ### Step 5: Dependency Installation
 
