@@ -16,6 +16,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [product-discovery-workiva](product-discovery-workiva/SKILL.md) | Plan and run discovery — customer models, Product Trio, interviewing, problem distillation, solution discovery, brainstorming, cadence |
 | [local-prototyping-workspace-workiva](local-prototyping-workspace-workiva/SKILL.md) | *(Draft)* Set up or fix a local prototyping workspace — repo root, environment checks, Cursor/agent constraints, troubleshooting when local runs fail |
 | [set-up-dev-server-workiva](set-up-dev-server-workiva/SKILL.md) | Align git, run the dev server (e.g. port 8080), open Simple Browser, troubleshoot Vite — typical ts-grc monorepo flow |
+| [jtbd-workiva](jtbd-workiva/SKILL.md) | Apply Strategyn's ODI methodology — market definition, job mapping, desired outcome statements, Opportunity Algorithm, outcome-based segmentation, JTBD Growth Strategy Matrix |
 | [prototype-usability-evaluation-workiva](prototype-usability-evaluation-workiva/SKILL.md) | Review prototypes and UI for usability and design-level accessibility — Nielsen, NN/g, Rams, GRC UX principles |
 | [wcag-accessibility-review-workiva](wcag-accessibility-review-workiva/SKILL.md) | Point-by-point WCAG 2.2 reviews with pass/fail/cannot determine, evidence, and required limitations |
 

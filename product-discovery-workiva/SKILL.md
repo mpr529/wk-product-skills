@@ -521,7 +521,7 @@ Discovery feeds two documents at two different levels of maturity. The problem s
 
 - **opportunity-proposal-workiva** — The downstream document; discovery feeds the Problem Statement, Solution Hypothesis, and Confidence Assessment
 - **product-brief-workiva** — The execution document; the Problem Statement and Solution Summary in the brief are the refined, committed versions of what discovery produced
-- **jtbd-building** — For going deeper on the Jobs-to-be-Done framing used in problem statements
+- **jtbd-workiva** — For going deeper on the Jobs-to-be-Done framing and Strategyn's ODI methodology used in problem statements — market definition, job mapping, desired outcome statements, quantitative prioritization, and strategy
 - **exp-driven-dev** — For testing solution assumptions with data after discovery
 - **stakeholder-craft** — For sharing discovery findings with stakeholders and getting alignment before the Opportunity Proposal
 

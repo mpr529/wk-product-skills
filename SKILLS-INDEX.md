@@ -22,14 +22,17 @@ A quick reference for all skills in this library. Each skill is a structured fil
 
 ## How skills connect
 
-The four skills reflect the Workiva product development lifecycle in sequence:
+The skills reflect the Workiva product development lifecycle, with JTBD/ODI as the methodology layer:
 
 ```
+                    W10 (JTBD/ODI methodology)
+                   /          |          \
 Discovery  →  Opportunity Proposal  →  Product Brief  →  Launch
    W4               W3                      W2            W2
                                           W1 (adoption metrics inform all stages)
 ```
 
+- **W10 (JTBD/ODI)** provides the methodology for market definition, desired outcomes, and strategy — used by W4, W3, and W2
 - **W4 (Discovery)** produces the evidence and problem statement that feeds the OP
 - **W3 (Opportunity Proposal)** captures the broad problem and business case, upstream of planning
 - **W2 (Product Brief)** narrows the problem statement and commits to a solution after solution discovery
