@@ -9,8 +9,18 @@ Extract bugs and UX issues from meeting transcripts or notes, refine them collab
 
 ## Workflow
 
-### Phase 1: Gather Source Material
+### Phase 1: Setup & Source Material
 
+**Check Jira MCP Availability**:
+First, check if Jira MCP integration is available by looking for Jira tools in the MCP system.
+
+If Jira MCP is not available:
+- Prompt user: "To streamline ticket creation, I recommend setting up Jira MCP integration. This allows me to create tickets directly rather than just providing templates."
+- Offer to help: "Would you like me to guide you through setting up Jira MCP, or would you prefer to create tickets manually from the templates I'll provide?"
+- If user wants setup help, provide step-by-step Jira MCP configuration guidance
+- If user prefers manual creation, note this for later phases and focus on comprehensive templates
+
+**Gather Source Material**:
 If transcript or meeting notes aren't provided:
 - Ask user to upload or provide transcript/meeting notes
 - Accept any format (text files, copied text, audio transcripts, etc.)
@@ -97,28 +107,32 @@ Present as:
 
 ### Phase 5: Create Jira Tickets
 
-For each confirmed issue:
+**If Jira MCP is Available**:
+Use MCP tools to create tickets directly:
 
 1. **Determine Project**: Map team to appropriate Jira project
-2. **Set Issue Type**: Use confirmed Bug vs Story/Improvement vs Custom type
-3. **Create Ticket** with:
+2. **Create Ticket via MCP** with:
    - **Title**: Clear, actionable summary
    - **Issue Type**: As confirmed in Phase 4
    - **Epic Link**: Link to specified Epic (if provided)
    - **Description**: Include original context from transcript
-   - **Labels**: Comprehensive tagging system:
-     - Source: `transcript-derived`, `meeting-[meeting-type]`
-     - Issue nature: `implementation-defect`, `missing-feature`, `usability-improvement`, `design-enhancement`
-     - Discovery method: `user-reported`, `testing-found`, `analytics-identified`, `team-observed`
-     - Priority/Severity as appropriate
+   - **Labels**: Comprehensive tagging system (see Enhanced Tagging System below)
    - **Steps to Reproduce**: For bugs, include detailed reproduction steps
    - **Acceptance Criteria**: If provided by user
+   - **Assignee**: Set to specified user if provided
 
-4. **Assign and Tag**:
-   - Assign to specified user if provided
-   - Comment on ticket tagging notification users
+3. **Add Comments via MCP**:
+   - Tag notification users in ticket comments
    - Include link back to source transcript/meeting
    - Reference discovery context from transcript
+
+**If Jira MCP is Not Available**:
+Provide detailed ticket creation templates:
+
+1. **Generate Complete Ticket Details**: Use templates below with all fields populated
+2. **Provide Copy-Paste Ready Format**: Format descriptions for easy copying into Jira UI
+3. **Include Manual Steps**: Guide user through creating each ticket with specific field values
+4. **Suggest Follow-up Actions**: Recommend tagging users manually after ticket creation
 
 ### Phase 6: Draft Support Posts
 
@@ -225,6 +239,46 @@ UX enhancement identified in [transcript source] on [date].
 
 **Source**: [Link to transcript/meeting notes if available]
 ```
+
+## Jira MCP Setup Guide
+
+If Jira MCP is not available and user wants setup assistance, provide guidance:
+
+### Prerequisites Check
+1. **Jira Access**: Confirm user has Jira instance URL and credentials
+2. **API Token**: Guide user to create Jira API token in their account settings
+3. **Project Access**: Verify user has permission to create tickets in target projects
+
+### MCP Configuration Steps
+1. **Install Jira MCP Server**: Provide installation command or guide to Jira MCP documentation
+2. **Configuration File**: Help create configuration with:
+   - Jira instance URL
+   - Username/email
+   - API token
+   - Default project mappings
+
+### Example Configuration Template
+```json
+{
+  "jira": {
+    "baseUrl": "https://yourcompany.atlassian.net",
+    "email": "your.email@company.com", 
+    "apiToken": "[YOUR_API_TOKEN]",
+    "defaultProject": "PROJ"
+  }
+}
+```
+
+### Testing Setup
+- Guide user to test MCP connection
+- Help troubleshoot common authentication issues
+- Verify ticket creation permissions
+
+### Fallback Support
+If MCP setup fails or user prefers manual process:
+- Provide comprehensive templates (as shown above)
+- Include field-by-field guidance for Jira UI
+- Offer to format ticket details for easy copy/paste
 
 ## Enhanced Tagging System
 

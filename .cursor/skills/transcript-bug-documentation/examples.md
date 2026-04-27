@@ -1,5 +1,31 @@
 # Transcript Bug Documentation Examples
 
+## Jira MCP Setup Flow
+
+### MCP Available Flow
+```
+✅ Jira MCP detected - I can create tickets directly for you.
+📋 Found these Jira projects: FRONTEND, BACKEND, DESIGN
+🎫 Ready to create tickets automatically after we review the issues.
+```
+
+### MCP Not Available Flow
+```
+❌ Jira MCP not detected. I can help in two ways:
+
+Option 1: Set up Jira MCP for direct ticket creation
+- I'll guide you through connecting your Jira instance
+- Requires your Jira URL and API token
+- Enables automatic ticket creation and user assignment
+
+Option 2: Generate detailed templates for manual creation
+- I'll provide copy-paste ready ticket descriptions
+- Include all field values formatted for Jira UI
+- You create tickets manually but with complete details
+
+Which would you prefer?
+```
+
 ## Sample Source Material Processing
 
 ### Example Meeting Transcript
@@ -170,6 +196,57 @@ Labels:
 - design-system
 
 Source: Product Review meeting - April 15, 2024
+```
+
+## Jira MCP Setup Example
+
+### User Chooses MCP Setup
+```
+Great! Let's set up Jira MCP. I need a few details:
+
+1. **Jira Instance URL**: What's your Jira URL? (e.g., https://yourcompany.atlassian.net)
+2. **API Token**: You'll need to create an API token:
+   - Go to https://id.atlassian.com/manage-profile/security/api-tokens
+   - Click "Create API token"
+   - Give it a name like "Cursor MCP Integration"
+   - Copy the token (you won't see it again)
+
+3. **Projects**: Which Jira projects should I have access to for creating tickets?
+
+Once you have those details, I'll help you configure the MCP connection.
+```
+
+### User Prefers Manual Creation
+After ticket review, provide formatted output:
+
+```
+## Manual Ticket Creation Guide
+
+### Ticket 1: FRONTEND Project
+**Create New Bug Ticket**
+- Project: FRONTEND
+- Issue Type: Bug  
+- Epic Link: CHECKOUT-45
+- Summary: `Checkout button disappears on mobile for orders over $200`
+
+**Description (copy this exactly):**
+```
+Implementation defect identified in Product Review meeting on April 15, 2024.
+
+Discovery Context:
+Engineering team noticed this issue through error logs during checkout conversion analysis.
+
+[... full template content ...]
+```
+
+**Labels to add:** 
+`transcript-derived`, `implementation-defect`, `error-logs`, `high-severity`, `mobile`, `checkout`
+
+**Assignee:** mike.johnson
+
+**After creation:**
+- Comment tagging @sarah.pm and @lisa.ux
+- Include link to meeting notes if available
 ```
 
 ## Sample Slack Posts

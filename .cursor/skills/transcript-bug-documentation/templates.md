@@ -126,6 +126,41 @@ UX enhancement identified in [transcript source] on [date].
 ### Discovery Method Tags  
 - `user-reported`, `testing-found`, `analytics-identified`, `team-observed`, `error-logs`
 
+## Jira MCP Setup Checklist
+
+### Initial MCP Check
+```markdown
+- [ ] Check if Jira MCP tools are available
+- [ ] If available: proceed to ticket creation
+- [ ] If not available: offer setup assistance vs manual templates
+```
+
+### MCP Setup Requirements
+```markdown
+**Information Needed:**
+- [ ] Jira instance URL (https://company.atlassian.net)
+- [ ] User email for Jira account  
+- [ ] API token (created at id.atlassian.com/manage-profile/security/api-tokens)
+- [ ] Project keys where tickets should be created
+- [ ] Permissions verification (can create tickets, assign users)
+
+**Configuration Steps:**
+- [ ] Install/configure Jira MCP server
+- [ ] Test connection with simple query
+- [ ] Verify project access and permissions
+- [ ] Test ticket creation in sandbox project (if available)
+```
+
+### Manual Creation Alternative
+```markdown
+**When MCP not available:**
+- [ ] Generate complete ticket templates with all fields
+- [ ] Format descriptions for copy-paste into Jira UI
+- [ ] Provide field-by-field instructions
+- [ ] Include post-creation steps (assignments, comments, tags)
+- [ ] Offer follow-up assistance for complex tickets
+```
+
 ## Slack Post Template
 
 ```markdown
