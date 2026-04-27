@@ -151,23 +151,89 @@ Example:
 I'll save this configuration for future use.
 ```
 
-### Team Configuration Storage Template
+### Jira Configuration Prompts
+
+#### First-Time Jira Setup
+```markdown
+I need to understand your Jira workflow preferences:
+
+**Issue Types:**
+- Do you use 'Bug' for defects and 'Story' for enhancements?
+- Or do you have custom issue types? (e.g., 'Defect', 'Improvement', 'Task')
+
+**Epic Assignment:**
+How should I handle Epic linking?
+- Always ask for Epic per session
+- Always leave Epic blank  
+- Use a default Epic when available
+- Ask once per session and remember
+
+**Custom Labels/Fields:**
+- Are there standard labels I should always include?
+- Any required custom fields for your workflow?
+- Team-specific tags or categories?
+
+**Project Mapping:**
+- Do different teams use specific Jira projects?
+- Should I map teams to projects automatically?
+
+I'll save these preferences for future transcript analysis sessions.
+```
+
+#### Saved Configuration Confirmation
+```markdown
+✅ Found saved Jira configuration:
+- Issue types: [Saved mapping]
+- Epic preference: [Saved preference] 
+- Custom labels: [Saved labels]
+- Project mapping: [Saved mappings]
+
+Is this configuration still accurate? 
+Options: Keep current, Update specific settings, Reset all settings
+```
+
+### Configuration Storage Template
 ```json
 {
   "transcript_bug_skill_config": {
     "teams": {
       "Frontend Team": {
         "keywords": ["ui", "ux", "web", "mobile", "frontend", "react", "css"],
-        "description": "UI, UX, web applications, mobile apps"
+        "description": "UI, UX, web applications, mobile apps",
+        "jira_project": "FE"
       },
       "Backend Team": {
         "keywords": ["api", "database", "server", "backend", "endpoint"],
-        "description": "APIs, databases, server infrastructure"
+        "description": "APIs, databases, server infrastructure",
+        "jira_project": "BE"
       },
       "Platform Team": {
         "keywords": ["devops", "deployment", "infrastructure", "ci/cd", "docker"],
-        "description": "DevOps, deployment, system reliability"
+        "description": "DevOps, deployment, system reliability", 
+        "jira_project": "PLAT"
       }
+    },
+    "jira_config": {
+      "issue_types": {
+        "bug": "Bug",
+        "improvement": "Story",
+        "enhancement": "Story"
+      },
+      "epic_preference": "ask_per_session",
+      "custom_labels": [
+        "transcript-derived",
+        "team-reviewed"
+      ],
+      "default_fields": {
+        "priority_mapping": {
+          "critical": "Critical", 
+          "high": "High",
+          "medium": "Medium",
+          "low": "Low"
+        }
+      },
+      "always_include_labels": true,
+      "require_assignee": false
     },
     "last_updated": "2024-04-27"
   }
@@ -188,11 +254,14 @@ I'll save this configuration for future use.
 
 ## Jira MCP Setup Checklist
 
-### Initial MCP Check
+### Initial Setup Checks
 ```markdown
 - [ ] Check if Jira MCP tools are available
-- [ ] If available: proceed to ticket creation
-- [ ] If not available: offer setup assistance vs manual templates
+- [ ] Load saved team configuration (if exists)
+- [ ] Load saved Jira preferences (if exists)  
+- [ ] If no saved config: prompt for team and Jira setup
+- [ ] If MCP available: proceed to automated ticket creation
+- [ ] If MCP not available: offer setup assistance vs manual templates
 ```
 
 ### MCP Setup Requirements
@@ -219,6 +288,31 @@ I'll save this configuration for future use.
 - [ ] Provide field-by-field instructions
 - [ ] Include post-creation steps (assignments, comments, tags)
 - [ ] Offer follow-up assistance for complex tickets
+```
+
+## Configuration Management
+
+### Configuration Update Options
+```markdown
+**Configuration Update Menu:**
+1. Update team mappings only
+2. Update Jira preferences only  
+3. Add new teams without changing Jira settings
+4. Reset all configuration and start fresh
+5. Export configuration for sharing with teammates
+
+Which would you like to modify?
+```
+
+### Configuration Validation
+```markdown
+**Before saving configuration, verify:**
+- [ ] Team names match your organization
+- [ ] Jira issue types match your instance
+- [ ] Project keys are valid and accessible
+- [ ] Epic preferences align with team workflow
+- [ ] Custom labels follow naming conventions
+- [ ] Priority mappings match Jira settings
 ```
 
 ## Slack Post Template

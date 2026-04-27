@@ -24,14 +24,41 @@ Example format:
 I'll save this configuration for future transcript analysis sessions.
 ```
 
-### Saved Team Configuration
+### Saved Configuration Loading
 ```
-✅ Found saved team configuration:
+✅ Found saved configuration:
+
+Teams:
 - Frontend Team: UI, UX, web applications, mobile apps
 - Backend Team: APIs, databases, server infrastructure  
 - Platform Team: DevOps, deployment, system reliability
 
-Is this still accurate, or would you like to update any teams?
+Jira Settings:
+- Issue types: Bug for defects, Story for enhancements
+- Epic preference: Ask per session
+- Custom labels: transcript-derived, team-reviewed
+- Project mapping: Teams auto-mapped to projects
+
+Is this configuration still accurate? You can update teams, Jira settings, or keep as-is.
+```
+
+### First-Time Jira Configuration
+```
+I need to understand your Jira workflow preferences:
+
+**Issue Types:** Do you use 'Bug' for defects and 'Story' for enhancements, or custom types?
+User: "We use 'Bug' for defects, 'Improvement' for UX enhancements, and 'Story' for new features"
+
+**Epic Assignment:** How should I handle Epic linking?
+User: "Always ask per session - our Epics change frequently"
+
+**Custom Labels:** Standard labels to always include?
+User: "Always add 'transcript-derived' and our team name as labels"
+
+**Project Mapping:** Different teams use specific projects?
+User: "Frontend uses 'FE', Backend uses 'BE', Platform uses 'PLAT'"
+
+✅ I'll save these Jira preferences for future sessions.
 ```
 
 ## Jira MCP Setup Flow
@@ -114,32 +141,40 @@ Mike: Yeah, that's the SPF record issue we discussed last month. Still not fixed
 
 ## Sample Team Assignment
 
-### After User Refinement (GRC Context)
+### After User Refinement (GRC Context with Saved Config)
 ```markdown
-## Jira Configuration
-- Issue types: Bug for defects, Story for enhancements
+## Jira Configuration (Using Saved Settings)
+- Issue types: Bug for defects, Improvement for UX, Story for features
 - Epic for these tickets: GRC-UI-45: User Experience Optimization Q2
+- Custom labels: transcript-derived, grc-team (auto-applied)
+- Projects: GRC-CORE (default), GRC-UI (frontend issues)
 
 ## Team Assignments
 1. **Risk dashboard charts not loading for users with >100 entities**
    - Team: Risk Management
-   - Issue Type: Bug
+   - Project: GRC-CORE
+   - Issue Type: Bug (implementation defect)
    - Epic: GRC-UI-45
    - Assignee: mike.johnson
+   - Auto Labels: transcript-derived, risk-management-team
    - Notify: [@sarah.pm, @analytics-team]
 
 2. **Control mapping interface confusing for new users**
    - Team: Business Context (A9s) / Universe / Controls / Risks
-   - Issue Type: Story
+   - Project: GRC-UI
+   - Issue Type: Improvement (UX enhancement per saved config)
    - Epic: GRC-UI-45
    - Assignee: TBD
+   - Auto Labels: transcript-derived, business-context-team
    - Notify: [@ux-team, @training-team]
 
 3. **Workpaper template selector missing search functionality**
    - Team: Workpapers
-   - Issue Type: Story
+   - Project: GRC-CORE
+   - Issue Type: Story (new feature per saved config)
    - Epic: None
    - Assignee: lisa.ux
+   - Auto Labels: transcript-derived, workpapers-team
    - Notify: [@workpapers-team, @front-end-enablement]
 ```
 

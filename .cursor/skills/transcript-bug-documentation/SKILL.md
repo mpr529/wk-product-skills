@@ -97,15 +97,35 @@ If user chooses to add solutions:
 
 ### Phase 4: Jira Configuration & Team Assignment
 
-First, confirm the user's Jira setup:
+**Check Saved Jira Configuration**:
+Load any existing Jira preferences from local settings.
+
+If saved Jira configuration exists:
+```
+✅ Found saved Jira configuration:
+- Issue types: Bug for defects, Story for enhancements
+- Default epic behavior: Ask for each session
+- Custom labels: Always include team-specific tags
+
+Is this configuration still accurate, or would you like to update it?
+```
+
+If no saved configuration exists, gather Jira setup preferences:
 - **Issue Types**: "Do you use 'Bug' tickets for defects and 'Story'/'Improvement' tickets for enhancements, or do you have a different setup?"
-- **Epic Assignment**: "Should any of these tickets be linked to a specific Epic? (This can be left blank if no Epic applies)"
-- **Custom Fields**: "Are there any custom fields or specific labels I should include based on your team's workflow?"
+- **Epic Assignment**: "How do you prefer to handle Epic assignment? Options: Always ask per session, Always leave blank, Use a default Epic, or Ask once and remember preference"
+- **Custom Fields**: "Are there any custom fields or specific labels I should always include based on your team's workflow?"
+- **Project Mapping**: "Do you have preferred Jira projects for different team types?"
+
+**Save Configuration**: After user confirms setup, offer to save preferences:
+```
+Would you like me to save these Jira preferences for future transcript analysis sessions?
+This will streamline the process next time.
+```
 
 For each confirmed issue, confirm:
 - **Owning Team**: Which team should handle this ticket?
-- **Issue Type**: Bug vs Story/Improvement vs Custom type
-- **Epic**: Link to specific Epic (optional)
+- **Issue Type**: Use saved preference or confirm per issue
+- **Epic**: Link to specific Epic (based on saved epic preference)
 - **Assignee**: Specific person to assign (if known)
 - **Notify Users**: Who should be tagged in the ticket?
 
@@ -114,6 +134,7 @@ Present as:
 ## Jira Configuration
 - Issue types: [Bug for defects, Story for enhancements] or [User's custom setup]
 - Epic for these tickets: [EPIC-123: Epic Name] or [None]
+- Custom labels: [Always include saved labels]
 
 ## Team Assignments
 1. **[Issue Title]**
@@ -347,6 +368,8 @@ If MCP setup fails or user prefers manual process:
 - Apply comprehensive tagging for better filtering and reporting
 - Link to Epic when appropriate for tracking larger initiatives
 - Distinguish between bug fixes (implementation defects) and improvements (new/enhanced functionality)
+- Save and reuse Jira configuration preferences for consistency across sessions
+- Support custom issue type mappings and workflow-specific requirements
 
 ### Communication
 - Always tag @supportsquad in support channel posts
