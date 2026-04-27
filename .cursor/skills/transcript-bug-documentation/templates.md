@@ -1,356 +1,191 @@
-# Quick Reference Templates
+# Templates and Reference
 
-## Issue Extraction Template
+Supporting reference material for the `transcript-bug-documentation` skill. Ticket and Slack-post templates live in `SKILL.md` (single source of truth).
 
-```markdown
-## Bugs Found
-1. **[Brief Title]** - [Description from transcript]
-   - Source quote: "[exact text from transcript]"
-   - Issue nature: [Implementation defect/Regression/Configuration issue]
-   - Discovery method: [User report/Testing/Error logs/Live observation]
-   - Severity: [Critical/High/Medium/Low]
-   - Context: [How this came up in the discussion]
+## Configuration Storage
 
-## UX Issues Found  
-1. **[Brief Title]** - [Description from transcript]
-   - Source quote: "[exact text from transcript]"
-   - Issue nature: [Missing feature/Design improvement/Usability enhancement]
-   - Discovery method: [User feedback/Analytics/Usability testing/Team observation]
-   - Impact: [High/Medium/Low user impact]
-   - Context: [How this came up in the discussion]
-```
+**Path**: `~/.cursor/skills/transcript-bug-documentation/config.json`
 
-## Jira Configuration & Team Assignment Template
+### Schema
 
-```markdown
-## Jira Configuration
-- Issue types: [Bug for defects, Story for enhancements] or [User's custom setup]
-- Epic for these tickets: [EPIC-123: Epic Name] or [None]
-
-## Team Assignments
-1. **[Issue Title]**
-   - Team: [Team Name]
-   - Issue Type: [Bug/Story/Improvement/Custom]
-   - Epic: [EPIC-123] or [None]
-   - Assignee: [Username or "TBD"]
-   - Notify: [@user1, @user2]
-```
-
-## Jira Bug Template
-
-```markdown
-**Title**: [Clear, actionable summary]
-
-**Issue Type**: Bug
-**Epic Link**: [EPIC-123] or [None]
-
-**Description**: 
-Implementation defect identified in [transcript source] on [date].
-
-**Discovery Context**:
-[How this issue was identified - user report, testing, error logs, live observation, etc.]
-
-**Original Context**: 
-> [Quote from transcript]
-> 
-> Discussion context: [How this came up in the meeting/conversation]
-
-**Steps to Reproduce**:
-1. [Step 1]
-2. [Step 2] 
-3. Expected: [Expected behavior]
-4. Actual: [What actually happens]
-
-**Labels**: 
-- transcript-derived
-- implementation-defect
-- [discovery-method: user-reported/testing-found/error-logs/etc.]
-- [severity-level]
-- [team-specific-labels]
-
-**Source**: [Link to transcript/meeting notes if available]
-```
-
-## Jira UX Issue Template (Story/Improvement)
-
-```markdown
-**Title**: [Clear description of UX improvement needed]
-
-**Issue Type**: Story/Improvement
-**Epic Link**: [EPIC-123] or [None]
-
-**Description**:
-UX enhancement identified in [transcript source] on [date].
-
-**Discovery Context**:
-[How this issue was identified - user feedback, analytics, usability testing, team observation, etc.]
-
-**User Impact**: 
-[Description of how this affects users and business value]
-
-**Original Context**:
-> [Quote from transcript]
-> 
-> Discussion context: [How this came up in the meeting/conversation]
-
-**Current Behavior**:
-[What users experience now]
-
-**Desired Behavior**:
-[What the improved experience should be]
-
-**Acceptance Criteria**:
-- [ ] [Criterion 1]
-- [ ] [Criterion 2]
-- [ ] [Criterion 3]
-
-**Labels**: 
-- transcript-derived
-- [missing-feature/usability-improvement/design-enhancement]
-- [discovery-method: user-feedback/analytics/testing/team-observed]
-- [impact-level]
-- [team-specific-labels]
-
-**Source**: [Link to transcript/meeting notes if available]
-```
-
-## Team Configuration Templates
-
-### GRC Team Quick Reference
-```markdown
-**Available GRC Teams:**
-- Governance: Policy management, compliance frameworks
-- Business Context (A9s) / Universe / Controls / Risks: Risk assessment, control frameworks  
-- Planning & Projects: Project management, planning tools
-- Workpapers: Workpaper creation, review workflows
-- Evidence: Evidence collection, audit trails
-- Reporting: Report generation, analytics
-- Risk Management: Risk dashboards, BI, visualizations
-- GRC AI: AI/ML features, intelligent automation
-- Front End Enablement: UI/UX, frontend infrastructure
-- Remediation: Remediation workflows, tracking
-- Requests: Request management, approval workflows
-- Migration: Data migration, system transitions
-- GRC-Centric Library Documentation: Component library, docs
-```
-
-### Non-GRC Team Configuration Prompt
-```markdown
-I need to understand your team structure for proper ticket routing.
-Please provide your teams and their focus areas:
-
-Format: Team Name: Responsibilities/focus areas
-
-Example:
-- Frontend Team: UI, UX, web applications, mobile apps
-- Backend Team: APIs, databases, server infrastructure  
-- Platform Team: DevOps, deployment, system reliability
-- QA Team: Testing, quality assurance, automation
-- Data Team: Analytics, data engineering, reporting
-
-I'll save this configuration for future use.
-```
-
-### Jira Configuration Prompts
-
-#### First-Time Jira Setup
-```markdown
-I need to understand your Jira workflow preferences:
-
-**Issue Types:**
-- Do you use 'Bug' for defects and 'Story' for enhancements?
-- Or do you have custom issue types? (e.g., 'Defect', 'Improvement', 'Task')
-
-**Epic Assignment:**
-How should I handle Epic linking?
-- Always ask for Epic per session
-- Always leave Epic blank  
-- Use a default Epic when available
-- Ask once per session and remember
-
-**Custom Labels/Fields:**
-- Are there standard labels I should always include?
-- Any required custom fields for your workflow?
-- Team-specific tags or categories?
-
-**Project Mapping:**
-- Do different teams use specific Jira projects?
-- Should I map teams to projects automatically?
-
-I'll save these preferences for future transcript analysis sessions.
-```
-
-#### Saved Configuration Confirmation
-```markdown
-✅ Found saved Jira configuration:
-- Issue types: [Saved mapping]
-- Epic preference: [Saved preference] 
-- Custom labels: [Saved labels]
-- Project mapping: [Saved mappings]
-
-Is this configuration still accurate? 
-Options: Keep current, Update specific settings, Reset all settings
-```
-
-### Configuration Storage Template
 ```json
 {
-  "transcript_bug_skill_config": {
-    "teams": {
-      "Frontend Team": {
-        "keywords": ["ui", "ux", "web", "mobile", "frontend", "react", "css"],
-        "description": "UI, UX, web applications, mobile apps",
-        "jira_project": "FE"
-      },
-      "Backend Team": {
-        "keywords": ["api", "database", "server", "backend", "endpoint"],
-        "description": "APIs, databases, server infrastructure",
-        "jira_project": "BE"
-      },
-      "Platform Team": {
-        "keywords": ["devops", "deployment", "infrastructure", "ci/cd", "docker"],
-        "description": "DevOps, deployment, system reliability", 
-        "jira_project": "PLAT"
-      }
+  "context": "grc | custom",
+  "teams": {
+    "<Team Name>": {
+      "keywords": ["keyword", "keyword"],
+      "description": "Short focus area description",
+      "jira_project": "KEY",
+      "slack_channel": "#channel-name",
+      "notify_default": ["@slack-handle"]
+    }
+  },
+  "jira_config": {
+    "issue_types": {
+      "bug": "Bug",
+      "improvement": "Improvement",
+      "enhancement": "Story"
     },
-    "jira_config": {
-      "issue_types": {
-        "bug": "Bug",
-        "improvement": "Story",
-        "enhancement": "Story"
-      },
-      "epic_preference": "ask_per_session",
-      "custom_labels": [
-        "transcript-derived",
-        "team-reviewed"
-      ],
-      "default_fields": {
-        "priority_mapping": {
-          "critical": "Critical", 
-          "high": "High",
-          "medium": "Medium",
-          "low": "Low"
-        }
-      },
-      "always_include_labels": true,
-      "require_assignee": false
+    "epic_preference": "ask_per_session | always_blank | default_epic",
+    "default_epic": "EPIC-KEY or null",
+    "custom_labels": ["transcript-derived"],
+    "priority_mapping": {
+      "critical": "Highest",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
     },
-    "last_updated": "2024-04-27"
-  }
+    "always_include_labels": true,
+    "require_assignee": false
+  },
+  "last_updated": "YYYY-MM-DD"
 }
 ```
 
-## Enhanced Tagging Quick Reference
+### Example (GRC)
 
-### Source Tags
-- `transcript-derived`, `meeting-[type]`
-
-### Issue Nature Tags
-- `implementation-defect`, `regression`, `configuration-issue`
-- `missing-feature`, `usability-improvement`, `design-enhancement`
-
-### Discovery Method Tags  
-- `user-reported`, `testing-found`, `analytics-identified`, `team-observed`, `error-logs`
-
-## Jira MCP Setup Checklist
-
-### Initial Setup Checks
-```markdown
-- [ ] Check if Jira MCP tools are available
-- [ ] Load saved team configuration (if exists)
-- [ ] Load saved Jira preferences (if exists)  
-- [ ] If no saved config: prompt for team and Jira setup
-- [ ] If MCP available: proceed to automated ticket creation
-- [ ] If MCP not available: offer setup assistance vs manual templates
+```json
+{
+  "context": "grc",
+  "teams": {
+    "Risk Management": {
+      "keywords": ["risk dashboard", "kri", "bi", "visualization", "chart"],
+      "description": "Risk dashboards, BI, visualizations",
+      "jira_project": "GRC-RISK",
+      "slack_channel": "#risk-mgmt-support",
+      "notify_default": ["@risk-leads"]
+    },
+    "Workpapers": {
+      "keywords": ["workpaper", "template", "review workflow"],
+      "description": "Workpaper creation and review",
+      "jira_project": "GRC-WP",
+      "slack_channel": "#workpapers-support",
+      "notify_default": []
+    }
+  },
+  "jira_config": {
+    "issue_types": { "bug": "Bug", "improvement": "Improvement" },
+    "epic_preference": "ask_per_session",
+    "default_epic": null,
+    "custom_labels": ["transcript-derived"],
+    "priority_mapping": {
+      "critical": "Highest", "high": "High", "medium": "Medium", "low": "Low"
+    },
+    "always_include_labels": true,
+    "require_assignee": false
+  },
+  "last_updated": "2025-04-27"
+}
 ```
 
-### MCP Setup Requirements
-```markdown
-**Information Needed:**
-- [ ] Jira instance URL (https://company.atlassian.net)
-- [ ] User email for Jira account  
-- [ ] API token (created at id.atlassian.com/manage-profile/security/api-tokens)
-- [ ] Project keys where tickets should be created
-- [ ] Permissions verification (can create tickets, assign users)
+---
 
-**Configuration Steps:**
-- [ ] Install/configure Jira MCP server
-- [ ] Test connection with simple query
-- [ ] Verify project access and permissions
-- [ ] Test ticket creation in sandbox project (if available)
+## Configuration Prompts
+
+### Non-GRC Team Configuration Prompt
+
+```
+I need to understand your team structure for routing tickets.
+Please list each team along with its focus area / keywords, and (optionally) the Jira project and Slack support channel.
+
+Format:
+- Team Name | focus areas/keywords | Jira project key | Slack channel
+
+Example:
+- Frontend Team | UI, UX, web, mobile | FE | #frontend-support
+- Backend Team | APIs, databases, server | BE | #backend-support
+- Platform Team | DevOps, deploy, infra | PLAT | #platform-support
+
+I'll save this so we don't have to repeat it next time.
 ```
 
-### Manual Creation Alternative
-```markdown
-**When MCP not available:**
-- [ ] Generate complete ticket templates with all fields
-- [ ] Format descriptions for copy-paste into Jira UI
-- [ ] Provide field-by-field instructions
-- [ ] Include post-creation steps (assignments, comments, tags)
-- [ ] Offer follow-up assistance for complex tickets
+### First-Time Jira Setup
+
+```
+A few questions about your Jira workflow so I can save your preferences:
+
+1. Issue types — what do you call them?
+   - Defects/bugs → Bug? Defect? Other?
+   - UX improvements → Improvement? Story? Task? Other?
+
+2. Epic preference for this skill — pick one:
+   - Ask me each session
+   - Always leave blank
+   - Use a default Epic (which one?)
+
+3. Custom labels to always apply (besides transcript-derived)?
+
+4. Priority mapping — what are your priority field values?
+   - Critical → ?
+   - High → ?
+   - Medium → ?
+   - Low → ?
+
+I'll save these so the skill becomes faster next time.
 ```
 
-## Configuration Management
+### Saved Configuration Confirmation
 
-### Configuration Update Options
-```markdown
-**Configuration Update Menu:**
-1. Update team mappings only
-2. Update Jira preferences only  
-3. Add new teams without changing Jira settings
-4. Reset all configuration and start fresh
-5. Export configuration for sharing with teammates
+```
+Found saved configuration:
 
-Which would you like to modify?
+Context: [grc | custom]
+Teams: [count] teams configured
+Jira issue types: bug → [X], improvement → [Y]
+Epic preference: [preference]
+Custom labels: [labels]
+
+Options:
+- Keep as-is
+- Update teams only
+- Update Jira preferences only
+- Reset everything
 ```
 
-### Configuration Validation
-```markdown
-**Before saving configuration, verify:**
-- [ ] Team names match your organization
-- [ ] Jira issue types match your instance
-- [ ] Project keys are valid and accessible
-- [ ] Epic preferences align with team workflow
-- [ ] Custom labels follow naming conventions
-- [ ] Priority mappings match Jira settings
+---
+
+## Tagging Quick Reference
+
+| Category | Values |
+|----------|--------|
+| Source | `transcript-derived`, `meeting-[type]` |
+| Bug nature | `implementation-defect`, `regression`, `configuration-issue` |
+| UX nature | `missing-feature`, `usability-improvement`, `design-enhancement` |
+| Discovery | `user-reported`, `testing-found`, `analytics-identified`, `team-observed`, `error-logs`, `user-feedback`, `usability-testing` |
+
+---
+
+## Pre-Creation Validation Checklist
+
+Run through this before creating any tickets:
+
+```
+Per-issue:
+- [ ] Title is action-oriented and unambiguous
+- [ ] Source quote is verbatim from the transcript
+- [ ] Issue nature, discovery method, severity/impact are set (or marked TBD)
+- [ ] Steps to reproduce are present (bugs only) — or noted as not captured
+- [ ] Confidence is `confirmed`; `needs-confirmation` items have been resolved
+
+Per-batch:
+- [ ] Owning team mapped for every issue
+- [ ] Jira project resolved from team config
+- [ ] Issue type mapped from saved config
+- [ ] Epic decision applied consistently
+- [ ] Labels include source + nature + discovery + team
+- [ ] Notify users distinguished: Jira usernames vs Slack display names
 ```
 
-## Slack Post Template
+---
 
-```markdown
-📋 **New ticket from [meeting/transcript source]**: [Ticket Title]
-🎫 **Jira**: [TICKET-123]
+## Failure / Fallback Modes
 
-**Issue**: [Brief description]
-**Priority**: [Priority level]
-**Context**: Identified in [meeting name/date]
-
-@supportsquad 
-
-**Assignee**: [Username or "needs assignment"]
-```
-
-## User Confirmation Checklist
-
-Use this to confirm details before ticket creation:
-
-```markdown
-## Pre-Ticket Creation Checklist
-
-### Issue Details Confirmed
-- [ ] Issue title is clear and actionable
-- [ ] Description includes sufficient context
-- [ ] Severity/priority is appropriate
-- [ ] Steps to reproduce are detailed (for bugs)
-
-### Team Assignment Confirmed  
-- [ ] Owning team is correct
-- [ ] Assignee is specified or marked TBD
-- [ ] Notification users are identified
-- [ ] Jira project is confirmed
-
-### Ready for Creation
-- [ ] All required fields have been gathered
-- [ ] User has approved the issue details
-- [ ] Support post content is ready
-```
+| Situation | Action |
+|-----------|--------|
+| No transcript provided | STOP and request one — do not proceed |
+| Date not in transcript | Ask user; do not default to today |
+| Repro steps not in transcript | Mark `TBD — not captured in source` and ask user |
+| No saved config | Defer Jira questions until Phase 4; defer team setup until Phase 1 step 3 |
+| Jira MCP unavailable after setup attempt | Fall back to manual ticket templates and continue |
+| Slack MCP unavailable | Output drafts with channel hints; remind user to post |
+| Ambiguous issue (vague reference) | Mark `Confidence: needs-confirmation` and surface to user before creating ticket |
