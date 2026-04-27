@@ -118,7 +118,7 @@ A proposal without evidence in this field is an opinion, not an argument. The st
 
 Describe how success will be measured. How will the team know the right problem was solved and users were genuinely helped?
 
-**Important nuance:** This field is where OKR alignment first appears in the Workiva process — but at the time an OP is written, company OKRs may not yet be finalized. This is expected. Write outcome-based language that describes what success looks like for users and the business. Be as specific as possible given what's known.
+**Important nuance:** This field is where OKR alignment first appears in the Workiva process — but at the time an OP is written, company OKRs may not yet be finalized. This is expected. Write outcome-based language that describes what success looks like for users and the business. Be as specific as possible given what's known. For the current company OKRs, see [context/company-okrs.md](../context/company-okrs.md).
 
 In practice, a well-written Definition of Success often *informs* the OKR development process rather than citing an OKR that already exists. That is a legitimate and common pattern — the OP shapes the planning conversation, it doesn't just respond to it.
 
@@ -172,6 +172,8 @@ Name the company or team-level OKRs this initiative supports, if known at the ti
 Note: This field is distinct from Definition of Success in Section 1. Definition of Success describes what success looks like for users and the product. Tech OKRs name the company-level goal structure this initiative ladders up to. They may overlap in content but serve different purposes — one is user-outcome language, the other is planning-system language.
 
 If OKRs are not yet finalized, note that here and describe the expected OKR category this initiative will support.
+
+For the current company OKRs, see [context/company-okrs.md](../context/company-okrs.md). Use the objective names and KR language from that file — do not paraphrase or invent OKR language.
 
 ---
 
