@@ -11,8 +11,27 @@ Extract bugs and UX issues from meeting transcripts or notes, refine them collab
 
 ### Phase 1: Setup & Source Material
 
+**Check Team Configuration**:
+Determine team mapping approach:
+- **GRC Context**: Use built-in GRC team mappings (see Team Mappings Configuration section)
+- **Other Contexts**: Check for saved team configuration or prompt for setup
+
+If no team configuration exists for non-GRC context:
+```
+I need to understand your team structure for proper ticket routing.
+Please provide your teams and their focus areas:
+
+Example format:
+- Team Name: Responsibilities/keywords
+- Frontend Team: UI, UX, web applications, mobile apps
+- Backend Team: APIs, databases, server infrastructure
+- Platform Team: DevOps, deployment, system reliability
+
+I'll save this configuration for future use.
+```
+
 **Check Jira MCP Availability**:
-First, check if Jira MCP integration is available by looking for Jira tools in the MCP system.
+Check if Jira MCP integration is available by looking for Jira tools in the MCP system.
 
 If Jira MCP is not available:
 - Prompt user: "To streamline ticket creation, I recommend setting up Jira MCP integration. This allows me to create tickets directly rather than just providing templates."
@@ -315,9 +334,11 @@ If MCP setup fails or user prefers manual process:
 - Note if issue needs investigation vs. confirmed reproduction
 
 ### Team Routing
-- Map common issue types to appropriate teams
-- Default to product/engineering for unclear ownership
+- Use configured team mappings (GRC built-in or user-defined)
+- Match issue keywords to team specializations
+- Default to asking user directly for unclear ownership
 - Flag cross-team issues that need coordination
+- Save and reuse team configurations for consistency
 
 ### Jira Integration
 - Use consistent labeling for transcript-derived tickets
@@ -332,11 +353,58 @@ If MCP setup fails or user prefers manual process:
 - Include priority/severity to help teams triage
 - Provide enough context for team members who weren't in original discussion
 
-## Common Team Mappings
+## Team Mappings Configuration
 
-- **Frontend Issues**: Web/Mobile team
-- **Backend/API Issues**: Backend/Platform team  
-- **Data Issues**: Data Engineering team
-- **UX/Design Issues**: Design/UX team
-- **Performance Issues**: Platform/DevOps team
-- **Security Issues**: Security team
+### For GRC Context
+Use these GRC team mappings for issue assignment:
+
+- **Governance**: Policy management, compliance frameworks, governance workflows
+- **Business Context (A9s) / Universe / Controls / Risks**: Risk assessment, control frameworks, business context management
+- **Planning & Projects**: Project management, planning tools
+- **Workpapers**: Workpaper creation, review workflows, templates
+- **Evidence**: Evidence collection, documentation, audit trails
+- **Reporting**: Report generation, analytics, data visualization
+- **Risk Management**: Risk dashboards, visualizations, business intelligence
+- **GRC AI**: AI/ML features, intelligent automation, predictive capabilities
+- **Front End Enablement**: UI/UX, frontend infrastructure, design systems
+- **Remediation**: Remediation workflows, tracking, resolution processes
+- **Requests**: Request management, approval workflows, task coordination
+- **Migration**: Data migration, system transitions, legacy system integration
+- **GRC-Centric Library Documentation**: Component library, documentation, shared resources
+
+### For Other Contexts
+If not working in GRC context, configure team mappings:
+
+1. **First-time Setup**: Ask user for their team structure
+   ```
+   I need to understand your team structure for proper ticket routing.
+   Please provide your team names and their focus areas:
+   
+   Example:
+   - Frontend Team: UI/UX, web applications, mobile apps
+   - Backend Team: APIs, databases, server infrastructure  
+   - Platform Team: DevOps, deployment, system reliability
+   ```
+
+2. **Save Configuration**: Store team mappings in local skill settings
+   ```json
+   {
+     "teams": {
+       "Frontend Team": ["ui", "ux", "web", "mobile", "frontend"],
+       "Backend Team": ["api", "database", "server", "backend"], 
+       "Platform Team": ["devops", "deployment", "infrastructure"]
+     }
+   }
+   ```
+
+3. **Reuse Settings**: Load saved team mappings for subsequent uses
+   - Check for existing team configuration
+   - Ask user to confirm/update if teams have changed
+   - Add new teams as needed without losing existing mappings
+
+### Dynamic Team Assignment
+When assigning issues to teams:
+1. **Match Keywords**: Use issue descriptions to suggest appropriate teams
+2. **User Confirmation**: Always confirm team assignments with user
+3. **Cross-team Issues**: Flag issues that may require coordination between multiple teams
+4. **Unknown Issues**: Default to asking user directly for unclear assignments

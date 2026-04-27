@@ -114,6 +114,66 @@ UX enhancement identified in [transcript source] on [date].
 **Source**: [Link to transcript/meeting notes if available]
 ```
 
+## Team Configuration Templates
+
+### GRC Team Quick Reference
+```markdown
+**Available GRC Teams:**
+- Governance: Policy management, compliance frameworks
+- Business Context (A9s) / Universe / Controls / Risks: Risk assessment, control frameworks  
+- Planning & Projects: Project management, planning tools
+- Workpapers: Workpaper creation, review workflows
+- Evidence: Evidence collection, audit trails
+- Reporting: Report generation, analytics
+- Risk Management: Risk dashboards, BI, visualizations
+- GRC AI: AI/ML features, intelligent automation
+- Front End Enablement: UI/UX, frontend infrastructure
+- Remediation: Remediation workflows, tracking
+- Requests: Request management, approval workflows
+- Migration: Data migration, system transitions
+- GRC-Centric Library Documentation: Component library, docs
+```
+
+### Non-GRC Team Configuration Prompt
+```markdown
+I need to understand your team structure for proper ticket routing.
+Please provide your teams and their focus areas:
+
+Format: Team Name: Responsibilities/focus areas
+
+Example:
+- Frontend Team: UI, UX, web applications, mobile apps
+- Backend Team: APIs, databases, server infrastructure  
+- Platform Team: DevOps, deployment, system reliability
+- QA Team: Testing, quality assurance, automation
+- Data Team: Analytics, data engineering, reporting
+
+I'll save this configuration for future use.
+```
+
+### Team Configuration Storage Template
+```json
+{
+  "transcript_bug_skill_config": {
+    "teams": {
+      "Frontend Team": {
+        "keywords": ["ui", "ux", "web", "mobile", "frontend", "react", "css"],
+        "description": "UI, UX, web applications, mobile apps"
+      },
+      "Backend Team": {
+        "keywords": ["api", "database", "server", "backend", "endpoint"],
+        "description": "APIs, databases, server infrastructure"
+      },
+      "Platform Team": {
+        "keywords": ["devops", "deployment", "infrastructure", "ci/cd", "docker"],
+        "description": "DevOps, deployment, system reliability"
+      }
+    },
+    "last_updated": "2024-04-27"
+  }
+}
+```
+
 ## Enhanced Tagging Quick Reference
 
 ### Source Tags

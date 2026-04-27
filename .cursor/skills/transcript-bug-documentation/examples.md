@@ -1,11 +1,45 @@
 # Transcript Bug Documentation Examples
 
+## Team Configuration Flow
+
+### GRC Context Setup
+```
+✅ GRC context detected - using built-in team mappings:
+📋 Available teams: Governance, Business Context, Planning & Projects, Workpapers, 
+   Evidence, Reporting, Risk Management, GRC AI, Front End Enablement, 
+   Remediation, Requests, Migration, GRC-Centric Library Documentation
+🎯 Ready to analyze transcript and assign issues to appropriate GRC teams.
+```
+
+### Non-GRC Context Setup
+```
+🔧 Team configuration needed. Please provide your team structure:
+
+Example format:
+- Frontend Team: UI, UX, web applications, mobile apps  
+- Backend Team: APIs, databases, server infrastructure
+- Platform Team: DevOps, deployment, system reliability
+- QA Team: Testing, quality assurance, automation
+
+I'll save this configuration for future transcript analysis sessions.
+```
+
+### Saved Team Configuration
+```
+✅ Found saved team configuration:
+- Frontend Team: UI, UX, web applications, mobile apps
+- Backend Team: APIs, databases, server infrastructure  
+- Platform Team: DevOps, deployment, system reliability
+
+Is this still accurate, or would you like to update any teams?
+```
+
 ## Jira MCP Setup Flow
 
 ### MCP Available Flow
 ```
 ✅ Jira MCP detected - I can create tickets directly for you.
-📋 Found these Jira projects: FRONTEND, BACKEND, DESIGN
+📋 Found these Jira projects: GRC-CORE, GRC-UI, GRC-PLATFORM
 🎫 Ready to create tickets automatically after we review the issues.
 ```
 
@@ -80,10 +114,39 @@ Mike: Yeah, that's the SPF record issue we discussed last month. Still not fixed
 
 ## Sample Team Assignment
 
-### After User Refinement
+### After User Refinement (GRC Context)
 ```markdown
 ## Jira Configuration
 - Issue types: Bug for defects, Story for enhancements
+- Epic for these tickets: GRC-UI-45: User Experience Optimization Q2
+
+## Team Assignments
+1. **Risk dashboard charts not loading for users with >100 entities**
+   - Team: Risk Management
+   - Issue Type: Bug
+   - Epic: GRC-UI-45
+   - Assignee: mike.johnson
+   - Notify: [@sarah.pm, @analytics-team]
+
+2. **Control mapping interface confusing for new users**
+   - Team: Business Context (A9s) / Universe / Controls / Risks
+   - Issue Type: Story
+   - Epic: GRC-UI-45
+   - Assignee: TBD
+   - Notify: [@ux-team, @training-team]
+
+3. **Workpaper template selector missing search functionality**
+   - Team: Workpapers
+   - Issue Type: Story
+   - Epic: None
+   - Assignee: lisa.ux
+   - Notify: [@workpapers-team, @front-end-enablement]
+```
+
+### Non-GRC Team Assignment Example
+```markdown
+## Jira Configuration
+- Issue types: Bug for defects, Story for enhancements  
 - Epic for these tickets: CHECKOUT-45: Checkout Flow Optimization Q2
 
 ## Team Assignments
@@ -100,13 +163,6 @@ Mike: Yeah, that's the SPF record issue we discussed last month. Still not fixed
    - Epic: None
    - Assignee: TBD
    - Notify: [@support-team, @sarah.pm]
-
-3. **Inconsistent checkout button placement**
-   - Team: Design Team
-   - Issue Type: Story
-   - Epic: CHECKOUT-45
-   - Assignee: lisa.ux
-   - Notify: [@mike.johnson, @frontend-team]
 ```
 
 ## Sample Jira Tickets
