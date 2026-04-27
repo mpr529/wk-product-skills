@@ -9,32 +9,11 @@ Extract bugs and UX issues from meeting transcripts or notes, refine them collab
 
 ## Workflow
 
-### Phase 1: Setup & Source Material
-
-**Check Team Configuration**:
-Determine team mapping approach:
-- **GRC Context**: Use built-in GRC team mappings (see Team Mappings Configuration section)
-- **Other Contexts**: Check for saved team configuration or prompt for setup
-
-If no team configuration exists for non-GRC context:
-```
-I need to understand your team structure for proper ticket routing.
-Please provide your teams and their focus areas:
-
-Example format:
-- Team Name: Responsibilities/keywords
-- Frontend Team: UI, UX, web applications, mobile apps
-- Backend Team: APIs, databases, server infrastructure
-- Platform Team: DevOps, deployment, system reliability
-
-I'll save this configuration for future use.
-```
-
 **Check Jira MCP Availability**:
 Check if Jira MCP integration is available by looking for Jira tools in the MCP system.
 
 If Jira MCP is not available:
-- Prompt user: "To streamline ticket creation, I recommend setting up Jira MCP integration. This allows me to create tickets directly rather than just providing templates."
+- Prompt user: "I recommend setting up Jira MCP integration. This allows me to create tickets directly rather than just providing templates."
 - Offer to help: "Would you like me to guide you through setting up Jira MCP, or would you prefer to create tickets manually from the templates I'll provide?"
 - If user wants setup help, provide step-by-step Jira MCP configuration guidance
 - If user prefers manual creation, note this for later phases and focus on comprehensive templates
@@ -55,25 +34,7 @@ For each issue, determine:
 - **Discovery Method**: How it was identified (user report, testing, observation, etc.)
 - **Context**: Meeting discussion context that led to identification
 
-Present findings in this editable format:
-
-```markdown
-## Bugs Found
-1. **[Brief Title]** - [Description from transcript]
-   - Source quote: "[exact text from transcript]"
-   - Issue nature: [Implementation defect/Regression/Configuration issue]
-   - Discovery method: [User report/Testing/Error logs/Live observation]
-   - Severity: [Critical/High/Medium/Low]
-   - Context: [How this came up in the discussion]
-
-## UX Issues Found  
-1. **[Brief Title]** - [Description from transcript]
-   - Source quote: "[exact text from transcript]"
-   - Issue nature: [Missing feature/Design improvement/Usability enhancement]
-   - Discovery method: [User feedback/Analytics/Usability testing/Team observation]
-   - Impact: [High/Medium/Low user impact]
-   - Context: [How this came up in the discussion]
-```
+Present findings in an editable format such as markdown or a canvas.
 
 ### Phase 3: Collaborative Refinement
 
@@ -81,69 +42,36 @@ Present the list to user with:
 - "Please review and edit this list. Add, remove, or modify any items."
 - "Would you like to add solutions and acceptance criteria now, or defer ideation until later?"
 
-If user chooses to add solutions:
-
-```markdown
-## [Issue Title]
-- **Problem**: [Description]
-- **Proposed Solution**: [User's solution]
-- **Acceptance Criteria**:
-  - [ ] [Criterion 1]
-  - [ ] [Criterion 2]
-- **Steps to Reproduce** (for bugs):
-  1. [Step 1]
-  2. [Step 2]
-```
-
 ### Phase 4: Jira Configuration & Team Assignment
 
-**Check Saved Jira Configuration**:
-Load any existing Jira preferences from local settings.
+**Check Saved Configuration**:
+Load any existing preferences from local settings.
 
 If saved Jira configuration exists:
 ```
-✅ Found saved Jira configuration:
-- Issue types: Bug for defects, Story for enhancements
+✅ Found saved Jira preferences:
+- Issue types: [Bug for defects, Improvement for enhancements]
 - Default epic behavior: Ask for each session
 - Custom labels: Always include team-specific tags
+- List of Teams: Responsibilities/keywords, Jira project mapping, any unique Jira preferences per team
 
 Is this configuration still accurate, or would you like to update it?
 ```
 
-If no saved configuration exists, gather Jira setup preferences:
-- **Issue Types**: "Do you use 'Bug' tickets for defects and 'Story'/'Improvement' tickets for enhancements, or do you have a different setup?"
-- **Epic Assignment**: "How do you prefer to handle Epic assignment? Options: Always ask per session, Always leave blank, Use a default Epic, or Ask once and remember preference"
+If no saved configuration exists, gather preferences:
+- **Issue Types**: "Do you use 'Bug' tickets for defects and 'Improvement' tickets for enhancements, or do you have a different setup?" (Note that this could be different per team as well)
 - **Custom Fields**: "Are there any custom fields or specific labels I should always include based on your team's workflow?"
-- **Project Mapping**: "Do you have preferred Jira projects for different team types?"
+- **List of Teams**: Responsibilities/keywords to help map project
 
-**Save Configuration**: After user confirms setup, offer to save preferences:
-```
-Would you like me to save these Jira preferences for future transcript analysis sessions?
-This will streamline the process next time.
-```
+**Save Configuration**: After user confirms setup, save preferences.
 
-For each confirmed issue, confirm:
+Then:
+For each confirmed issue, attempt to assign the following and then confirm with the user:
 - **Owning Team**: Which team should handle this ticket?
 - **Issue Type**: Use saved preference or confirm per issue
 - **Epic**: Link to specific Epic (based on saved epic preference)
 - **Assignee**: Specific person to assign (if known)
 - **Notify Users**: Who should be tagged in the ticket?
-
-Present as:
-```markdown
-## Jira Configuration
-- Issue types: [Bug for defects, Story for enhancements] or [User's custom setup]
-- Epic for these tickets: [EPIC-123: Epic Name] or [None]
-- Custom labels: [Always include saved labels]
-
-## Team Assignments
-1. **[Issue Title]**
-   - Team: [Team Name]
-   - Issue Type: [Bug/Story/Improvement/Custom]
-   - Epic: [EPIC-123] or [None]
-   - Assignee: [Username or "TBD"]
-   - Notify: [@user1, @user2]
-```
 
 ### Phase 5: Create Jira Tickets
 
@@ -158,7 +86,7 @@ Use MCP tools to create tickets directly:
    - **Description**: Include original context from transcript
    - **Labels**: Comprehensive tagging system (see Enhanced Tagging System below)
    - **Steps to Reproduce**: For bugs, include detailed reproduction steps
-   - **Acceptance Criteria**: If provided by user
+   - **Acceptance Criteria**: If provided by user, or the original intended behavior for bugs and defects
    - **Assignee**: Set to specified user if provided
 
 3. **Add Comments via MCP**:
@@ -176,24 +104,7 @@ Provide detailed ticket creation templates:
 
 ### Phase 6: Draft Support Posts
 
-Create Slack post drafts for each team's support channel:
-
-```markdown
-## [Team] Support Channel Post
-
-📋 **New ticket from [meeting/transcript source]**: [Ticket Title]
-🎫 **Jira**: [TICKET-123]
-
-**Issue**: [Brief description]
-**Priority**: [Priority level]
-**Context**: Identified in [meeting name/date]
-
-@supportsquad 
-
-**Assignee**: [Username or "needs assignment"]
-[Optional: @mention specific team members if flagged for notification]
-```
-
+Create Slack post drafts for each team's support channel. Be sure to start with "@supportsquad".
 Present all drafts to user with:
 - "Here are the support channel post drafts. Please post these in the correct Slack channels for each team:"
 - List appropriate channel for each team if known
