@@ -6,20 +6,32 @@
 ## Bugs Found
 1. **[Brief Title]** - [Description from transcript]
    - Source quote: "[exact text from transcript]"
+   - Issue nature: [Implementation defect/Regression/Configuration issue]
+   - Discovery method: [User report/Testing/Error logs/Live observation]
    - Severity: [Critical/High/Medium/Low]
+   - Context: [How this came up in the discussion]
 
 ## UX Issues Found  
 1. **[Brief Title]** - [Description from transcript]
    - Source quote: "[exact text from transcript]"
+   - Issue nature: [Missing feature/Design improvement/Usability enhancement]
+   - Discovery method: [User feedback/Analytics/Usability testing/Team observation]
    - Impact: [High/Medium/Low user impact]
+   - Context: [How this came up in the discussion]
 ```
 
-## Team Assignment Template
+## Jira Configuration & Team Assignment Template
 
 ```markdown
+## Jira Configuration
+- Issue types: [Bug for defects, Story for enhancements] or [User's custom setup]
+- Epic for these tickets: [EPIC-123: Epic Name] or [None]
+
 ## Team Assignments
 1. **[Issue Title]**
    - Team: [Team Name]
+   - Issue Type: [Bug/Story/Improvement/Custom]
+   - Epic: [EPIC-123] or [None]
    - Assignee: [Username or "TBD"]
    - Notify: [@user1, @user2]
 ```
@@ -29,11 +41,19 @@
 ```markdown
 **Title**: [Clear, actionable summary]
 
+**Issue Type**: Bug
+**Epic Link**: [EPIC-123] or [None]
+
 **Description**: 
-Issue identified in [transcript source] on [date].
+Implementation defect identified in [transcript source] on [date].
+
+**Discovery Context**:
+[How this issue was identified - user report, testing, error logs, live observation, etc.]
 
 **Original Context**: 
 > [Quote from transcript]
+> 
+> Discussion context: [How this came up in the meeting/conversation]
 
 **Steps to Reproduce**:
 1. [Step 1]
@@ -41,24 +61,37 @@ Issue identified in [transcript source] on [date].
 3. Expected: [Expected behavior]
 4. Actual: [What actually happens]
 
-**Priority**: [Critical/High/Medium/Low]
-**Labels**: bug, transcript-derived
+**Labels**: 
+- transcript-derived
+- implementation-defect
+- [discovery-method: user-reported/testing-found/error-logs/etc.]
+- [severity-level]
+- [team-specific-labels]
+
 **Source**: [Link to transcript/meeting notes if available]
 ```
 
-## Jira UX Issue Template
+## Jira UX Issue Template (Story/Improvement)
 
 ```markdown
-**Title**: [Clear description of UX problem]
+**Title**: [Clear description of UX improvement needed]
+
+**Issue Type**: Story/Improvement
+**Epic Link**: [EPIC-123] or [None]
 
 **Description**:
-UX issue identified in [transcript source] on [date].
+UX enhancement identified in [transcript source] on [date].
+
+**Discovery Context**:
+[How this issue was identified - user feedback, analytics, usability testing, team observation, etc.]
 
 **User Impact**: 
-[Description of how this affects users]
+[Description of how this affects users and business value]
 
 **Original Context**:
 > [Quote from transcript]
+> 
+> Discussion context: [How this came up in the meeting/conversation]
 
 **Current Behavior**:
 [What users experience now]
@@ -69,11 +102,29 @@ UX issue identified in [transcript source] on [date].
 **Acceptance Criteria**:
 - [ ] [Criterion 1]
 - [ ] [Criterion 2]
+- [ ] [Criterion 3]
 
-**Priority**: [High/Medium/Low]
-**Labels**: ux, transcript-derived
+**Labels**: 
+- transcript-derived
+- [missing-feature/usability-improvement/design-enhancement]
+- [discovery-method: user-feedback/analytics/testing/team-observed]
+- [impact-level]
+- [team-specific-labels]
+
 **Source**: [Link to transcript/meeting notes if available]
 ```
+
+## Enhanced Tagging Quick Reference
+
+### Source Tags
+- `transcript-derived`, `meeting-[type]`
+
+### Issue Nature Tags
+- `implementation-defect`, `regression`, `configuration-issue`
+- `missing-feature`, `usability-improvement`, `design-enhancement`
+
+### Discovery Method Tags  
+- `user-reported`, `testing-found`, `analytics-identified`, `team-observed`, `error-logs`
 
 ## Slack Post Template
 

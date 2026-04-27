@@ -18,8 +18,13 @@ If transcript or meeting notes aren't provided:
 ### Phase 2: Extract Issues
 
 Analyze the source material and extract:
-- **Bugs**: Functional issues, errors, broken features
-- **UX Issues**: Usability problems, design inconsistencies, user friction points
+- **Bugs**: Functional issues, errors, broken features, implementation defects
+- **UX Issues**: Usability problems, design inconsistencies, user friction points, missing features
+
+For each issue, determine:
+- **Issue Nature**: Implementation bug/defect vs. improvement/enhancement vs. missing functionality
+- **Discovery Method**: How it was identified (user report, testing, observation, etc.)
+- **Context**: Meeting discussion context that led to identification
 
 Present findings in this editable format:
 
@@ -27,12 +32,18 @@ Present findings in this editable format:
 ## Bugs Found
 1. **[Brief Title]** - [Description from transcript]
    - Source quote: "[exact text from transcript]"
+   - Issue nature: [Implementation defect/Regression/Configuration issue]
+   - Discovery method: [User report/Testing/Error logs/Live observation]
    - Severity: [Critical/High/Medium/Low]
+   - Context: [How this came up in the discussion]
 
 ## UX Issues Found  
 1. **[Brief Title]** - [Description from transcript]
    - Source quote: "[exact text from transcript]"
+   - Issue nature: [Missing feature/Design improvement/Usability enhancement]
+   - Discovery method: [User feedback/Analytics/Usability testing/Team observation]
    - Impact: [High/Medium/Low user impact]
+   - Context: [How this came up in the discussion]
 ```
 
 ### Phase 3: Collaborative Refinement
@@ -55,18 +66,31 @@ If user chooses to add solutions:
   2. [Step 2]
 ```
 
-### Phase 4: Team Assignment
+### Phase 4: Jira Configuration & Team Assignment
+
+First, confirm the user's Jira setup:
+- **Issue Types**: "Do you use 'Bug' tickets for defects and 'Story'/'Improvement' tickets for enhancements, or do you have a different setup?"
+- **Epic Assignment**: "Should any of these tickets be linked to a specific Epic? (This can be left blank if no Epic applies)"
+- **Custom Fields**: "Are there any custom fields or specific labels I should include based on your team's workflow?"
 
 For each confirmed issue, confirm:
 - **Owning Team**: Which team should handle this ticket?
+- **Issue Type**: Bug vs Story/Improvement vs Custom type
+- **Epic**: Link to specific Epic (optional)
 - **Assignee**: Specific person to assign (if known)
 - **Notify Users**: Who should be tagged in the ticket?
 
 Present as:
 ```markdown
+## Jira Configuration
+- Issue types: [Bug for defects, Story for enhancements] or [User's custom setup]
+- Epic for these tickets: [EPIC-123: Epic Name] or [None]
+
 ## Team Assignments
 1. **[Issue Title]**
    - Team: [Team Name]
+   - Issue Type: [Bug/Story/Improvement/Custom]
+   - Epic: [EPIC-123] or [None]
    - Assignee: [Username or "TBD"]
    - Notify: [@user1, @user2]
 ```
@@ -76,17 +100,25 @@ Present as:
 For each confirmed issue:
 
 1. **Determine Project**: Map team to appropriate Jira project
-2. **Create Ticket** with:
+2. **Set Issue Type**: Use confirmed Bug vs Story/Improvement vs Custom type
+3. **Create Ticket** with:
    - **Title**: Clear, actionable summary
+   - **Issue Type**: As confirmed in Phase 4
+   - **Epic Link**: Link to specified Epic (if provided)
    - **Description**: Include original context from transcript
-   - **Labels**: Add relevant tags (bug, ux, transcript-derived)
+   - **Labels**: Comprehensive tagging system:
+     - Source: `transcript-derived`, `meeting-[meeting-type]`
+     - Issue nature: `implementation-defect`, `missing-feature`, `usability-improvement`, `design-enhancement`
+     - Discovery method: `user-reported`, `testing-found`, `analytics-identified`, `team-observed`
+     - Priority/Severity as appropriate
    - **Steps to Reproduce**: For bugs, include detailed reproduction steps
    - **Acceptance Criteria**: If provided by user
 
-3. **Assign and Tag**:
+4. **Assign and Tag**:
    - Assign to specified user if provided
    - Comment on ticket tagging notification users
    - Include link back to source transcript/meeting
+   - Reference discovery context from transcript
 
 ### Phase 6: Draft Support Posts
 
@@ -119,11 +151,19 @@ Present all drafts to user with:
 ```
 **Summary**: [Concise problem statement]
 
+**Issue Type**: Bug
+**Epic Link**: [EPIC-123] or [None]
+
 **Description**: 
-Issue identified in [transcript source] on [date].
+Implementation defect identified in [transcript source] on [date].
+
+**Discovery Context**:
+[How this issue was identified - user report, testing, error logs, live observation, etc.]
 
 **Original Context**: 
 > [Quote from transcript]
+> 
+> Discussion context: [How this came up in the meeting/conversation]
 
 **Steps to Reproduce**:
 1. [Step 1]
@@ -131,24 +171,39 @@ Issue identified in [transcript source] on [date].
 3. Expected: [Expected behavior]
 4. Actual: [What actually happens]
 
+**Labels**: 
+- transcript-derived
+- implementation-defect
+- [discovery-method: user-reported/testing-found/error-logs/etc.]
+- [severity-level]
+- [team-specific-labels]
+
 **Additional Context**:
 [Any relevant details from discussion]
 
 **Source**: [Link to transcript/meeting notes if available]
 ```
 
-### UX Issue Template
+### UX Issue Template (Story/Improvement)
 ```
-**Summary**: [Clear description of UX problem]
+**Summary**: [Clear description of UX improvement needed]
+
+**Issue Type**: Story/Improvement
+**Epic Link**: [EPIC-123] or [None]
 
 **Description**:
-UX issue identified in [transcript source] on [date].
+UX enhancement identified in [transcript source] on [date].
+
+**Discovery Context**:
+[How this issue was identified - user feedback, analytics, usability testing, team observation, etc.]
 
 **User Impact**: 
-[Description of how this affects users]
+[Description of how this affects users and business value]
 
 **Original Context**:
 > [Quote from transcript]
+> 
+> Discussion context: [How this came up in the meeting/conversation]
 
 **Current Behavior**:
 [What users experience now]
@@ -156,8 +211,46 @@ UX issue identified in [transcript source] on [date].
 **Desired Behavior**:
 [What the improved experience should be]
 
+**Acceptance Criteria**:
+- [ ] [Criterion 1]
+- [ ] [Criterion 2]
+- [ ] [Criterion 3]
+
+**Labels**: 
+- transcript-derived
+- [missing-feature/usability-improvement/design-enhancement]
+- [discovery-method: user-feedback/analytics/testing/team-observed]
+- [impact-level]
+- [team-specific-labels]
+
 **Source**: [Link to transcript/meeting notes if available]
 ```
+
+## Enhanced Tagging System
+
+### Source Tags
+- `transcript-derived`: All tickets created from transcript analysis
+- `meeting-[type]`: Specific meeting type (e.g., `meeting-standup`, `meeting-retro`, `meeting-planning`)
+
+### Issue Nature Tags
+- `implementation-defect`: Bug in existing functionality that was supposed to work
+- `regression`: Previously working feature that broke
+- `configuration-issue`: Setup or deployment problem
+- `missing-feature`: Functionality that was never built but is needed
+- `usability-improvement`: Enhancement to make existing features more user-friendly
+- `design-enhancement`: Visual or interaction design improvements
+
+### Discovery Method Tags
+- `user-reported`: Issue identified through user feedback, support tickets, or complaints
+- `testing-found`: Discovered during QA, manual testing, or automated test failures
+- `analytics-identified`: Found through data analysis, user behavior, or metrics
+- `team-observed`: Noticed by team members during development or meetings
+- `error-logs`: Identified through system logs, error monitoring, or alerts
+
+### Priority/Impact Tags
+- Use team's standard severity/priority labels
+- Consider business impact and user experience impact separately
+- Tag with urgency indicators if discussed in transcript
 
 ## Best Practices
 
@@ -176,6 +269,9 @@ UX issue identified in [transcript source] on [date].
 - Use consistent labeling for transcript-derived tickets
 - Include meeting/transcript date in ticket for tracking
 - Link related tickets if multiple issues stem from same discussion
+- Apply comprehensive tagging for better filtering and reporting
+- Link to Epic when appropriate for tracking larger initiatives
+- Distinguish between bug fixes (implementation defects) and improvements (new/enhanced functionality)
 
 ### Communication
 - Always tag @supportsquad in support channel posts

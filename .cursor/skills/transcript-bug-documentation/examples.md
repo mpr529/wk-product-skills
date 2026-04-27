@@ -24,39 +24,61 @@ Mike: Yeah, that's the SPF record issue we discussed last month. Still not fixed
 ## Bugs Found
 1. **Checkout button disappears on mobile for orders >$200** 
    - Source quote: "the button disappears on mobile when the cart total is over $200. I've seen it in our error logs"
+   - Issue nature: Implementation defect
+   - Discovery method: Error logs
    - Severity: High
+   - Context: Engineering team reported this during discussion of checkout conversion issues
 
 2. **Password reset emails bouncing for Gmail users**
    - Source quote: "the password reset emails are bouncing for Gmail users. We've had 15 support tickets this week"
+   - Issue nature: Configuration issue
+   - Discovery method: User reports
    - Severity: Critical
+   - Context: Support team escalated during weekly metrics review - SPF record problem
 
 ## UX Issues Found  
 1. **Inconsistent checkout button placement**
    - Source quote: "the button placement is inconsistent. Sometimes it's at the top, sometimes at the bottom of the form"
+   - Issue nature: Design enhancement
+   - Discovery method: Team observation
    - Impact: Medium user impact
+   - Context: UX team noted this while discussing user feedback patterns
 
 2. **Users can't find Complete Order button in checkout**
    - Source quote: "Multiple users mentioned they couldn't find the 'Complete Order' button"
+   - Issue nature: Usability improvement
+   - Discovery method: User feedback
    - Impact: High user impact
+   - Context: PM reported pattern from multiple user interviews and support tickets
 ```
 
 ## Sample Team Assignment
 
 ### After User Refinement
 ```markdown
+## Jira Configuration
+- Issue types: Bug for defects, Story for enhancements
+- Epic for these tickets: CHECKOUT-45: Checkout Flow Optimization Q2
+
 ## Team Assignments
 1. **Checkout button disappears on mobile for orders >$200**
    - Team: Frontend Team
+   - Issue Type: Bug
+   - Epic: CHECKOUT-45
    - Assignee: mike.johnson
    - Notify: [@sarah.pm, @lisa.ux]
 
 2. **Password reset emails bouncing for Gmail users**
    - Team: Backend Team  
+   - Issue Type: Bug
+   - Epic: None
    - Assignee: TBD
    - Notify: [@support-team, @sarah.pm]
 
 3. **Inconsistent checkout button placement**
    - Team: Design Team
+   - Issue Type: Story
+   - Epic: CHECKOUT-45
    - Assignee: lisa.ux
    - Notify: [@mike.johnson, @frontend-team]
 ```
@@ -67,11 +89,19 @@ Mike: Yeah, that's the SPF record issue we discussed last month. Still not fixed
 ```
 Title: Checkout button disappears on mobile for orders over $200
 
+Issue Type: Bug
+Epic Link: CHECKOUT-45: Checkout Flow Optimization Q2
+
 Description:
-Issue identified in Product Review meeting on April 15, 2024.
+Implementation defect identified in Product Review meeting on April 15, 2024.
+
+Discovery Context:
+Engineering team noticed this issue through error logs during checkout conversion analysis.
 
 Original Context:
 > "the button disappears on mobile when the cart total is over $200. I've seen it in our error logs" - Mike (Engineering)
+> 
+> Discussion context: Came up during review of checkout conversion metrics where team was investigating drop-off points.
 
 Steps to Reproduce:
 1. Access checkout page on mobile device
@@ -80,30 +110,43 @@ Steps to Reproduce:
 4. Expected: "Complete Order" button should be visible
 5. Actual: Button is not displayed/accessible
 
+Labels:
+- transcript-derived
+- implementation-defect
+- error-logs
+- high-severity
+- mobile
+- checkout
+
 Additional Context:
 - Issue appears in error logs
 - Affecting user conversion in checkout flow
 - Related to UX issue about button placement inconsistency
-
-Priority: High
-Labels: bug, mobile, checkout, transcript-derived
 
 Source: Product Review meeting - April 15, 2024
 ```
 
 ### UX Issue Ticket Example  
 ```
-Title: Checkout button placement is inconsistent across checkout flow
+Title: Standardize checkout button placement for consistent user experience
+
+Issue Type: Story
+Epic Link: CHECKOUT-45: Checkout Flow Optimization Q2
 
 Description:
-UX issue identified in Product Review meeting on April 15, 2024.
+UX enhancement identified in Product Review meeting on April 15, 2024.
+
+Discovery Context:
+Design team and PM identified this pattern through user feedback analysis and team observation during checkout flow review.
 
 User Impact: 
-Users report difficulty finding the "Complete Order" button, suggesting placement inconsistency is causing confusion and potential conversion loss.
+Users report difficulty finding the "Complete Order" button, suggesting placement inconsistency is causing confusion and potential conversion loss. This impacts checkout completion rates and user satisfaction.
 
 Original Context:
 > "the button placement is inconsistent. Sometimes it's at the top, sometimes at the bottom of the form" - Lisa (UX)
 > "Multiple users mentioned they couldn't find the 'Complete Order' button" - Sarah (PM)
+> 
+> Discussion context: Emerged during analysis of user interview feedback and support ticket patterns related to checkout abandonment.
 
 Current Behavior:
 Complete Order button appears in different locations depending on page state/screen
@@ -113,13 +156,18 @@ Consistent, prominent placement of Complete Order button throughout checkout flo
 
 Acceptance Criteria:
 - [ ] Audit all checkout pages for button placement
-- [ ] Establish consistent placement pattern  
-- [ ] Update design system guidelines
+- [ ] Establish consistent placement pattern based on design system  
+- [ ] Update design system guidelines for button placement
 - [ ] Implement changes across all checkout pages
 - [ ] Validate with user testing
 
-Priority: Medium
-Labels: ux, checkout, design-system, transcript-derived
+Labels:
+- transcript-derived
+- design-enhancement
+- user-feedback
+- medium-impact
+- checkout
+- design-system
 
 Source: Product Review meeting - April 15, 2024
 ```
