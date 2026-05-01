@@ -20,62 +20,46 @@ This skill does **not** require the user to have the repo cloned or open. It pul
 
 ## Constraints
 
-- **Do not assume `rsync` is installed.** Only use `mkdir`, `rm`, `cp -R`, `git`, and a POSIX shell loop.
+- **Do not assume `rsync` is installed.** The checked-in sync script owns its copy and cleanup behavior.
+- **Run the checked-in script instead of reimplementing its logic.** Do not inline, simplify, or replace the script's guarded deletion checks.
 - **This skill copies itself** to `~/.cursor/skills/` so it is available in every project going forward.
 - **Preserves existing MCP server configurations** but updates the tools and documentation.
 
 ## Steps
 
-1. Set `STAGING="/tmp/mcp-tools-sync"`.
-2. Remove any previous staging directory: `rm -rf "$STAGING"`.
-3. Shallow-clone the repo: `git clone --depth 1 git@github.com:Workiva/mcp_tools.git "$STAGING"`.
-4. Set `DEST="$HOME/.cursor/mcp_tools"` and run `mkdir -p "$DEST"`.
-5. **Copy the entire repository structure:**
-   ```
-   rm -rf "$DEST"
-   cp -R "$STAGING" "$DEST"
-   ```
-6. **Copy MCP skills to global skills directory.** If `$STAGING/.cursor/skills/` exists:
-   - Set `SKILLS_DEST="$HOME/.cursor/skills"` and run `mkdir -p "$SKILLS_DEST"`.
-   - For each immediate subdirectory that contains a `SKILL.md` file:
-     ```
-     rm -rf "$SKILLS_DEST/<name>"
-     cp -R "$STAGING/.cursor/skills/<name>" "$SKILLS_DEST/"
-     ```
-7. Clean up: `rm -rf "$STAGING"`.
-8. List the servers and skills that were synced and confirm success.
+1. Look for `scripts/sync-mcp-tools-to-user.sh` in the current Git repo root, only if that repo also contains this skill.
+2. If the script is not present there, shallow-clone `git@github.com:Workiva/wk-product-skills.git` into a `mktemp -d` directory.
+3. Set `SCRIPT` to the checked-in script path from the verified repo or temporary clone.
+4. Run `sh "$SCRIPT"` with the working directory set to the repo that contains the script.
+5. Report the synced MCP tools location and each copied skill name from the script output.
 
 ## Reference script
 
-The agent should execute equivalent logic. This script is provided as a reference:
+The agent should execute this bootstrap exactly. The guarded copy and cleanup logic lives in `scripts/sync-mcp-tools-to-user.sh`; do not reimplement it in the skill.
 
 ```bash
-STAGING="/tmp/mcp-tools-sync"
-DEST="$HOME/.cursor/mcp_tools"
-SKILLS_DEST="$HOME/.cursor/skills"
+set -e
 
-rm -rf "$STAGING"
-git clone --depth 1 git@github.com:Workiva/mcp_tools.git "$STAGING"
-mkdir -p "$HOME/.cursor"
+SCRIPT_REL="scripts/sync-mcp-tools-to-user.sh"
+SKILL_REL=".cursor/skills/sync-mcp-tools-to-user/SKILL.md"
 
-# Copy entire MCP tools repository
-rm -rf "$DEST"
-cp -R "$STAGING" "$DEST"
-
-# Copy MCP skills to global skills directory
-if [ -d "$STAGING/.cursor/skills" ]; then
-  mkdir -p "$SKILLS_DEST"
-  for dir in "$STAGING/.cursor/skills"/*/; do
-    [ -d "$dir" ] || continue
-    name="${dir%/}"
-    name="${name##*/}"
-    [ -f "$dir/SKILL.md" ] || continue
-    rm -rf "$SKILLS_DEST/$name"
-    cp -R "$STAGING/.cursor/skills/$name" "$SKILLS_DEST/"
-  done
+if REPO_DIR="$(git rev-parse --show-toplevel 2>/dev/null)" && [ -f "$REPO_DIR/$SCRIPT_REL" ] && [ -f "$REPO_DIR/$SKILL_REL" ]; then
+  :
+else
+  TMP_PARENT="${TMPDIR:-/tmp}"
+  TMP_PARENT="${TMP_PARENT%/}"
+  REPO_DIR="$(mktemp -d "$TMP_PARENT/wk-product-skills-bootstrap.XXXXXX")"
+  git clone --depth 1 git@github.com:Workiva/wk-product-skills.git "$REPO_DIR"
 fi
 
-rm -rf "$STAGING"
+SCRIPT="$REPO_DIR/$SCRIPT_REL"
+[ -f "$SCRIPT" ] || { echo "Missing sync script: $SCRIPT"; exit 1; }
+
+if [ -n "${TMP_PARENT:-}" ]; then
+  (cd "$REPO_DIR" && WK_PRODUCT_SKILLS_BOOTSTRAP_DIR="$REPO_DIR" WK_PRODUCT_SKILLS_BOOTSTRAP_PARENT="$TMP_PARENT" sh "$SCRIPT")
+else
+  (cd "$REPO_DIR" && sh "$SCRIPT")
+fi
 ```
 
 ## Available MCP servers
