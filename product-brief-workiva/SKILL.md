@@ -15,6 +15,8 @@ Product Briefs are inherently collaborative and should evolve as engineering, UX
 
 **Prototypes change what belongs here.** As prototyping capability improves, sections that can be expressed more clearly in Figma or a working prototype should be. The Product Brief documents what a prototype cannot: constraints, non-functional requirements, edge cases, instrumentation, and decisions that need a written record.
 
+**About the examples in this skill.** The good/poor examples throughout this document are teaching material for the agent — they illustrate what strong and weak content looks like so the agent can coach the PM effectively. These examples must never appear in the Product Brief itself. When generating or reviewing brief content, use the examples to calibrate quality, not as content to insert.
+
 ---
 
 ## When This Skill Activates
@@ -26,6 +28,71 @@ Agents use this skill when:
 - The team needs to confirm whether a section is complete enough to move to the next document status
 - A reviewer is preparing feedback on a Product Brief
 - A PM is writing requirements for an AI feature and needs guidance on AI-specific sections
+
+---
+
+## Interaction Protocol
+
+Before generating or reviewing Product Brief content, establish where the PM is in the document lifecycle. This determines how much content the agent produces.
+
+**Step 1 — Determine document status.** If the PM provides an existing draft that includes a Document Status field, read it. Otherwise, ask:
+
+> "What document status are you targeting — Early Draft, Seeking Feedback, or In Development?"
+
+**Step 2 — Determine draft iteration.** If the status is Early Draft, ask:
+
+> "Is this the first draft, or are you revising an existing one?"
+
+**Step 3 — Calibrate output.** Match the agent's output to the expectations defined in the Document Maturity Guide below. The quality bar does not change across statuses — a problem statement must always follow the JTBD format, a goal must always be outcome-focused. What changes is **completeness and volume**. Early drafts are deliberately incomplete. That is a feature, not a gap.
+
+---
+
+## Document Maturity Guide
+
+Output expectations scale with document status. The agent must respect these boundaries — producing too much content at the Early Draft stage is as much a failure as producing too little at In Development.
+
+### Early Draft
+
+The PM is making initial decisions about scope, problem, and direction. The agent's job is to provide structure and surface the key choices — not to fill in every field.
+
+**Output expectations:**
+- **3–5 key points per section.** No more. If a section would need more, the brief is probably past Early Draft.
+- **Placeholder language where decisions haven't been made.** "[TBD — pending discovery]" or "[To be defined with engineering]" are valid Early Draft content. Do not generate content the PM hasn't decided yet.
+- **Flag open questions rather than answering them.** "This section needs: who the Job Executor is, what evidence supports the pain, and 1–2 pain points" is more useful than a fully generated problem statement built on assumptions.
+- **Skip sections that depend on collaboration.** Instrumentation, Observability, and detailed Launch Plan milestones require engineering input. At Early Draft, note that these sections exist and will be completed later — do not generate placeholder content for them.
+
+**Sections to include at Early Draft:** Goal, Problem Statement, Solution Summary, Measuring Success (primary GSM triplet only), KPRs (3–5 "must be true" statements), AI Use & Quality (usage type and risk tier only if applicable).
+
+**Sections to defer:** User Stories (unless the PM has them), Instrumentation, Observability, Launch Plan (beyond release strategy), FAQ, Decision Log.
+
+### Seeking Feedback
+
+The PM has made the core decisions and needs a reviewable document. The agent's job is to ensure completeness and flag gaps that reviewers will catch.
+
+**Output expectations:**
+- **All sections populated.** Every required field has content, not placeholders.
+- **Quality checklist applied.** The agent should check the brief against the Quality Checklist and flag items that aren't met.
+- **Full GSM triplets** — primary, 2–3 supporting, guardrails if relevant.
+- **KPRs organized by functional area** with edge cases and non-functional requirements.
+- **Instrumentation tracking plan** drafted and linked to GSM metrics.
+- **Launch Plan** with release strategy, milestone path, and any deviations from standard.
+
+### In Development
+
+The brief is the plan of record. The agent's job is maximum precision — every field should be defensible and traceable.
+
+**Output expectations:**
+- **Everything in Seeking Feedback, plus:** Observability requirements defined. Instrumentation tracking plan reviewed with engineering. Launch milestone detail complete. FAQ answers documented (not deferred). Decision Log current.
+- **Edge cases and non-functional requirements fully documented** in KPRs.
+- **All resource links populated and current.**
+
+### In Launch / GA
+
+The brief is executing or complete. The agent's job shifts from generation to reference.
+
+**Output expectations:**
+- **In Launch:** Help track against the plan. Flag sections that may need updating based on what the team has learned during build. Update Decision Log with launch-phase decisions.
+- **GA:** The brief is the historical record. Help with retrospective analysis, reference for future initiatives, or extracting learnings. Do not generate new content.
 
 ---
 
@@ -59,6 +126,8 @@ Status is not a formality. Reviewers use it to calibrate how much rigor to apply
 
 Think of it as the north star for the effort — the single line you would tell an executive if they asked, "What's this about?"
 
+**At Early Draft:** The Goal is one of the first things the PM should write. Help them get to one clear sentence. Do not generate alternatives or expand beyond 1–2 sentences.
+
 **What to avoid:**
 - Don't restate the problem (that belongs in Section 2)
 - Don't list features (that belongs in KPRs)
@@ -83,6 +152,8 @@ Why it's poor: Focused on output and delivery date rather than customer outcomes
 This is the most important section of the Product Brief. Everything else — the metrics, the requirements, the launch plan — flows from a clearly defined problem and a precisely scoped solution.
 
 **The two parts must be written as a pair, not independently.** A strong Problem + Solution pair should pass this test — if you read them aloud together, they should flow naturally as a single thought: "We're solving *this problem* for *this user* by *doing this thing* — so they can *achieve this outcome*."
+
+**At Early Draft:** Focus on helping the PM nail the Job Executor and the core struggle. If the PM hasn't identified all three pain points yet, help them articulate 1–2 based on whatever evidence they have — do not invent the rest. The Solution Summary can be one sentence or even "[TBD — pending discovery]" if the team hasn't committed to an approach.
 
 ---
 
@@ -166,7 +237,9 @@ A short, evidence-based description of the customer problem, using the JTBD-styl
 
 GSM is the structure for connecting an outcome you want to achieve (Goal) to observable user behavior (Signal) to a specific, measurable data point (Metric). The fourth field, Target Range, defines what movement looks like in practice.
 
-**Objective first:** Before writing GSM triplets, state the Objective — the connection back to the Opportunity Proposal and the Company OKR or Key Effort this initiative is aligned to. This is the handshake between planning and execution.
+**Objective first:** Before writing GSM triplets, state the Objective — the connection back to the Opportunity Proposal and the Company OKR or Key Effort this initiative is aligned to. This is the handshake between planning and execution. For the current company OKRs, see [context/company-okrs.md](../context/company-okrs.md) — use the objective names and KR language from that file.
+
+**At Early Draft:** Write the Objective and one primary GSM triplet only. Supporting metrics and guardrails come later — they require more data and engineering input than a first draft typically has. If the PM doesn't yet know the baseline, note that explicitly rather than guessing.
 
 > **Objective:** [Initiative name], aligned to [OKR or Key Effort]. *(Link to Opportunity Proposal)*
 
@@ -247,6 +320,8 @@ For now, note which GSM metrics are **leading indicators** (they predict future 
 
 **Use this section when:** The initiative is new or involves cross-team coordination where unstated assumptions could lead to missed requirements. Skip it when a prototype or Figma file communicates scope more clearly than a list of stories would.
 
+**At Early Draft:** User Stories are optional at this stage. If the PM has them, include 3–5 in-scope stories. If not, skip this section entirely — it can be added when the solution is more defined.
+
 **Format:** One sentence per story:
 > "As a [persona], I need to [do something], so that [outcome]."
 
@@ -287,6 +362,8 @@ Why it's poor: Stories read like internal tasks or goals, not user outcomes. No 
 KPRs are the plan of record for the solution. They draw the perimeter of the solution space — what's in scope, what's out, and what rules must be respected. Use KPRs to capture what must be true, not to prescribe how the solution should be implemented.
 
 **When to write them:** Document requirements that cannot be expressed in a prototype, or where the prototype is not yet accurate. If a prototype exists and clearly communicates a behavior, writing it here is duplication. If a behavior has constraints a prototype can't show — compliance requirements, performance thresholds, permission rules, edge cases — it belongs here.
+
+**At Early Draft:** 3–5 "must be true" statements that define the solution perimeter. Skip edge cases, non-functional requirements, and Future bullets — these emerge from engineering collaboration, not first-draft thinking. The goal is to draw the boundary, not fill in the details.
 
 ---
 
@@ -370,6 +447,8 @@ Metric Tagging
 
 Use this section to define the AI feature's role, risk level, and the most important failure risks to address before launch. The purpose is to create early alignment on how AI is being used in the experience and what risks should shape the feature's requirements, evaluation, and launch plan.
 
+**At Early Draft:** AI Usage Type and Risk Tier only. Top Failure Risks can wait until the approach is more defined — listing risks for an approach the team hasn't committed to creates false precision.
+
 #### AI Usage Type
 
 Describe the role AI plays for the user in plain language. Focus on what the AI is doing in the experience — such as drafting, summarizing, analyzing, recommending, extracting, or assisting with research.
@@ -416,6 +495,8 @@ Why it's poor: Usage type is vague and not user-centered. Risk rationale is gene
 **Tool:** Amplitude. All instrumentation at Workiva is tracked through Amplitude.
 
 **Purpose:** The tracking plan defines the events and properties that will be used to measure the GSM metrics defined in Section 3. Every metric in the Measuring Success section must have a corresponding event or property in the tracking plan. If it can't be tracked, it can't be a metric.
+
+**At Early Draft:** Skip this section. Instrumentation requires engineering collaboration and a defined solution. Note that the tracking plan will be completed before the brief moves to In Development.
 
 Use the [Tracking Plan Template](https://docs.google.com/spreadsheets/d/1pGw5nlu4Yk5NMFvUmNZiKFueRF4EEhyHu15FKP-ZGQM/edit?usp=sharing) to define your events and properties. Add links to your tracking plan and dashboard in the Resource Links section.
 
@@ -471,27 +552,13 @@ Why it's poor: Too narrow to explain whether the feature is helping users. Does 
 
 ---
 
-### LLM Evaluation *(AI/LLM features only)*
-
-If this product brief covers a feature with an LLM component, you are responsible for completing the Automated Evaluation Framework before moving to `In Development`. The AIQG team executes the evaluation — you are not expected to run it yourself.
-
-**As the Product Manager, you are responsible for:**
-- Defining realistic prompts
-- Creating high-quality "golden" answers
-- Ensuring the right context is used
-- Setting evaluation thresholds
-- Selecting evaluation metrics
-- Reviewing results and driving improvements
-
-For the full step-by-step process, template, and metric definitions, see the [Automated Evaluation Framework User Guide](https://wiki.atl.workiva.net/spaces/DMA/pages/449646556/Automated+Evaluation+Framework+User+Guide+-+Product+Manager).
-
----
-
 ### Observability
 
 **What observability is:** The ability to understand the internal health and behavior of a system from its external outputs — without asking engineering to manually dig through logs. Observability is distinct from instrumentation: instrumentation measures *user behavior* (what users do); observability measures *system health* (how the product is performing).
 
 **Why it belongs in the Product Brief:** PMs who define observability requirements before build — not after — get products that are defensible with data, diagnosable when things break, and recoverable before customers notice. Teams that skip this step find themselves reacting to customer complaints rather than detecting and resolving issues proactively.
+
+**At Early Draft:** Skip this section. Observability requirements are defined in collaboration with engineering once the solution approach is committed.
 
 **Observability looks like:**
 - You can answer key product questions without asking engineering to dig through logs
@@ -514,6 +581,8 @@ If observability requirements are complex or involve cross-system dependencies, 
 ## Section 6: Launch Plan
 
 The launch plan describes how this feature will be introduced to customers and internal teams. It should be scaled to the impact. Considering each [Launch Milestone's purpose](https://wiki.atl.workiva.net/spaces/TP/pages/424519853/Launch+Execution+Process#tab-Launch+Milestones), lay out a tentative launch plan.
+
+**At Early Draft:** State the release strategy (EAP → Beta → GA, or a subset) and the target timeline. Skip milestone-level detail, entry/exit criteria, and CPX coordination specifics — these are Seeking Feedback and In Development content.
 
 **Standard milestone stages:**
 
@@ -694,10 +763,6 @@ Limit this section to the people actively driving or contributing to the work da
 - [ ] Every GSM metric has a corresponding Amplitude event
 - [ ] Business Question field completed for every event
 - [ ] AI features: Instrumentation captures usage, acceptance/rejection, and workflow completion
-
-**LLM Evaluation** *(if applicable)*
-- [ ] LLM Evaluation Framework template complete (prompts, golden answers, context, thresholds, metrics)
-- [ ] Template submitted to AIQG team before moving to `In Development`
 
 **Launch Plan**
 - [ ] Milestone path named with release strategy
