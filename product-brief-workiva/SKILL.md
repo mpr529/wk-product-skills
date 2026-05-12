@@ -1,17 +1,21 @@
 ---
 name: wk-product-brief
-description: Guides PMs through writing a complete, high-quality Workiva Product Brief — from problem statement through approvals. Use when starting, drafting, reviewing, or pressure-testing any section of a Product Brief. Applies Workiva-specific process conventions including JTBD problem framing, GSM metrics, KPR standards, the Amplitude tracking plan template, and the Pre-EAP → EAP → Beta → LA → GA launch milestone framework.
+description: Guides PMs through writing a complete, high-quality Workiva Product Brief — from problem statement through approvals. Use when starting, drafting, reviewing, or pressure-testing any section of a Product Brief. Applies Workiva-specific process conventions including JTBD problem framing, GSM metrics, KPR standards, AI Use & Quality requirements, the Amplitude tracking plan template, and the Pre-EAP → EAP → Beta → LA → GA launch milestone framework.
 ---
 
 # Workiva Product Brief
 
 ## Context
 
-A Product Brief is the plan of record for what a team is building and why. It is not a requirements spec, a UX design document, or a strategy document — it is the connective tissue between those artifacts. A well-written Product Brief gives every person on the project team — PM, Engineering, UX, UXR, PMO — a shared understanding of the problem, the solution boundaries, how success will be measured, and what needs to happen to ship.
+A Product Brief is an alignment document that captures what we are building and why — it connects strategy to execution and creates a shared understanding across teams. It is not a requirements spec, a UX design document, or a strategy document — it is the connective tissue between those artifacts. A well-written Product Brief gives every person on the project team — PM, Engineering, UX, UXR, PMO — a shared understanding of the problem, the solution boundaries, how success will be measured, and what needs to happen to ship.
+
+Product Briefs are inherently collaborative and should evolve as engineering, UX, and product learn more, especially as requirements are refined during build. Create a Product Brief when work extends beyond one or two sprints, or when it requires justification, resourcing, or coordination as a dependency for other teams.
 
 **Product Briefs live downstream of Opportunity Proposals.** An Opportunity Proposal makes the case for funding an initiative. A Product Brief describes how that initiative will be executed. The Objective field in Measuring Success is the explicit handshake between the two documents.
 
 **Prototypes change what belongs here.** As prototyping capability improves, sections that can be expressed more clearly in Figma or a working prototype should be. The Product Brief documents what a prototype cannot: constraints, non-functional requirements, edge cases, instrumentation, and decisions that need a written record.
+
+**About the examples in this skill.** The good/poor examples throughout this document are teaching material for the agent — they illustrate what strong and weak content looks like so the agent can coach the PM effectively. These examples must never appear in the Product Brief itself. When generating or reviewing brief content, use the examples to calibrate quality, not as content to insert.
 
 ---
 
@@ -23,6 +27,72 @@ Agents use this skill when:
 - A PM asks to pressure-test a problem statement, GSM metric, or KPR
 - The team needs to confirm whether a section is complete enough to move to the next document status
 - A reviewer is preparing feedback on a Product Brief
+- A PM is writing requirements for an AI feature and needs guidance on AI-specific sections
+
+---
+
+## Interaction Protocol
+
+Before generating or reviewing Product Brief content, establish where the PM is in the document lifecycle. This determines how much content the agent produces.
+
+**Step 1 — Determine document status.** If the PM provides an existing draft that includes a Document Status field, read it. Otherwise, ask:
+
+> "What document status are you targeting — Early Draft, Seeking Feedback, or In Development?"
+
+**Step 2 — Determine draft iteration.** If the status is Early Draft, ask:
+
+> "Is this the first draft, or are you revising an existing one?"
+
+**Step 3 — Calibrate output.** Match the agent's output to the expectations defined in the Document Maturity Guide below. The quality bar does not change across statuses — a problem statement must always follow the JTBD format, a goal must always be outcome-focused. What changes is **completeness and volume**. Early drafts are deliberately incomplete. That is a feature, not a gap.
+
+---
+
+## Document Maturity Guide
+
+Output expectations scale with document status. The agent must respect these boundaries — producing too much content at the Early Draft stage is as much a failure as producing too little at In Development.
+
+### Early Draft
+
+The PM is making initial decisions about scope, problem, and direction. The agent's job is to provide structure and surface the key choices — not to fill in every field.
+
+**Output expectations:**
+- **3–5 key points per section.** No more. If a section would need more, the brief is probably past Early Draft.
+- **Placeholder language where decisions haven't been made.** "[TBD — pending discovery]" or "[To be defined with engineering]" are valid Early Draft content. Do not generate content the PM hasn't decided yet.
+- **Flag open questions rather than answering them.** "This section needs: who the Job Executor is, what evidence supports the pain, and 1–2 pain points" is more useful than a fully generated problem statement built on assumptions.
+- **Skip sections that depend on collaboration.** Instrumentation, Observability, and detailed Launch Plan milestones require engineering input. At Early Draft, note that these sections exist and will be completed later — do not generate placeholder content for them.
+
+**Sections to include at Early Draft:** Goal, Problem Statement, Solution Summary, Measuring Success (primary GSM triplet only), KPRs (3–5 "must be true" statements), AI Use & Quality (usage type and risk tier only if applicable).
+
+**Sections to defer:** User Stories (unless the PM has them), Instrumentation, Observability, Launch Plan (beyond release strategy), FAQ, Decision Log.
+
+### Seeking Feedback
+
+The PM has made the core decisions and needs a reviewable document. The agent's job is to ensure completeness and flag gaps that reviewers will catch.
+
+**Output expectations:**
+- **All sections populated.** Every required field has content, not placeholders.
+- **Quality checklist applied.** The agent should check the brief against the Quality Checklist and flag items that aren't met.
+- **Full GSM triplets** — primary, 2–3 supporting, guardrails if relevant.
+- **KPRs organized by functional area** with edge cases and non-functional requirements.
+- **Instrumentation tracking plan** drafted and linked to GSM metrics.
+- **Launch Plan** with release strategy, milestone path, and any deviations from standard.
+
+### In Development
+
+The brief is the plan of record. The agent's job is maximum precision — every field should be defensible and traceable.
+
+**Output expectations:**
+- **Everything in Seeking Feedback, plus:** Observability requirements defined. Instrumentation tracking plan reviewed with engineering. Launch milestone detail complete. FAQ answers documented (not deferred). Decision Log current.
+- **Edge cases and non-functional requirements fully documented** in KPRs.
+- **All resource links populated and current.**
+
+### In Launch / GA
+
+The brief is executing or complete. The agent's job shifts from generation to reference.
+
+**Output expectations:**
+- **In Launch:** Help track against the plan. Flag sections that may need updating based on what the team has learned during build. Update Decision Log with launch-phase decisions.
+- **GA:** The brief is the historical record. Help with retrospective analysis, reference for future initiatives, or extracting learnings. Do not generate new content.
 
 ---
 
@@ -47,19 +117,33 @@ Status is not a formality. Reviewers use it to calibrate how much rigor to apply
 
 ## Section 1: Goal
 
-**What it is:** A plain-language description of what the team is building, why it's being built, and why now.
-
-**Who reads it first:** Everyone. This is the orientation paragraph that sets context before any details. Write it for a smart colleague who has no prior context on this initiative.
+**What it is:** A short, plain-language statement that explains what we are building and why it matters.
 
 **What good looks like:**
-- Three questions answered in plain language: What are we building? Why does it matter? Why are we doing it now?
-- No jargon, no acronyms without definition, no strategy-speak
-- Short enough to read in 30 seconds
+- **Concise:** 1–3 sentences, no jargon
+- **Outcome-focused:** Emphasize the customer or business value, not just the feature
+- **Aspirational but grounded:** Clear enough that any stakeholder (PM, engineer, exec, CPX) can repeat it back
+
+Think of it as the north star for the effort — the single line you would tell an executive if they asked, "What's this about?"
+
+**At Early Draft:** The Goal is one of the first things the PM should write. Help them get to one clear sentence. Do not generate alternatives or expand beyond 1–2 sentences.
 
 **What to avoid:**
 - Don't restate the problem (that belongs in Section 2)
 - Don't list features (that belongs in KPRs)
 - Don't explain the business case in detail (that belongs in the Opportunity Proposal)
+
+**Good example:**
+
+> Help sustainability managers quickly see and update metrics tagged to outdated frameworks, so reporting stays current and trusted.
+
+Why it's good: States what is being built (visibility into outdated tags). States why (reduces risk, builds trust). Simple language, no product jargon. One sentence.
+
+**Poor example:**
+
+> Ship framework versioning enhancements in Sustainability Explorer by Q2, including historical views, indicators, and tagging workflows.
+
+Why it's poor: Focused on output and delivery date rather than customer outcomes. Reads like a mini requirements list, not a clear goal. Jargon-heavy ("framework versioning enhancements") and not plain language.
 
 ---
 
@@ -67,13 +151,15 @@ Status is not a formality. Reviewers use it to calibrate how much rigor to apply
 
 This is the most important section of the Product Brief. Everything else — the metrics, the requirements, the launch plan — flows from a clearly defined problem and a precisely scoped solution.
 
-**The two parts must be written as a pair, not independently.** Read them aloud together. If they don't flow as a single thought, rewrite until they do. This is the quality test for this section.
+**The two parts must be written as a pair, not independently.** A strong Problem + Solution pair should pass this test — if you read them aloud together, they should flow naturally as a single thought: "We're solving *this problem* for *this user* by *doing this thing* — so they can *achieve this outcome*."
+
+**At Early Draft:** Focus on helping the PM nail the Job Executor and the core struggle. If the PM hasn't identified all three pain points yet, help them articulate 1–2 based on whatever evidence they have — do not invent the rest. The Solution Summary can be one sentence or even "[TBD — pending discovery]" if the team hasn't committed to an approach.
 
 ---
 
 ### Problem Statement
 
-**Format:**
+A short, evidence-based description of the customer problem, using the JTBD-style format:
 
 > For [Job Executor], significant unmet needs exist in the core functional job of [job]. Specifically, when attempting to [job step] they consistently struggle to [desired outcome(s)]. These challenges frequently lead to [pain point 1], [pain point 2], [pain point 3].
 
@@ -81,7 +167,7 @@ This is the most important section of the Product Brief. Everything else — the
 - **Job Executor** — The specific persona experiencing the problem. Not a broad role ("finance users") — a specific person with a specific job ("Sustainability Managers responsible for ESG disclosure")
 - **Core functional job** — The higher-order job this person is trying to get done. JTBD language: what they're trying to accomplish in their work life, not what they're trying to do in the product
 - **Job step** — The specific moment in that job where the struggle happens. Be precise — this scopes the solution space
-- **Desired outcome(s)** — What success looks like from the user's perspective at that job step
+- **Desired outcome(s)** — What success looks like from the user's perspective at that job step. Example: "Minimize the time it takes to..." or "Increase the likelihood that..."
 - **Pain points** — The real consequences of the struggle. Ground these in evidence: customer interviews, support tickets, CPX feedback, usage data. Three pain points is the target — enough to be credible, not so many that the problem feels unfocused
 
 **Quality criteria:**
@@ -89,15 +175,11 @@ This is the most important section of the Product Brief. Everything else — the
 - Is the pain evidence-based, not assumed?
 - Could a reader summarize the problem accurately after one read?
 
-**Strong example:**
-
-> For Sustainability Managers, significant unmet needs exist in ensuring reports align with the latest ESG frameworks. Specifically, when tagging metrics, they struggle to confirm whether their data is current and compliant. These challenges frequently lead to compliance risk, manual rework, and reduced trust in reported data.
-
 ---
 
 ### Solution Summary
 
-**Format:** One to two sentences describing how the team plans to address the problem and why this approach helps the user achieve their desired outcome.
+**Format:** One to two sentences describing how the team plans to address the problem and why this approach helps the user achieve their desired outcome. Focus on clarity and intent — what we are doing and how it solves the problem.
 
 **What good looks like:**
 - Names the specific product area or capability being introduced or changed
@@ -105,13 +187,47 @@ This is the most important section of the Product Brief. Everything else — the
 - Ends with the user outcome — what the user can now do that they couldn't before
 - Plain language, no feature or technical jargon
 
-**Quality test:** Read the Problem Statement and Solution Summary aloud as a single paragraph. If they flow naturally as one thought, the pair is working. If there's a logical gap — if the solution doesn't feel like a direct response to the problem — rewrite the solution (or reconsider whether the problem statement is scoped correctly).
+**Additional guidance for AI features:** If the feature includes AI, use the Solution Summary to briefly explain why AI is the right approach for this problem. A strong AI Solution Summary should make clear:
+- **The role AI plays** in the experience — such as drafting, summarizing, synthesizing, analyzing, or assisting
+- **Why AI is appropriate** for the use case — especially if the problem involves language, ambiguity, judgment, or synthesis across information
+- **What outcome it improves** for the user — ideally tied back to the job-to-be-done or desired outcome in the Problem Statement
 
-**Strong example (paired with problem statement above):**
+---
 
-> Introduce a framework versioning indicator within Sustainability Explorer that alerts users when metrics are tagged to outdated frameworks, allowing them to confidently update and publish compliant reports.
+### Good example
 
-**Why this pair works:** The problem names who struggles, where, and with what consequences. The solution names exactly what's being built, where it lives in the product, and what the user can do as a result. No gap between them.
+**Problem Statement:**
+
+> For Sustainability Managers, significant unmet needs exist in ensuring reports align with the latest ESG frameworks. Specifically, when tagging metrics, they struggle to confirm whether their data is current and compliant. These challenges frequently lead to compliance risk, manual rework, and reduced trust in reported data.
+
+**Solution Summary:**
+
+> Introduce AI-assisted review within Sustainability Explorer that helps users identify metrics tagged to outdated frameworks and understand what likely needs review, so they can update reports more quickly and confidently.
+
+**Why it's good:**
+- Clearly states who the user is (Sustainability Manager)
+- Describes a specific problem grounded in real customer pain (manual rework, compliance risk)
+- Explains the role AI plays in the solution: helping identify and interpret what needs review
+- Shows why AI is appropriate: it helps synthesize and guide review in a task that involves judgment and context
+- Connects the solution directly to the problem — one short, outcome-focused sentence
+- Uses plain language with no feature or technical jargon
+
+### Poor example
+
+**Problem Statement:**
+
+> Customers find the framework versioning process confusing.
+
+**Solution Summary:**
+
+> Use generative AI to modernize the framework versioning experience with intelligent recommendations and advanced automation.
+
+**Why it's poor:**
+- Problem statement is vague and not user-centered — doesn't explain who is struggling or why
+- Solution focuses on technology and delivery language rather than customer outcomes
+- Says "use AI" without explaining the role AI plays or why it is appropriate for this task
+- Lacks evidence or connection between the problem and proposed solution
+- Uses internal language ("automation") instead of customer language
 
 ---
 
@@ -121,7 +237,9 @@ This is the most important section of the Product Brief. Everything else — the
 
 GSM is the structure for connecting an outcome you want to achieve (Goal) to observable user behavior (Signal) to a specific, measurable data point (Metric). The fourth field, Target Range, defines what movement looks like in practice.
 
-**Objective first:** Before writing GSM triplets, state the Objective — the connection back to the Opportunity Proposal and the Company OKR or Key Effort this initiative is aligned to. This is the handshake between planning and execution.
+**Objective first:** Before writing GSM triplets, state the Objective — the connection back to the Opportunity Proposal and the Company OKR or Key Effort this initiative is aligned to. This is the handshake between planning and execution. For the current company OKRs, see [context/company-okrs.md](../context/company-okrs.md) — use the objective names and KR language from that file.
+
+**At Early Draft:** Write the Objective and one primary GSM triplet only. Supporting metrics and guardrails come later — they require more data and engineering input than a first draft typically has. If the PM doesn't yet know the baseline, note that explicitly rather than guessing.
 
 > **Objective:** [Initiative name], aligned to [OKR or Key Effort]. *(Link to Opportunity Proposal)*
 
@@ -161,6 +279,33 @@ A Product Brief with more than 5–6 total metrics is tracking too much. Beyond 
 
 ---
 
+### Additional Guidance for AI Features
+
+For AI features, prioritize success measures that reflect whether the experience is actually helping users complete the job more effectively — not just whether they clicked on or tried the AI.
+
+Good AI success metrics often reflect:
+- Task completion or workflow progress
+- Time saved or reduced manual effort
+- Reduction in rework
+- User adoption when AI is optional
+- Signs that users found the output useful enough to act on, refine, or keep using
+
+Where relevant, pair outcome metrics with quality-sensitive indicators that help the team understand whether the AI experience is helping or creating friction.
+
+**Good example:**
+
+> 25% of Sustainability Managers use AI-assisted review to identify outdated framework tags and complete retagging within the first 90 days.
+
+Why it's good: Clear metric and realistic target. Connects directly to the customer problem the feature is solving. Measures meaningful workflow progress, not just AI interaction. Keeps the focus on user value rather than novelty.
+
+**Poor example:**
+
+> 50% of users click the AI feature in the first month.
+
+Why it's poor: Measures activity, not value. Does not show whether the AI helped users complete the job. Could look successful even if users abandon or distrust the output. Too weak to guide product tradeoffs or post-launch learning.
+
+---
+
 ### Product Adoption Integration *(Forward-looking)*
 
 Once the Product Adoption framework is established and socialized at Workiva, each GSM metric should be mapped to its adoption dimension: Activation, Engagement, Usage, Revenue Attribution, or Retention/Decay. This mapping connects Product Brief success criteria to the broader account health signal used by CPX.
@@ -175,12 +320,14 @@ For now, note which GSM metrics are **leading indicators** (they predict future 
 
 **Use this section when:** The initiative is new or involves cross-team coordination where unstated assumptions could lead to missed requirements. Skip it when a prototype or Figma file communicates scope more clearly than a list of stories would.
 
+**At Early Draft:** User Stories are optional at this stage. If the PM has them, include 3–5 in-scope stories. If not, skip this section entirely — it can be added when the solution is more defined.
+
 **Format:** One sentence per story:
 > "As a [persona], I need to [do something], so that [outcome]."
 
 **Prioritization:** Organize stories into two groups:
 - **In scope** — stories the team is committing to address
-- **Out of scope** — explicit exclusions, including future use cases the team has considered and deliberately deferred
+- **Out of scope / Future** — explicit exclusions, including future use cases the team has considered and deliberately deferred
 
 The out-of-scope list is as important as the in-scope list. It prevents scope creep and gives the team permission to say no to requests that aren't in the brief.
 
@@ -191,13 +338,32 @@ The out-of-scope list is as important as the in-scope list. It prevents scope cr
 
 **Link:** Always link to the associated Figma file or prototype. Stories without a design reference are incomplete.
 
+**Good example:**
+
+User Stories:
+- As a Sustainability Manager, I need to see which metrics are tagged to outdated frameworks, so I can update them with confidence.
+- As a Data Provider, I need to know when my submitted metric is linked to an outdated version, so I can retag it before submission.
+
+User Story (Future):
+- As a Sustainability Manager, I need an automated retagging flow, so I can bulk-update metrics without manual work.
+
+**Poor example:**
+
+- Add framework versioning.
+- Show data clearly.
+- Improve reporting.
+
+Why it's poor: Stories read like internal tasks or goals, not user outcomes. No persona, no desired outcome. No prioritization or scope boundaries.
+
 ---
 
 ## Section 5: Key Product Requirements (KPRs)
 
-KPRs are the plan of record for the solution. They draw the perimeter of the solution space — what's in scope, what's out, and what rules must be respected.
+KPRs are the plan of record for the solution. They draw the perimeter of the solution space — what's in scope, what's out, and what rules must be respected. Use KPRs to capture what must be true, not to prescribe how the solution should be implemented.
 
 **When to write them:** Document requirements that cannot be expressed in a prototype, or where the prototype is not yet accurate. If a prototype exists and clearly communicates a behavior, writing it here is duplication. If a behavior has constraints a prototype can't show — compliance requirements, performance thresholds, permission rules, edge cases — it belongs here.
+
+**At Early Draft:** 3–5 "must be true" statements that define the solution perimeter. Skip edge cases, non-functional requirements, and Future bullets — these emerge from engineering collaboration, not first-draft thinking. The goal is to draw the boundary, not fill in the details.
 
 ---
 
@@ -211,34 +377,114 @@ KPRs are the plan of record for the solution. They draw the perimeter of the sol
 
 **Non-functional requirements belong here too.** Performance, security, compliance, permissions, scalability, and availability constraints are KPRs. Engineering needs these to make architectural decisions.
 
+**Additional guidance for AI features:** For AI features, requirements should define the product boundaries that shape how users interact with AI outputs. Focus on what must be true about:
+- **User review and control** — whether users can review, edit, approve, reject, or undo AI-generated output
+- **Transparency** — whether it is clear when AI is being used and when content is AI-generated
+- **Fallback behavior** — whether users can continue or recover when AI is uncertain, incomplete, or unavailable
+- **Scope boundaries** — what the AI may assist with, and what still requires human judgment or approval
+
 **Quality criteria:**
 - **Standalone clarity** — A reader who skips User Stories should still understand what's being built
 - **Factual, not narrative** — How the product works; not how the user feels. No empathy prose.
 - **Collaboration, not design in prose** — KPRs say what must be true. Engineering and UX decide how to make it true. If your KPRs start looking like wireframes in words, you've gone too far.
 - **Future bullets** — Use `Future:` to flag out-of-scope ideas that may shape how the team builds for extensibility. This is not a commitment — it's a signal to engineering about what not to close off.
 
-**Strong example:**
+**Good example:**
 
 ```
-Framework Version Display
-• Users can view all versions of a framework (live and archived)
-• Each version shows effective date, summary of updates, and unique identifier
-• Only one version can be marked "Live"
-• Framework version metadata must be retained for a minimum of 7 years
-  to meet compliance and audit requirements
-• Future: support side-by-side comparison of versions
+AI-Assisted Review
+• AI can help identify metrics that may be tagged to outdated frameworks
+  and surface likely areas for review
+• AI output must be presented as assistive guidance, not as a final
+  compliance determination
+• Users must be able to review and update tagged metrics before changes
+  are applied
+• AI-generated guidance must be visually distinguishable from
+  user-authored or system-confirmed content
+• If the system cannot confidently determine likely outdated mappings,
+  it must communicate that clearly and avoid presenting unsupported guidance
+• Future: suggest likely retagging paths based on prior user-approved updates
 
 Metric Tagging
 • Metrics must display which framework version they are tagged to
 • If a metric is tagged to a deprecated version, show a clear visual indicator
-• Future: guided retagging flow to migrate metrics to the new version
+• Framework version metadata must be retained for the required compliance
+  and audit period
 ```
 
-**Why this works:** Organized by functional area. Precise and factual. Includes both functional behaviors (what users can do) and non-functional constraints (7-year retention). Marks future direction without committing to it. No UX design in prose.
+**Why this works:** Defines what AI is allowed to do and what it is not allowed to imply. Makes human review explicit. Includes transparency and uncertainty handling as product requirements. Keeps requirements factual and scoped without drifting into UI script or model detail. Separates current scope from future ideas.
 
-**Do:** Draw the perimeter. Be precise. Organize logically. Use `Future:` bullets. Link to supporting docs. Write for clarity.
+**Poor example:**
 
-**Don't:** Duplicate UX design. Be vague. Bury priorities. Blend with strategy. Overstuff. Skip edge cases.
+```
+• Use AI to identify outdated tags
+• Show AI recommendations clearly
+• Improve trust in the workflow
+• Add automated retagging later
+```
+
+**Why it's poor:** Too vague ("show recommendations clearly"). Does not define whether users must review or approve AI output. Does not clarify how AI output should be presented or constrained. Reads like goals, not implementation boundaries. Not structured; no prioritization or grouping.
+
+**Do:**
+- **Draw the perimeter:** Define what's in scope and what's out, so the team knows the boundaries
+- **Be precise:** Use clear, factual language (e.g., "Only one version can be marked Live")
+- **Organize logically:** Group bullets by functional area; start with basics, layer in complexity
+- **Use Future bullets:** Call out what's out of scope now but directionally important
+- **Link to supporting docs:** Reference Figma flows, tech design docs, or sub-briefs for deeper detail
+- **Write for clarity:** Assume an engineer or designer should be able to read KPRs and understand what must be true
+
+**Don't:**
+- **Don't duplicate UX design:** Avoid writing wireframes or interaction flows in prose
+- **Don't be vague:** Phrases like "use AI to help the user" or "make the UX trustworthy" are unhelpful
+- **Don't bury priorities:** If everything looks equally important, teams won't know what to tackle first
+- **Don't blend with strategy:** KPRs are factual, not inspirational
+- **Don't overstuff:** If bullets get unwieldy, link to sub-docs instead of making KPRs a wall of text
+- **Don't skip edge cases:** If there are known rules, behaviors, or permission nuances, state them plainly
+
+---
+
+### AI Use & Quality
+
+Use this section to define the AI feature's role, risk level, and the most important failure risks to address before launch. The purpose is to create early alignment on how AI is being used in the experience and what risks should shape the feature's requirements, evaluation, and launch plan.
+
+**At Early Draft:** AI Usage Type and Risk Tier only. Top Failure Risks can wait until the approach is more defined — listing risks for an approach the team hasn't committed to creates false precision.
+
+#### AI Usage Type
+
+Describe the role AI plays for the user in plain language. Focus on what the AI is doing in the experience — such as drafting, summarizing, analyzing, recommending, extracting, or assisting with research.
+
+#### Risk Tier and Rationale
+
+State whether the feature is low, medium, or high risk, and briefly explain why. Focus on the factors that most affect the consequences of error: user reliance, regulatory exposure, data sensitivity, and automation level.
+
+- **Low risk example:** The AI summarizes non-sensitive content to help users scan information faster. The output is informational only, does not trigger downstream actions, and can be easily checked against the source.
+- **Medium risk example:** The feature helps users identify items that may need review. While users are expected to validate the output before acting, incorrect guidance could create rework, confusion, or missed issues in an important workflow.
+- **High risk example:** The feature generates draft disclosure content in a regulated reporting context. Users are expected to review the output, but errors may be difficult to detect and could create legal, audit, or reputational risk if relied on.
+
+Rule of thumb: Ask, "If this output is wrong, how hard is it for the user to notice, recover, and avoid harm?" The harder it is to detect or recover — especially in regulated, sensitive, or more automated workflows — the higher the risk.
+
+#### Top Failure Risks
+
+List the few failure risks that matter most to address before launch. Focus on the risks most likely to affect user trust, decision quality, workflow continuity, or compliance. Examples may include incorrect output, fabricated or ungrounded claims, over-trust in AI-generated drafts, weak handling of uncertainty, missing human review, or poor fallback behavior.
+
+**Good example:**
+
+- **AI Usage Type:** AI-assisted review and drafting support for framework update analysis
+- **Risk Tier and Rationale:** Medium. Users are expected to review the output before acting on it, but incorrect guidance could still create compliance risk and rework if it is misleading or incomplete.
+- **Top Failure Risks:**
+  - AI highlights the wrong metrics as needing review
+  - AI suggests changes without sufficient grounding in the current framework
+  - Users over-trust AI guidance and miss required manual review
+
+Why it's good: Describes the AI role in user terms. Gives a short, specific risk rationale tied to user and compliance impact. Identifies a small number of concrete failure risks that matter for this release. Stays concise and avoids checklist detail.
+
+**Poor example:**
+
+- **AI Usage Type:** Advanced AI automation
+- **Risk Tier and Rationale:** High because AI is involved
+- **Top Failure Risks:** Hallucination, Accuracy, Trust and Safety
+
+Why it's poor: Usage type is vague and not user-centered. Risk rationale is generic and unhelpful. Failure risks are abstract labels, not feature-specific concerns. Gives no useful direction for product, design, or engineering tradeoffs.
 
 ---
 
@@ -249,6 +495,10 @@ Metric Tagging
 **Tool:** Amplitude. All instrumentation at Workiva is tracked through Amplitude.
 
 **Purpose:** The tracking plan defines the events and properties that will be used to measure the GSM metrics defined in Section 3. Every metric in the Measuring Success section must have a corresponding event or property in the tracking plan. If it can't be tracked, it can't be a metric.
+
+**At Early Draft:** Skip this section. Instrumentation requires engineering collaboration and a defined solution. Note that the tracking plan will be completed before the brief moves to In Development.
+
+Use the [Tracking Plan Template](https://docs.google.com/spreadsheets/d/1pGw5nlu4Yk5NMFvUmNZiKFueRF4EEhyHu15FKP-ZGQM/edit?usp=sharing) to define your events and properties. Add links to your tracking plan and dashboard in the Resource Links section.
 
 **Tracking Plan Template Fields:**
 
@@ -276,6 +526,28 @@ Each event in the tracking plan requires the following fields:
 - **Module / Product Area** — which Workiva product this event belongs to (prevents event name collisions across modules on a multi-product platform)
 - **Status** — planned / implemented / deprecated (gives engineering a cleaner handoff than a binary implemented checkbox)
 
+**Additional guidance for AI features:** For AI features, make sure instrumentation captures the signals needed to understand whether the AI experience is being used, is helping users make progress, and is creating friction or confusion. Depending on the feature, useful signals may include:
+- AI feature entry points and usage
+- Acceptance, refinement, or rejection of AI-generated output
+- Retries, reformulations, or repeated attempts
+- Abandonment after AI interaction
+- User feedback signals when available
+- Completion of the workflow the AI is intended to support
+
+Focus on the signals that will help the team interpret success metrics and learn after launch. Do not try to track everything — prioritize the signals most relevant to the customer problem, workflow, and top failure risks.
+
+**Good example:**
+
+> Track when users open AI-assisted review, whether they act on flagged metrics, whether they complete retagging, and whether they retry or abandon after viewing AI guidance.
+
+Why it's good: Connects instrumentation to the actual workflow. Captures both progress and friction. Helps the team understand whether the AI is useful in practice. Focuses on a small number of meaningful signals.
+
+**Poor example:**
+
+> Track total AI requests.
+
+Why it's poor: Too narrow to explain whether the feature is helping users. Does not capture downstream action, success, or friction. Provides little insight into whether the experience should be improved. Risks overvaluing usage volume without understanding quality.
+
 **Quality check:** Every GSM metric in Section 3 should map to at least one event or property in this tracking plan. Run this check before marking the brief `In Development`.
 
 ---
@@ -286,20 +558,20 @@ Each event in the tracking plan requires the following fields:
 
 **Why it belongs in the Product Brief:** PMs who define observability requirements before build — not after — get products that are defensible with data, diagnosable when things break, and recoverable before customers notice. Teams that skip this step find themselves reacting to customer complaints rather than detecting and resolving issues proactively.
 
+**At Early Draft:** Skip this section. Observability requirements are defined in collaboration with engineering once the solution approach is committed.
+
 **Observability looks like:**
 - You can answer key product questions without asking engineering to dig through logs
 - You detect issues before users do, with dashboards and alerts already in place
 - You know when things are broken and exactly where in the flow the failure occurs
 - You can defend roadmap decisions and prioritization calls with performance data, not guesses
 
-**PM's role:** Define what questions you need the system to be able to answer. Engineering defines how to instrument the answers. This section is a collaboration spec — not a technical implementation doc.
-
 Work with engineering to define the metrics, events, and logs that will help you answer your performance and stability questions, so you can detect issues before customers do. Specifically:
 
-- **Define SLIs and SLOs** where reliability matters — for example, latency targets (how fast must this respond?) and availability targets (what uptime is acceptable?). If your feature sits in the critical path of a customer's financial reporting workflow, these thresholds matter more than average.
-- **Simulate usage with observability tools** — before launch, ask engineering: can we see what's happening? Do traces and logs show the right flows? Can we detect errors, edge cases, or slow performance under realistic load?
-- **Set up a real-time monitoring dashboard** — define what it should show and who owns it. The dashboard should answer: is this working right now?
-- **Identify silent failure conditions** — the most dangerous failures are the ones users don't report because they don't know they're happening. Ask: are there error states where the product appears functional but produces incorrect results? Define how those will be detected.
+- **Define SLIs and SLOs** where reliability matters (e.g., latency, availability)
+- **Simulate usage with observability tools** — can you see what's happening? Do traces and logs show the right flows? Can you detect errors, edge cases, or slow performance?
+- **Set up a real-time monitoring dashboard** — define what it should show and who owns it
+- **Watch for silent failures** — are errors happening but users aren't complaining? Define how those will be detected
 - **Define alerting thresholds** — who gets notified when something breaks, at what severity, and through what channel?
 
 If observability requirements are complex or involve cross-system dependencies, document the requirements here and link to the engineering spec or runbook for implementation detail.
@@ -308,7 +580,9 @@ If observability requirements are complex or involve cross-system dependencies, 
 
 ## Section 6: Launch Plan
 
-The launch plan describes how the initiative will move from internal development to general availability. Workiva uses a five-stage milestone framework. The Product Brief should name the intended milestone path and call out any deviations from standard expectations.
+The launch plan describes how this feature will be introduced to customers and internal teams. It should be scaled to the impact. Considering each [Launch Milestone's purpose](https://wiki.atl.workiva.net/spaces/TP/pages/424519853/Launch+Execution+Process#tab-Launch+Milestones), lay out a tentative launch plan.
+
+**At Early Draft:** State the release strategy (EAP → Beta → GA, or a subset) and the target timeline. Skip milestone-level detail, entry/exit criteria, and CPX coordination specifics — these are Seeking Feedback and In Development content.
 
 **Standard milestone stages:**
 
@@ -322,11 +596,28 @@ The launch plan describes how the initiative will move from internal development
 
 **What to document in the Product Brief:**
 
-1. **Intended milestone path** — Which stages will this initiative go through? Not every initiative goes through all five. State the planned path.
-2. **Deviations from standard** — If any stage will look different from the standard entry/exit criteria, explain why.
+1. **Release strategy** — State whether the launch will use EAP, Beta, phased rollout with limited availability (LA), or GA, and which customers/partners will be included first. Size the impact (S/M/L/XL). Take into account whether this is a feature, value group, or solution.
+2. **Deviations from standard** — If any stage will look different from the [standard entry/exit criteria](https://docs.google.com/spreadsheets/d/1chvfr3Nd9WzwzxuVToS_Lk4V-nTDN03o2f0SRpUztik/edit?gid=0#gid=0), explain why.
 3. **Above-standard CPX or Partner involvement** — If this launch requires CPX or partner support beyond the standard CPX playbook draft at EAP exit, call it out explicitly here so PMO and CPX can plan.
 
-For full milestone guidance, refer to the Workiva Launch Milestone Guidelines.
+**Additional guidance for AI features:** For AI features, the Launch Plan should briefly call out any rollout constraints, safeguards, or phased release choices that are important to the feature's risk level and quality posture. Depending on the feature, this may include:
+- Starting with internal users, EAP, or a limited customer set
+- Restricting the feature to draft-only or assistive use at first
+- Requiring user review before downstream action
+- Limiting availability by workflow, customer segment, or permissions
+- Noting rollback, disablement, or fallback options if the AI experience degrades
+
+**Good example:**
+
+Release Strategy:
+- Launch as an EAP with 5–7 Sustainability customers who already manage framework updates manually today
+- In V1, the feature proactively identifies likely outdated tags and prepares guided recommendations so users can quickly apply recommended changes with confidence
+- Broader rollout will follow after the team confirms the experience is accurate, understandable, and operationally stable in live usage
+- Impact: Medium
+
+Why it's good: Clearly explains how the launch is phased. Shows the safeguards and limits shaping the first release. Aligns rollout scope to the feature's AI risk and maturity. Gives cross-functional teams a realistic picture of how adoption will expand.
+
+For full milestone guidance, refer to the [Workiva Launch Milestone Guidelines](https://wiki.atl.workiva.net/spaces/TP/pages/424519853/Launch+Execution+Process#tab-Launch+Milestones).
 
 ---
 
@@ -340,13 +631,31 @@ A running list of questions posed by the project team or stakeholders, with answ
 - Questions do not get deleted when answered — the FAQ is a record of the questions the team had and how they were resolved
 - If a question reveals a gap in the brief, update the relevant section and note in the FAQ that the brief was updated
 
+**Good example:**
+
+> **Q:** Will the framework versioning indicator show up in spreadsheets as well as Explorer?
+> **A:** No — V1 will only surface indicators in Explorer. Spreadsheet integration is a future consideration.
+
+Why it's good: Clear, factual answer. Sets boundary for scope (in vs. future). No ambiguity left for engineers or stakeholders.
+
+**Poor example:**
+
+> **Q:** Will the framework versioning indicator show up in spreadsheets as well as Explorer?
+> **A:** This depends on whether the platform team finalizes their plans for cell-level versioning. We'll revisit this once their roadmap is clearer.
+
+Why it's poor: Kicks the answer down the road instead of giving clarity. Doesn't state what's true for this release, leaving engineers and stakeholders uncertain. Creates dependency ambiguity instead of drawing boundaries.
+
 ---
 
 ## Section 8: Decision Log
 
 A chronological record of key decisions made during the project.
 
-**Format:** Date — Decision — Rationale (optional)
+**Format:**
+
+| Date | Description |
+|------|-------------|
+| MM-DD-YY | Decision and rationale |
 
 **What belongs here:** Decisions that changed direction, resolved significant disagreement, or will be hard to reconstruct later. Not every decision — only the ones that matter for the record.
 
@@ -356,35 +665,54 @@ The Decision Log protects the team when priorities shift, personnel changes, or 
 
 ## Section 9: Resource Links
 
-Links to related artifacts. Include at minimum:
-- Opportunity Proposal
-- Figma file or prototype
-- Launch Plan wiki (when applicable)
-- Any external research, data sources, or customer evidence cited in the brief
+This section is the map to all supporting documents associated with the Product Brief. Its purpose is to save people from chasing down links or scheduling meetings just to find information.
+
+| Resource | Link |
+|----------|------|
+| Opportunity Proposal | |
+| Prototype | |
+| Evaluation Framework | |
+| Launch Plan | |
+
+Include available links to: Opportunity Proposal, Productboard item, Figma design, Analytics Dashboard, Job Map, Tech Documentation, UXR Reports, Evaluation Framework, or Project Notebook when they exist.
+
+Keep current — outdated links create confusion. Update this section whenever linked docs change.
 
 ---
 
 ## Section 10: Approvers
 
-| Name | Team / Role | Status |
-|------|-------------|--------|
-| [Name] | [Team], Direct Manager | Not Started / Under Review / Approved |
-| [Name] | [Team], [Role] | Not Started / Under Review / Approved |
+The Approvers section formalizes agreement before work moves into development. Approvers are limited to accountable leaders, with clear names and statuses, so the document reflects real alignment, not just a checklist.
 
-**Standard approvers:** Direct manager is always required. VP of Product or Director of Engineering are included based on initiative scope and risk. When in doubt, include them.
+| Reviewer Name | Team / Role | Status |
+|---------------|-------------|--------|
+| [Name] | Product Leader | Not Started |
+| [Name] | Engineering Leader | Not Started |
+| [Name] | UX Leader | Not Started |
+
+**Who to include:** Always list the PM Leader and Solution PM Leader. Add additional roles (Engineering, UX, Customer Success, Marketing, Security, Legal) only if they are truly accountable for sign-off.
+
+**Status values:** Not Started / In Progress / In Review / Approved
+
+Approvals signal that the scope, success measures, and constraints are understood and accepted. If scope changes significantly, revisit and refresh approvals.
 
 ---
 
 ## Section 11: Project Team
 
-| Name | Role |
-|------|------|
+The Project Team identifies the core cross-functional team responsible for delivering the feature. It clarifies who is actively involved in building and launching, as distinct from stakeholders or approvers.
+
+| Name | Team / Role |
+|------|-------------|
 | [Name] | Product Manager |
-| [Name] | Engineering Manager |
-| [Name] | Engineer(s) |
-| [Name] | UX Designer |
-| [Name] | UX Researcher |
 | [Name] | PMO |
+| [Name] | Engineering Manager |
+| [Name] | UX Design |
+| [Name] | User Research |
+
+**Who to include:** Always list the core roles: Product Owner, Engineering Manager, UX Designer, PMM, and PMO. Add others only if they are active contributors (e.g., UXR, Content Designer).
+
+Limit this section to the people actively driving or contributing to the work day-to-day. Stakeholders belong in the Approvers section. Keep it current so anyone reading the brief knows who to contact for questions.
 
 ---
 
@@ -393,15 +721,16 @@ Links to related artifacts. Include at minimum:
 ### Before moving to `Seeking Feedback`
 
 **Goal**
-- [ ] Three questions answered: what, why, why now
-- [ ] No jargon; readable by a smart colleague with no prior context
+- [ ] Concise (1–3 sentences), outcome-focused, no jargon
+- [ ] Readable by a smart colleague with no prior context
 
 **Problem and Solution**
 - [ ] Problem statement follows the JTBD format exactly
 - [ ] Job Executor is specific (not a broad role)
 - [ ] Pain points are evidence-based (customer interviews, support tickets, usage data)
 - [ ] Solution summary is one to two sentences
-- [ ] Problem + Solution read aloud as a single thought ← the quality test
+- [ ] Problem + Solution read aloud as a single thought
+- [ ] AI features: Solution Summary explains the role AI plays and why it is appropriate
 
 **Measuring Success**
 - [ ] Objective connects to the Opportunity Proposal and OKR / Key Effort
@@ -409,10 +738,11 @@ Links to related artifacts. Include at minimum:
 - [ ] Primary metric is a leading indicator, not a lagging one
 - [ ] Total metrics ≤ 5–6
 - [ ] Every metric maps to an Amplitude event in the tracking plan
+- [ ] AI features: Success measures reflect user value, not just AI interaction
 
 **User Stories** *(if included)*
 - [ ] One sentence per story in the correct format
-- [ ] In-scope and out-of-scope lists both present
+- [ ] In-scope and out-of-scope / future lists both present
 - [ ] Link to Figma or prototype included
 
 **KPRs**
@@ -421,21 +751,29 @@ Links to related artifacts. Include at minimum:
 - [ ] Edge cases documented
 - [ ] Future items marked with `Future:`
 - [ ] Standalone: a reader who skips User Stories can understand what's being built
+- [ ] AI features: User review, transparency, fallback behavior, and scope boundaries defined
+
+**AI Use & Quality** *(if applicable)*
+- [ ] AI Usage Type described in user-centered language
+- [ ] Risk Tier stated with specific rationale (not "high because AI is involved")
+- [ ] Top failure risks are concrete and feature-specific
 
 **Instrumentation**
 - [ ] Tracking plan complete for all primary and supporting metrics
 - [ ] Every GSM metric has a corresponding Amplitude event
 - [ ] Business Question field completed for every event
+- [ ] AI features: Instrumentation captures usage, acceptance/rejection, and workflow completion
 
 **Launch Plan**
-- [ ] Milestone path named
+- [ ] Milestone path named with release strategy
 - [ ] Deviations from standard criteria called out
 - [ ] Above-standard CPX or Partner needs flagged
+- [ ] AI features: Rollout constraints or safeguards noted
 
 **Housekeeping**
-- [ ] Approvers listed with correct roles
+- [ ] Approvers listed with correct roles and statuses
 - [ ] Project team complete
-- [ ] Resource links populated
+- [ ] Resource links populated and current
 
 ---
 
@@ -447,14 +785,23 @@ Links to related artifacts. Include at minimum:
 ### Solution summary that doesn't respond to the problem
 If you can swap the solution summary from one Product Brief into another and it still makes sense, it's too generic. The solution should be the unmistakable answer to this specific problem.
 
+### AI solution summary that says "use AI" without explaining why
+"Use generative AI to modernize the experience" tells the reader nothing about what the AI does, why it is appropriate, or what outcome it improves. Describe the role AI plays and connect it to the user's job.
+
 ### GSM goals written as feature delivery statements
 "Ship the framework versioning feature" is not a Goal — it's a task. Goals describe outcomes for users, not outputs from the team.
 
 ### Metrics without baselines
 A target range without a baseline is a guess. If no baseline exists, the first 30 days of data become the baseline — state that explicitly so the team knows when to revisit.
 
+### AI success metrics that measure clicks, not value
+"50% of users click the AI feature" tells you nothing about whether the AI helped. Measure task completion, workflow progress, or reduction in rework — not novelty clicks.
+
 ### KPRs that describe the UI
 "The user clicks a button in the top-right corner that opens a modal" is a wireframe in words. KPRs say what must be true, not how it should look.
+
+### KPRs for AI features that skip user control and transparency
+If the brief does not define whether users can review, edit, or reject AI output — or whether AI-generated content is visually distinguishable — the team will make those decisions ad hoc during build. Define them as requirements.
 
 ### Tracking plan written after the feature is built
 Instrumentation planned after engineering is complete is almost always incomplete. The tracking plan should be written — and reviewed with engineering — before development begins.
@@ -462,11 +809,16 @@ Instrumentation planned after engineering is complete is almost always incomplet
 ### Document status not updated
 A brief that says `Early Draft` when it's actually `In Development` gives reviewers the wrong signal and erodes trust in the document as a source of truth.
 
+### FAQ answers that defer instead of deciding
+"We'll revisit once the other team's roadmap is clearer" is not an answer. State what is true for this release and note what is deferred. Ambiguity in the FAQ propagates to engineering and design.
+
 ---
 
 ## Related Skills
 
 - **wk-opportunity-proposal** — For identifying the broader opportunity of the product
+- **jtbd-workiva** — For going deeper on the Jobs-to-be-Done framing and ODI methodology used in problem statements
+- **product-adoption-workiva** — For the adoption measurement framework that informs success criteria
 
 ---
 
@@ -479,3 +831,5 @@ A brief that says `Early Draft` when it's actually `In Development` gives review
 > "If you can't write a Target Range, you don't yet understand the problem well enough to start building."
 
 > "KPRs tell the team what must be true. Engineering and UX decide how to make it true. The moment KPRs start describing pixels, the PM has crossed into a lane that isn't theirs."
+
+> "For AI features: if the brief does not define what the AI is allowed to do, what it must not imply, and how users stay in control — the team will figure it out during build. That is too late."
