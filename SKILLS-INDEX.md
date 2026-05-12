@@ -16,7 +16,7 @@ A quick reference for all skills in this library. Each skill is a structured fil
 | W6 | **[set-up-dev-server-workiva](set-up-dev-server-workiva/SKILL.md)** | Clean git posture, branch/PR alignment, `pnpm start` on port 8080, Cursor Simple Browser URL, and systematic Vite/dev-server troubleshooting (e.g. ts-grc monorepo) | Operational counterpart to W5 for the stash → branch choice → install → start flow |
 | W7 | **[prototype-usability-evaluation-workiva](prototype-usability-evaluation-workiva/SKILL.md)** | Heuristic and design-level usability/accessibility review of prototypes and product UI (Nielsen, NN/g complex apps, Rams, GRC UX principles, WCAG-oriented at design layer) | Pairs with W8 for full WCAG conformance-style audits; includes prototype tolerance and `reference.md` expansions |
 | W8 | **[wcag-accessibility-review-workiva](wcag-accessibility-review-workiva/SKILL.md)** | SC-by-SC WCAG review (pass/fail/cannot determine), PR/release gates, VPAT-style drafts; mandatory limitations and verification guidance | Normative WCAG 2.2 baseline; use W7 for broader UX heuristics first when appropriate |
-| W9 | **[sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md)** | Installing or refreshing Workiva skills under `~/.cursor/skills/` so they apply in every Cursor repo; user asks to sync or copy skills globally | Operational: lives under `.cursor/skills/` in this repo; copies top-level skill dirs and other `.cursor/skills/*` (except itself) with `cp -R` — does not assume `rsync` |
+| W9 | **[sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md)** | Installing or refreshing this library globally: *“Sync skills to my user profile,”* cloning from GitHub, or keeping Workiva skills current in Cursor and Claude Code | Meta-skill mirrored at [.claude/skills/sync-skills-to-user/SKILL.md](.claude/skills/sync-skills-to-user/SKILL.md); copies all `SKILL.md` bundles and bundled meta-skills into **`~/.cursor/skills`** and **`~/.claude/skills`** via [`scripts/sync-skills-to-user.sh`](scripts/sync-skills-to-user.sh); does **not** assume `rsync` |
 
 ---
 
@@ -39,6 +39,7 @@ Discovery  →  Opportunity Proposal  →  Product Brief  →  Launch
 - **W1 (Product Adoption)** provides the measurement framework that informs success criteria at W3 and W2
 - **W5 (Local prototyping workspace)** and **W6 (Set up dev server)** support running product and UX prototypes locally; W6 carries the detailed git + Vite sequence, W5 adds workspace-wide setup and extended troubleshooting
 - **W7 (Prototype usability evaluation)** and **W8 (WCAG accessibility review)** support design and engineering reviews; W7 emphasizes heuristics and prototype-friendly scope, W8 provides point-by-point conformance-style WCAG output
+- **W9 (sync-skills-to-user)** keeps personal copies of every skill (`~/.cursor/skills`, `~/.claude/skills`) so agents see the latest libraries without vending skills into unrelated repos
 
 ---
 

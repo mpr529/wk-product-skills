@@ -19,6 +19,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [jtbd-workiva](jtbd-workiva/SKILL.md) | Apply Strategyn's ODI methodology — market definition, job mapping, desired outcome statements, Opportunity Algorithm, outcome-based segmentation, JTBD Growth Strategy Matrix |
 | [prototype-usability-evaluation-workiva](prototype-usability-evaluation-workiva/SKILL.md) | Review prototypes and UI for usability and design-level accessibility — Nielsen, NN/g, Rams, GRC UX principles |
 | [wcag-accessibility-review-workiva](wcag-accessibility-review-workiva/SKILL.md) | Point-by-point WCAG 2.2 reviews with pass/fail/cannot determine, evidence, and required limitations |
+| [sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md) *(meta)* | One-command install: copy **all** skills to `~/.cursor/skills` and `~/.claude/skills` for Cursor **and** Claude Code (see How to use) |
 
 ---
 
@@ -33,30 +34,42 @@ The core idea is the same regardless of which AI tool you use: **paste the skill
 **First-time setup (takes ~1 minute):**
 
 1. Open **this repo** in Cursor (clone it if you haven't already).
-2. In the chat, type: *"Sync skills to my user profile"*
-3. Cursor will copy all the Workiva product skills into your personal Cursor folder.
+2. In chat, ask: *"Sync skills to my user profile"* (Cursor runs [.cursor/skills/sync-skills-to-user/SKILL.md](.cursor/skills/sync-skills-to-user/SKILL.md), which clones the repo and runs [`scripts/sync-skills-to-user.sh`](scripts/sync-skills-to-user.sh)).
+3. Skills are copied to **`~/.cursor/skills`** and **`~/.claude/skills`** — available in Cursor and Claude Code everywhere on this machine.
 
-**That's it.** From now on the skills are available in **every project** you open in Cursor — you don't need this repo open anymore.
+**That's it.** After syncing, you do not need this repo open for the skills to be available.
 
 **Updating skills:**
 
-When new skills are added or existing ones are updated, just open any project in Cursor and type:
+When new skills ship or existing ones change, ask again from any Cursor project:
 
 > *"Sync skills to my user profile"*
 
-Cursor will pull the latest from GitHub and update your local copies automatically.
+Cursor pulls the latest from GitHub and refreshes both user skill directories.
 
 **Using skills day-to-day:**
 
-Once synced, just ask your question — Cursor will pick the right skill automatically. You can also reference one explicitly: `@product-brief-workiva/SKILL.md`
+Ask your question as usual — the agent can use the synced skills when relevant — or `@` reference a skill file explicitly, e.g. `@product-brief-workiva/SKILL.md`.
 
 ---
 
 ### Claude Code *(available to a few)*
 
-1. Open this repo as your project in Claude Code
-2. Claude will use the relevant skill automatically based on what you're working on
-3. Or reference explicitly: *"Using the product-brief-workiva skill, help me draft the Measuring Success section"*
+**First-time setup (takes ~1 minute):**
+
+1. Open **this repo** in Claude Code.
+2. Ask: *"Sync skills to my user profile"* (or invoke **`/sync-skills-to-user`**). Claude Code uses [.claude/skills/sync-skills-to-user/SKILL.md](.claude/skills/sync-skills-to-user/SKILL.md), which runs the same [`scripts/sync-skills-to-user.sh`](scripts/sync-skills-to-user.sh) as Cursor.
+3. Skills are copied to **`~/.cursor/skills`** and **`~/.claude/skills`**.
+
+**That's it.** Skills are available in **every project** after sync.
+
+**Updating skills:**
+
+Run the same request again from any project (`*"Sync skills to my user profile"`* or `/sync-skills-to-user`).
+
+**Using skills day-to-day:**
+
+Skills load when relevant based on each skill’s description, or you can reference explicitly, e.g. *"Using the product-brief-workiva skill, help me draft the Measuring Success section."*
 
 ---
 
