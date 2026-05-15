@@ -617,7 +617,7 @@ Release Strategy:
 
 Why it's good: Clearly explains how the launch is phased. Shows the safeguards and limits shaping the first release. Aligns rollout scope to the feature's AI risk and maturity. Gives cross-functional teams a realistic picture of how adoption will expand.
 
-For full milestone guidance, refer to the [Workiva Launch Milestone Guidelines](https://wiki.atl.workiva.net/spaces/TP/pages/424519853/Launch+Execution+Process#tab-Launch+Milestones).
+For full milestone guidance, refer to the [Workiva Launch Planning Process](https://wiki.atl.workiva.net/spaces/TP/pages/436385422/Launch+Planning+Process).
 
 ---
 
