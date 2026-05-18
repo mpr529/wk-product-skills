@@ -20,6 +20,21 @@ A quick reference for all skills in this library. Each skill is a structured fil
 
 ---
 
+## Agent skills (`.claude/skills/`)
+
+General-purpose agent skills that improve how Claude collaborates with you on Workiva product work. They sync alongside the W-numbered skills and are not Workiva-specific frameworks.
+
+| Skill | Use When | Context |
+|-------|----------|---------|
+| **[brainstorming](.claude/skills/brainstorming/SKILL.md)** | Exploring requirements, intent, or design before any creative work — features, components, behaviors | Pairs with W3 / W4 (Opportunity Proposal, Discovery) and discovery-mode work |
+| **[grill-me](.claude/skills/grill-me/SKILL.md)** | Stress-testing a plan or design through relentless one-question-at-a-time interview | Useful for OP / Product Brief review, discovery framing, and design critiques |
+| **[loading-interaction-auditor](.claude/skills/loading-interaction-auditor/SKILL.md)** | Auditing or designing loading / "thinking" states in a prototype — spinners, progress bars, AI thinking indicators | Pairs with W7 (Prototype usability evaluation); focuses specifically on the waiting experience and AI trust calibration |
+| **[using-superpowers](.claude/skills/using-superpowers/SKILL.md)** | Foundational — instructs the agent to invoke skills proactively | Underlies how every other skill in this folder activates |
+| **[verification-before-completion](.claude/skills/verification-before-completion/SKILL.md)** | Before claiming work is done — requires actually running checks rather than asserting completion | Lightweight universal guard; useful across PM, UX, and prototyping work |
+| **[writing-skills](.claude/skills/writing-skills/SKILL.md)** | Authoring or improving SKILL.md files | Meta-skill for contributing to this library; see [CONTRIBUTING.md](CONTRIBUTING.md) |
+
+---
+
 ## How skills connect
 
 The skills reflect the Workiva product development lifecycle, with JTBD/ODI as the methodology layer:
