@@ -68,6 +68,8 @@ When an agent loads a skill that references a context file, it should read that 
 | File | What it contains | Owner | Effective | Next review |
 |------|-----------------|-------|-----------|-------------|
 | [company-okrs.md](company-okrs.md) | Workiva company-level OKRs | Product CoE | FY2026 | Q1 2027 planning cycle |
+| [platform-overview.md](platform-overview.md) | What Workiva is, who it serves, platform positioning, solution domains, AI philosophy | Product CoE | FY2026 | Q1 2027 planning cycle |
+| [product-taxonomy.md](product-taxonomy.md) | Product & engineering org structure by capability area — layers, solution domains, workflows | Product CoE | FY2026 | Q1 2027 planning cycle |
 
 ---
 
