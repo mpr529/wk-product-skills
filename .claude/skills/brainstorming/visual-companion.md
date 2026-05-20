@@ -26,7 +26,7 @@ A question *about* a UI topic is not automatically a visual question. "What kind
 
 ## Starting a Session
 
-Pick a folder for mockups. Default: `docs/superpowers/brainstorm/<topic>/`. Confirm the path with the user, or use one they prefer (e.g., already-existing prototype folder).
+Pick a folder for mockups. Default: `docs/brainstorm/<topic>/`. Confirm the path with the user, or use one they prefer (e.g., already-existing prototype folder).
 
 Tell the user where mockups will live and how to view them:
 

@@ -107,12 +107,12 @@ Skip any step = lying, not verifying
 
 ## Why This Matters
 
-From 24 failure memories:
-- your human partner said "I don't believe you" - trust broken
-- Undefined functions shipped - would crash
-- Missing requirements shipped - incomplete features
-- Time wasted on false completion → redirect → rework
-- Violates: "Honesty is a core value. If you lie, you'll be replaced."
+Agents that claim completion without evidence erode trust and waste rework cycles:
+
+- "Looks good to me" without checking means the user has to verify what you just claimed — your assertion costs them time instead of saving it
+- False-positive completion claims propagate downstream: a PM tells a stakeholder a section is done; an engineer commits work that doesn't actually pass; a launch slips when the gap surfaces
+- Once trust is broken, every subsequent claim gets re-verified by the user — the speed advantage of working with an agent disappears
+- Verification is cheap (seconds to minutes); rework from false claims is expensive (hours to days)
 
 ## When To Apply
 

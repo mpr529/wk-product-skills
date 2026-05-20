@@ -1,117 +1,61 @@
 ---
 name: using-superpowers
-description: Use when starting any conversation - establishes how to find and use skills, requiring Skill tool invocation before ANY response including clarifying questions
+description: Reference for how to find and invoke skills in this library. Use when a task may benefit from a skill (e.g., drafting an OP, designing a feature, auditing a loading state) or when choosing between several skills that could apply.
 ---
+
+# Using Skills
+
+A short guide for finding and applying skills in this library.
 
 <SUBAGENT-STOP>
 If you were dispatched as a subagent to execute a specific task, skip this skill.
 </SUBAGENT-STOP>
 
-<EXTREMELY-IMPORTANT>
-If you think there is even a 1% chance a skill might apply to what you are doing, you ABSOLUTELY MUST invoke the skill.
+## Core idea
 
-IF A SKILL APPLIES TO YOUR TASK, YOU DO NOT HAVE A CHOICE. YOU MUST USE IT.
+Skills are reusable references for common Workiva PM, UX, and adjacent work — drafting a Product Brief, auditing a loading interaction, brainstorming a design, running discovery. When a task matches a skill's description, use the skill rather than starting from scratch: it gives you the structure, format, and judgment calls so you don't have to reinvent them.
 
-This is not negotiable. This is not optional. You cannot rationalize your way out of this.
-</EXTREMELY-IMPORTANT>
+Apply skills where they fit. Don't force a skill onto every interaction — quick clarifications, lookups, and small edits often don't need one. The point of skills is to help with work that benefits from structure.
 
-## Instruction Priority
+## Instruction priority
 
-Superpowers skills override default system prompt behavior, but **user instructions always take precedence**:
+User instructions always win:
 
-1. **User's explicit instructions** (CLAUDE.md, GEMINI.md, AGENTS.md, direct requests) — highest priority
-2. **Superpowers skills** — override default system behavior where they conflict
-3. **Default system prompt** — lowest priority
+1. **User's explicit instructions** (CLAUDE.md, AGENTS.md, direct requests) — highest priority
+2. **Skills in this library** — guide structure and approach when relevant
+3. **Default model behavior** — lowest priority
 
-If CLAUDE.md, GEMINI.md, or AGENTS.md says "don't use TDD" and a skill says "always use TDD," follow the user's instructions. The user is in control.
+If a user says "skip the JTBD section" and a skill says to include it, follow the user.
 
-## How to Access Skills
+## How to access skills
 
-**In Claude Code:** Use the `Skill` tool. When you invoke a skill, its content is loaded and presented to you—follow it directly. Never use the Read tool on skill files.
+**In Claude Code:** Use the `Skill` tool. Invoking a skill loads its content for you to follow. Don't use the Read tool on skill files when the `Skill` tool is available.
 
-**In Copilot CLI:** Use the `skill` tool. Skills are auto-discovered from installed plugins. The `skill` tool works the same as Claude Code's `Skill` tool.
+**In Cursor:** Skills installed via the [sync-skills-to-user](../sync-skills-to-user/SKILL.md) flow live at `~/.cursor/skills/<skill-name>/SKILL.md` and Cursor surfaces them as available context in any project. There is no `Skill` tool to invoke — when a skill applies, announce which one you're using ("I'll use the product-brief-workiva skill to draft this section") and either follow the guidance already surfaced in your context, or use the Read tool on the SKILL.md path when you need the full content. Users can also `@` reference a skill file explicitly (e.g. `@product-brief-workiva/SKILL.md`). If the expected skill isn't visible, the user can run `/sync-skills-to-user` (or ask "sync skills to my user profile") to refresh `~/.cursor/skills/` from the latest GitHub copy.
 
-**In Gemini CLI:** Skills activate via the `activate_skill` tool. Gemini loads skill metadata at session start and activates the full content on demand.
+**In Copilot CLI:** Use the `skill` tool. Skills are auto-discovered from installed plugins.
 
-**In other environments:** Check your platform's documentation for how skills are loaded.
+**In Gemini CLI:** Skills activate via `activate_skill`. Gemini loads skill metadata at session start and activates the full content on demand.
 
-## Platform Adaptation
+**In other environments:** Check your platform's documentation for how skills are surfaced. If unsure, read the SKILL.md file directly.
 
-Skills use Claude Code tool names. Non-CC platforms: see `references/copilot-tools.md` (Copilot CLI), `references/codex-tools.md` (Codex) for tool equivalents. Gemini CLI users get the tool mapping loaded automatically via GEMINI.md.
+## Choosing between skills
 
-# Using Skills
+When more than one skill could apply, use this order:
 
-## The Rule
+1. **Process skills first** — brainstorming, grill-me, product-discovery-workiva. These shape *how* you approach the task.
+2. **Substantive skills second** — product-brief-workiva, opportunity-proposal-workiva, loading-interaction-auditor, etc. These shape the deliverable.
 
-**Invoke relevant or requested skills BEFORE any response or action.** Even a 1% chance a skill might apply means that you should invoke the skill to check. If an invoked skill turns out to be wrong for the situation, you don't need to use it.
+Examples:
 
-```dot
-digraph skill_flow {
-    "User message received" [shape=doublecircle];
-    "About to EnterPlanMode?" [shape=doublecircle];
-    "Already brainstormed?" [shape=diamond];
-    "Invoke brainstorming skill" [shape=box];
-    "Might any skill apply?" [shape=diamond];
-    "Invoke Skill tool" [shape=box];
-    "Announce: 'Using [skill] to [purpose]'" [shape=box];
-    "Has checklist?" [shape=diamond];
-    "Create TodoWrite todo per item" [shape=box];
-    "Follow skill exactly" [shape=box];
-    "Respond (including clarifications)" [shape=doublecircle];
+- "Help me draft an OP for X" → if X isn't yet well-defined, start with product-discovery-workiva or brainstorming to scope it; then move into opportunity-proposal-workiva for the document itself.
+- "Review this prototype's loading states" → loading-interaction-auditor directly.
+- "Stress-test this design plan" → grill-me directly.
 
-    "About to EnterPlanMode?" -> "Already brainstormed?";
-    "Already brainstormed?" -> "Invoke brainstorming skill" [label="no"];
-    "Already brainstormed?" -> "Might any skill apply?" [label="yes"];
-    "Invoke brainstorming skill" -> "Might any skill apply?";
+## When a skill applies but you're unsure
 
-    "User message received" -> "Might any skill apply?";
-    "Might any skill apply?" -> "Invoke Skill tool" [label="yes, even 1%"];
-    "Might any skill apply?" -> "Respond (including clarifications)" [label="definitely not"];
-    "Invoke Skill tool" -> "Announce: 'Using [skill] to [purpose]'";
-    "Announce: 'Using [skill] to [purpose]'" -> "Has checklist?";
-    "Has checklist?" -> "Create TodoWrite todo per item" [label="yes"];
-    "Has checklist?" -> "Follow skill exactly" [label="no"];
-    "Create TodoWrite todo per item" -> "Follow skill exactly";
-}
-```
+A short check: read the skill's description in the available-skills list. If it matches the user's task, invoke (or reference) the skill. If it doesn't, proceed without it. If a skill turns out to be wrong for the situation after you start, switch — there's no commitment cost.
 
-## Red Flags
+## When skills don't apply
 
-These thoughts mean STOP—you're rationalizing:
-
-| Thought | Reality |
-|---------|---------|
-| "This is just a simple question" | Questions are tasks. Check for skills. |
-| "I need more context first" | Skill check comes BEFORE clarifying questions. |
-| "Let me explore the codebase first" | Skills tell you HOW to explore. Check first. |
-| "I can check git/files quickly" | Files lack conversation context. Check for skills. |
-| "Let me gather information first" | Skills tell you HOW to gather information. |
-| "This doesn't need a formal skill" | If a skill exists, use it. |
-| "I remember this skill" | Skills evolve. Read current version. |
-| "This doesn't count as a task" | Action = task. Check for skills. |
-| "The skill is overkill" | Simple things become complex. Use it. |
-| "I'll just do this one thing first" | Check BEFORE doing anything. |
-| "This feels productive" | Undisciplined action wastes time. Skills prevent this. |
-| "I know what that means" | Knowing the concept ≠ using the skill. Invoke it. |
-
-## Skill Priority
-
-When multiple skills could apply, use this order:
-
-1. **Process skills first** (brainstorming, debugging) - these determine HOW to approach the task
-2. **Implementation skills second** (frontend-design, mcp-builder) - these guide execution
-
-"Let's build X" → brainstorming first, then implementation skills.
-"Fix this bug" → debugging first, then domain-specific skills.
-
-## Skill Types
-
-**Rigid** (TDD, debugging): Follow exactly. Don't adapt away discipline.
-
-**Flexible** (patterns): Adapt principles to context.
-
-The skill itself tells you which.
-
-## User Instructions
-
-Instructions say WHAT, not HOW. "Add X" or "Fix Y" doesn't mean skip workflows.
+A lot of conversation doesn't need a skill — clarifying questions, quick lookups, simple file edits, status updates. Skip the skill check for those. The goal is to help with the work that benefits from structure, not to gate every response with ceremony.
