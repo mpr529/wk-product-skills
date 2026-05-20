@@ -15,7 +15,7 @@ You write test cases (pressure scenarios with subagents), watch them fail (basel
 
 **Core principle:** If you didn't watch an agent fail without the skill, you don't know if the skill teaches the right thing.
 
-**REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill adapts TDD to documentation.
+**TDD background:** This skill assumes familiarity with the Test-Driven Development cycle of RED (write a failing test), GREEN (write the minimum that makes it pass), REFACTOR (close loopholes). Applied to skills: the "test" is a pressure scenario run with a subagent and the "code" is the SKILL.md content.
 
 **Official guidance:** For Anthropic's authoritative skill authoring best practices, see the live documentation at [platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices). It covers conciseness, progressive disclosure, naming, descriptions, workflows, and packaging conventions that complement the TDD-focused approach in this skill.
 
@@ -279,11 +279,11 @@ wc -w skills/path/SKILL.md
 
 **When writing documentation that references other skills:**
 
-Use skill name only, with explicit requirement markers:
-- ✅ Good: `**REQUIRED SUB-SKILL:** Use superpowers:test-driven-development`
-- ✅ Good: `**REQUIRED BACKGROUND:** You MUST understand superpowers:systematic-debugging`
-- ❌ Bad: `See skills/testing/test-driven-development` (unclear if required)
-- ❌ Bad: `@skills/testing/test-driven-development/SKILL.md` (force-loads, burns context)
+Use the skill name only, with explicit requirement markers:
+- ✅ Good: `**REQUIRED SUB-SKILL:** Use product-brief-workiva`
+- ✅ Good: `**REQUIRED BACKGROUND:** You MUST understand jtbd-workiva`
+- ❌ Bad: `See skills/some-skill` (unclear if required)
+- ❌ Bad: `@skills/some-skill/SKILL.md` (force-loads, burns context)
 
 **Why no @ links:** `@` syntax force-loads files immediately, consuming 200k+ context before you need them.
 
@@ -390,7 +390,7 @@ Edit skill without testing? Same violation.
 - Don't "adapt" while running tests
 - Delete means delete
 
-**REQUIRED BACKGROUND:** The superpowers:test-driven-development skill explains why this matters. Same principles apply to documentation.
+The same logic as TDD for code applies to skills: untested documentation hides bugs in your instructions until an agent runs into them in production, and by then the cost of fixing the skill is much higher than the cost of writing a failing test first.
 
 ## Testing All Skill Types
 
