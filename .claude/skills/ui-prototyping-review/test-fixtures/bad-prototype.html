@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Sales Analytics</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive;
+      background: #FFFFFF;
+      color: #000000;
+      padding: 16px;
+    }
+    h1 { font-family: 'Times New Roman'; font-size: 48px; text-align: center; }
+    h2 { font-family: 'Helvetica'; font-size: 32px; text-align: center; }
+    h3 { font-family: 'Georgia'; font-size: 24px; text-align: center; }
+    p  { font-family: 'Verdana'; font-size: 14px; line-height: 1; text-align: center; }
+    .status-good { color: #00CC00; }
+    .status-bad  { color: #FF0000; }
+    .kpi   { font-size: 72px; font-family: 'Impact'; }
+    .label { font-size: 9px;  font-family: 'Trebuchet MS'; }
+    .data  { font-size: 12px; font-family: 'Courier New'; }
+    table td { padding: 2px; border: 1px solid #000000; }
+    button { background: #FF0000; color: #FFFF00; font-weight: bold; padding: 4px 8px; }
+    button.active { font-weight: 900; }
+    .row { display: flex; gap: 4px; align-items: baseline; }
+  </style>
+</head>
+<body>
+  <h1>Q4 Sales Analytics Dashboard 2026</h1>
+  <h2>Welcome to the dashboard</h2>
+  <h3>Below you will find our sales metrics for the fourth quarter</h3>
+  <p>This dashboard displays our key performance indicators across multiple regions and product categories. Please review the information below and reach out to your manager if you have any questions about the data presented here today. We have made every effort to ensure the accuracy of this information but cannot guarantee that all values reflect real-time data as updates may take up to four hours to propagate through our systems based on the data warehouse refresh schedule.</p>
+
+  <div class="row">
+    <span class="kpi">$1,234,567</span>
+    <span class="label">REVENUE</span>
+    <span class="kpi">42%</span>
+    <span class="label">growth</span>
+    <span class="kpi">128</span>
+    <span class="label">Deals</span>
+  </div>
+
+  <table>
+    <tr><td>Region</td><td>Rep</td><td>Status</td><td>Value</td></tr>
+    <tr><td>North America</td><td>Smith</td><td><span class="status-good">Good</span></td><td>1234567</td></tr>
+    <tr><td>EMEA</td><td>Jones</td><td><span class="status-bad">Bad</span></td><td>234567</td></tr>
+    <tr><td>APAC</td><td>Khan</td><td><span class="status-good">Good</span></td><td>3456789</td></tr>
+  </table>
+
+  <button>Submit</button>
+  <button class="active">Refresh</button>
+</body>
+</html>
