@@ -1,7 +1,7 @@
 # UI Prototyping Skills — Design Spec
 
 **Date:** 2026-05-27
-**Status:** Draft, pending user review
+**Status:** Approved by user 2026-05-27; implementation in progress
 **Branch:** `using-superpowers`
 **Owner:** Sarah Heilman
 
@@ -28,7 +28,7 @@ Success criterion: an agent reviewing a prototype with these skills loaded consi
 
 ## Architecture
 
-A **tiered orchestration** model: one lean gate skill that runs the TDD loop, two phase skills (RED/GREEN), one micro-skill for the universal quality check, and five domain reference skills loaded on demand.
+A **tiered orchestration** model: one lean gate skill that runs the TDD loop, two phase skills (RED/GREEN), one micro-skill for the universal quality check, and six domain reference skills loaded on demand.
 
 ```
 ui-prototyping-review         ENTRY POINT — orchestrator (<200 words target)
@@ -62,10 +62,15 @@ squint-test                   Micro-skill (~100 words). The universal quality
 
 — Deep-dive references (loaded only when catalog flags a problem) —
 
-typography-for-prototypes     Font choice (legibility, x-height, counters,
-                              brand match), text styling (SLUB, up-pop/
-                              down-pop, line height, line length), multiple
-                              fonts, editorial styling.
+choosing-fonts                Font selection: legibility-first, x-height,
+                              counters, brand alignment by archetype,
+                              super-families, pairing strategy, font count
+                              discipline, dead giveaways for body fonts.
+
+styling-text                  Text styling: SLUB pattern, up-pop/down-pop,
+                              line height, line length, paragraph spacing,
+                              letter-spacing rules, editorial techniques
+                              (run-in, drop cap, pull quote, nutshell).
 
 color-for-prototypes          Grayscale-first, HSB intuition, six techniques
                               for variations, palette archetypes (primary,
@@ -87,7 +92,7 @@ complex-lists-tables          Distinguishers, separators by complexity,
                               sparse), questions to ask about lists.
 ```
 
-**Total: 9 skills.** One orchestrator + two phase skills + one micro-skill + five domain references.
+**Total: 10 skills.** One orchestrator + two phase skills + one micro-skill + six domain references (typography split into `choosing-fonts` and `styling-text` per the two halves the source material is organized around).
 
 ### Why tiered
 
@@ -147,13 +152,14 @@ The orchestrator enforces the **Iron Law for UI:** if there's no `ui-intent.md`,
 - Quiz adapts: if the user names a design system (Workiva GRC Shared Library, etc.), skip type/color questions and load the system reference instead.
 
 **`ui-intent.md` format (the test spec):**
+
 ```markdown
 # UI Intent — <prototype name>
 
 ## Brand archetype
 <one of 5, plus 1-line rationale>
 
-## Audience & primary task
+## Audience and primary task
 <who, what, frequency>
 
 ## Productivity vs whitespace
@@ -184,32 +190,34 @@ The orchestrator enforces the **Iron Law for UI:** if there's no `ui-intent.md`,
 **Structure:** scannable table, two tiers, each entry has `Check | Failure mode | Deep-dive skill`.
 
 **Universal checks (always run):**
+
 - Contrast: large text/icons ≥ 3:1, small text ≥ 4.5:1 → `wcag-accessibility-review-workiva`
 - Color is never the *sole* indicator of state → `color-for-prototypes`
-- Text never centered over 2–3 lines → `typography-for-prototypes`
-- Body line length ~50–75 characters → `typography-for-prototypes`
-- Line height for body text 1.5–2× font size → `typography-for-prototypes`
-- ≤ 5 font sizes in use → `typography-for-prototypes`
-- ≤ 2 typefaces in use unless editorial → `typography-for-prototypes`
+- Text never centered over 2–3 lines → `styling-text`
+- Body line length ~50–75 characters → `styling-text`
+- Line height for body text 1.5–2× font size → `styling-text`
+- ≤ 5 font sizes in use → `styling-text`
+- ≤ 2 typefaces in use unless editorial → `choosing-fonts`
 - No pure `#000` or pure `#FFF` backgrounds → `color-for-prototypes`
 - Everything is aligned (no orphans) → `layout-and-spacing`
 - Internal spacing < external spacing in groups → `layout-and-spacing`
 - No decorative lines/borders that don't separate meaning → `layout-and-spacing`
 - Icons share a single style (filled/outline, stroke weight) → `icons-for-prototypes`
 - Icons feel "drawn with the same pen" as the typeface → `icons-for-prototypes`
-- Bold not used as active state (causes reflow) → `typography-for-prototypes`
+- Bold not used as active state (causes reflow) → `styling-text`
 - Color used purposefully, not decoratively → `color-for-prototypes`
 - Disabled text is gray, not color → `color-for-prototypes`
 - Squint test passes for hierarchy → `squint-test`
 
 **Intent-driven checks (require `ui-intent.md`):**
-- Font choice matches archetype (sans for clean/friendly, serif for fancy, squared/mono for techie, etc.) → `typography-for-prototypes`
+
+- Font choice matches archetype (sans for clean/friendly, serif for fancy, squared/mono for techie, etc.) → `choosing-fonts`
 - Palette matches archetype (muted for quirky, vibrant for techie, primary for clean & simple) → `color-for-prototypes`
 - Density matches productivity-vs-whitespace stance → `layout-and-spacing`
 - Top of hierarchy is the loudest thing in the squint test → `squint-test` + `layout-and-spacing`
 - Dark mode (if planned) reduces saturation appropriately → `color-for-prototypes`
 - Lists have a clear distinguisher matching primary task → `complex-lists-tables`
-- Editorial content has run-in / pull quotes / drop caps if reading load is editorial → `typography-for-prototypes`
+- Editorial content has run-in / pull quotes / drop caps if reading load is editorial → `styling-text`
 
 Each row stays one line where possible. Catalog is for scanning, not reading.
 
@@ -222,33 +230,37 @@ Each row stays one line where possible. Catalog is for scanning, not reading.
 - What to look for: can you still tell the title from body, primary button from secondary, focused area from supporting? Where does your eye land first — is that the *most important* thing?
 - When to use it: during intentions quiz to test against rough sketches, during catalog phase as a check, during refactor to confirm fixes held.
 
-### 5. `typography-for-prototypes` (reference)
+### 5. `choosing-fonts` (reference)
 
-**Description:** "Use when choosing fonts for a prototype, styling text, working on editorial layouts, or fixing typography problems flagged by `ui-mistake-catalog`."
+**Description:** "Use when picking a typeface for a prototype, evaluating font legibility, matching font to brand archetype, pairing two fonts, or fixing font-choice problems flagged by `ui-mistake-catalog`."
 
-**Key contents:** Choosing fonts (legibility-first, x-height, counters, brand alignment by archetype, super-families, pairing strategy), styling text (SLUB pattern, up-pop/down-pop, line height/length, paragraph spacing, when to letter-space), editorial techniques (run-in, drop cap, pull quote, nutshell), font count discipline.
+**Key contents:** Legibility-first heuristic for body fonts (tall x-height, open counters, no distracting letterforms), brand alignment by archetype (clean & simple → neo-grotesque/geometric sans; fancy → bracketed serifs; friendly → rounded sans; quirky → grotesques with personality; techie → squared/mono), display vs text vs caption variants, super-families, pairing strategy (same skeleton, same classification, super-family), font count discipline (≤ 2 unless editorial), dead giveaways for body fonts ("Text" / "Book" / "workhorse" in the name).
 
-Mirrors structure of source: choose → style → multiple → editorial → brand/letterform.
+### 6. `styling-text` (reference)
 
-### 6. `color-for-prototypes` (reference)
+**Description:** "Use when styling text in a prototype — sizing, weight, casing, line height, paragraph spacing, editorial layouts — or fixing text-styling problems flagged by `ui-mistake-catalog`."
+
+**Key contents:** SLUB pattern (smaller-lighter-uppercase-bold) and variations, up-pop / down-pop for hierarchy, font size discipline (≤ 5 sizes: body / title / subheader / secondary / label), line height 1.5–2× body font size, line length 50–75 chars (3 alphabets), paragraph spacing, letter-spacing rules (don't on body, do on uppercase, negative on titles), bold-causes-reflow rule, special characters for polish (← → · « » – —), editorial techniques (text-as-art, run-in, drop cap, pull quote, nutshell, table of contents).
+
+### 7. `color-for-prototypes` (reference)
 
 **Description:** "Use when choosing a palette, building color variations, designing dark mode, fixing color problems flagged by `ui-mistake-catalog`, or deciding whether to add color at all."
 
 **Key contents:** Grayscale-first principle, HSB intuition (why not RGB for variations), the six techniques for variations (opacity, just-barely-colored, hand-pick, blend modes, accessible color generator, hue-shift), three pop levels, four palette archetypes (primary/muted/playful/vibrant) and which brand each fits, dark mode rules (saturation reduction, lighter-above-darker, no pure white/black), gradients (HCL over RGB).
 
-### 7. `layout-and-spacing` (reference)
+### 8. `layout-and-spacing` (reference)
 
 **Description:** "Use when arranging UI elements, fixing alignment or hierarchy problems flagged by `ui-mistake-catalog`, deciding density, or applying shadows and elevation."
 
 **Key contents:** Six simplicity strategies, alignment-always rule, grouping by container/proximity/similarity/continuity, sizing rules (consistency first, geometric mean, larger-component-larger-range), shadow defaults (X=0, Y=2, Blur=4, opacity=20%), elevation rules (light from sky, things above are lighter), whitespace-vs-productivity tradeoff, line length.
 
-### 8. `icons-for-prototypes` (reference)
+### 9. `icons-for-prototypes` (reference)
 
 **Description:** "Use when designing icons for a prototype, matching icons to a typeface, building a logo with grids, or fixing icon problems flagged by `ui-mistake-catalog`."
 
 **Key contents:** Four goals of good icon design (internal consistency, brand consistency, recognizability, design-specific fit), matching icon details to font details (stroke, terminals, corners, proportions, width), logo grid principles (concept-first, base unit, intersections, optical correction, favicon test), motion identity considerations.
 
-### 9. `complex-lists-tables` (reference)
+### 10. `complex-lists-tables` (reference)
 
 **Description:** "Use when designing a list view, table, or any many-item display; fixing list problems flagged by `ui-mistake-catalog`; or deciding how to reduce table complexity."
 
@@ -278,7 +290,7 @@ Each skill follows RED → GREEN → REFACTOR for skill writing:
 - `ui-design-intentions`: tell the agent "I'm building a dashboard." Expected GREEN behavior: agent asks the 8 questions one at a time and writes `ui-intent.md`. RED loophole to watch for: agent guesses intent instead of asking.
 - `ui-mistake-catalog`: hand the agent a prototype with 4 deliberate mistakes (low contrast, color-only state, 7-font soup, no alignment). Expected GREEN behavior: catches all four and points to the right deep-dive skill.
 - `squint-test`: hand the agent a prototype where the focused button is smaller than a decorative graphic. Expected GREEN behavior: flags hierarchy inversion.
-- Domain skills: pressure scenarios that match each skill's description — e.g., "I picked Bodoni for my dense data table" → `typography-for-prototypes` should flag display-vs-text mismatch and high stroke contrast at small sizes.
+- Domain skills: pressure scenarios that match each skill's description — e.g., "I picked Bodoni for my dense data table" → `choosing-fonts` should flag display-vs-text mismatch and high stroke contrast at small sizes.
 
 **Verification commit:** test results captured in each skill's directory as a sibling `TESTING.md` (optional, per writing-skills) or in the commit message.
 
@@ -289,7 +301,8 @@ Each skill follows RED → GREEN → REFACTOR for skill writing:
 | Source file                   | Primary skill                | Also referenced by              |
 | ----------------------------- | ---------------------------- | ------------------------------- |
 | UI Design Fundamentals.md     | `layout-and-spacing`         | `ui-mistake-catalog`, `squint-test`, `ui-design-intentions` (brand archetypes) |
-| Typography.md                 | `typography-for-prototypes`  | `ui-mistake-catalog`, `icons-for-prototypes` (font-matching) |
+| Typography.md (choose half)   | `choosing-fonts`             | `ui-mistake-catalog`, `icons-for-prototypes` (font-matching), `ui-design-intentions` |
+| Typography.md (style half)    | `styling-text`               | `ui-mistake-catalog`, `complex-lists-tables` |
 | Color.md                      | `color-for-prototypes`       | `ui-mistake-catalog`            |
 | Icons.md                      | `icons-for-prototypes`       | `ui-mistake-catalog`            |
 | Complex lists & tables.md     | `complex-lists-tables`       | `ui-mistake-catalog`            |
@@ -327,7 +340,8 @@ When skills are written, the repo will contain:
   ui-design-intentions/SKILL.md
   ui-mistake-catalog/SKILL.md
   squint-test/SKILL.md
-  typography-for-prototypes/SKILL.md
+  choosing-fonts/SKILL.md
+  styling-text/SKILL.md
   color-for-prototypes/SKILL.md
   layout-and-spacing/SKILL.md
   icons-for-prototypes/SKILL.md
