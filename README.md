@@ -19,6 +19,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [jtbd-workiva](jtbd-workiva/SKILL.md) | Apply Strategyn's ODI methodology — market definition, job mapping, desired outcome statements, Opportunity Algorithm, outcome-based segmentation, JTBD Growth Strategy Matrix |
 | [prototype-usability-evaluation-workiva](prototype-usability-evaluation-workiva/SKILL.md) | Review prototypes and UI for usability and design-level accessibility — Nielsen, NN/g, Rams, GRC UX principles |
 | [wcag-accessibility-review-workiva](wcag-accessibility-review-workiva/SKILL.md) | Point-by-point WCAG 2.2 reviews with pass/fail/cannot determine, evidence, and required limitations |
+| [story-crafting-workiva](story-crafting-workiva/SKILL.md) | Turn an architecture + a user into a motivated vision/demo story — a Socratic, three-act story arc (Visionary → Buildable altitudes) that gives a prototype a thread instead of a feature tour |
 
 ---
 
