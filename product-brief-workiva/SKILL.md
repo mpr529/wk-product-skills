@@ -456,48 +456,42 @@ Metric Tagging
 
 ### AI Use & Quality
 
-Use this section to capture enough context for stakeholders to align on why AI belongs in the experience, what good behavior looks like, and what must be tested before launching to customers.
+Capture the decisions made during AI quality planning. If these decisions have not yet been made, run the ai-quality-workiva skill before completing this section.
 
 **At Early Draft:** Focus on AI fit rationale and initial risk considerations. Do not invent testing details before the solution is defined and agreed on.
 
-#### AI Fit and JTBD Rationale
+#### AI Fit
 
-Answer briefly:
-- Who is the Job Executor?
-- What JTBD or job step is AI helping with?
-- Why is this job step well-suited to AI?
-- What other solutions were considered?
-- What value does AI uniquely unlock?
+Briefly summarize:
+- Job Executor
+- JTBD or job step AI supports
+- Why AI is the appropriate solution
 
-#### AI Usage Type
 
-Describe the role AI plays for the user in plain language. Focus on what the AI is doing in the experience — such as summarizing, drafting, recommending, classifying, extracting, reasoning, assisting, or taking agentic action.
+#### Risk Assessment
 
-#### Risk Tier and Rationale
+Record
+- Risk Tier (Low / Medium / High)
+- Brief rationale
 
-State whether the feature is low, medium, or high risk, and briefly explain why. Consider regulatory exposure, data sensitivity, user reliance on the output, difficulty detecting mistakes, and degree of automation.
+#### AI Quality Decisions
 
-#### Expected AI Quality
+Record
+- Selected Response Quality (RQ) dimensions
+- Quality thresholds
+- Human-in-the-loop approach (if applicable)
+- AI Quality Owner
 
-AI quality is not a single metric. It's a set of dimensions that define whether an AI feature is usable and trustworthy. Relevant dimensions may include:
-- **Correctness:** Did it answer the question?
-- **Hallucination risk:** Did it make things up?
-- **Grounding:** Is it based on the right data?
-- **Relevance:** Did it actually address the user's intent?
-- **Safety and bias:** Is the output appropriate?
-- **Trust in the UX:** Does the experience communicate uncertainty and limitations clearly?
-
-The response quality testing plan should include the RQ metrics the team needs to measure, plus the quality threshold for each, so the AI Quality Owner can agree the feature is ready to ship.
-
-List the method used to capture metrics, including a link to results when available.
-
-Outline the RQ monitoring strategy, including how metrics will be continuously re-evaluated and the escalation paths to remediate issues if the feature does not meet threshold criteria.
 
 #### AI UX Readiness
 
-Prepare the team for the AI UX Quality Checklist later. Do not duplicate the full checklist here.
-
-Briefly note how users know AI is being used, how grounding or uncertainty is shown when relevant, how users can edit or reject AI output, what happens when AI fails, and how users can provide feedback.
+Briefly note any required trust and usability safeguards, such as:
+- AI disclosure
+- Grounding or citations
+- Confidence or uncertainty indicators
+- User review, editing, or approval
+- Failure handling
+- User feedback mechanisms
 
 ---
 
