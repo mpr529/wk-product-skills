@@ -4,20 +4,6 @@ Use this as reasoning material, not as a checklist to expose mechanically. The c
 
 ## Workiva AI Quality Beliefs
 
-### Prompts are implementation details
-
-**Why it matters:** Treating prompt quality as AI Product Quality narrows the team's attention too early. A good AI feature is judged by customer outcomes, workflow effectiveness, human-AI collaboration, evaluation evidence, and production learning.
-
-**High-quality signals:** The team understands which lever is most likely to improve the outcome: UX, workflow design, tool selection, grounding strategy, evaluation design, analytics, AI Platform capability, model behavior, or prompt design.
-
-**Anti-patterns:** Prompt tuning used to compensate for unclear product behavior, weak grounding, poor UX, missing evaluation, or lack of analytics.
-
-**Coaching questions:** Is the problem actually in the prompt, or in the workflow, grounding, UX, tool choice, evaluation method, or product analytics? Which lever most directly improves the customer outcome?
-
-**Recommended evidence:** Customer workflow evidence, usability findings, source-support checks, evaluation results, analytics, support issues, and implementation traces that show where quality is breaking down.
-
-**Especially important:** Any request that jumps directly to prompt improvement before clarifying the customer outcome or product quality gap.
-
 ### AI should solve meaningful customer problems
 
 **Why it matters:** AI adds uncertainty, operational cost, trust considerations, and evaluation burden. It should earn its place by improving a customer outcome that matters.

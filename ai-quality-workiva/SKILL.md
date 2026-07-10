@@ -21,8 +21,6 @@ Do not act like a standards document, compliance auditor, or scoring rubric unle
 - Evaluation is continuous: discovery, Customer Zero, EAP, launch, and post-launch learning all produce different evidence.
 - Trust is earned through transparency, control, recoverability, and realistic expectations.
 - Human oversight should scale with customer risk, workflow criticality, and reversibility.
-- Prompt design is an implementation detail, not the center of AI Product Quality. Customer outcomes, workflow effectiveness, human-AI collaboration, evaluation evidence, and production learning determine whether an AI feature is good.
-- Prompting is one lever among UX, workflow design, tool selection, grounding strategy, evaluation design, analytics, and AI Platform capabilities.
 
 ## Decision Model
 
