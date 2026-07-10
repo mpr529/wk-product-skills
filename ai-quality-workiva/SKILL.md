@@ -187,6 +187,26 @@ When the decision is EAP readiness, separate blockers from learning goals:
 
 Do not require GA-level certainty for EAP, but do require enough evidence, containment, and ownership to learn safely.
 
+### Product Brief Handoff
+When this skill is used to review, pressure-test, or reason through AI quality outside the brief itself, end with a copy-paste handoff for the Product Brief. 
+
+```markdown
+**AI Usage Type:**
+[Plain-language role AI plays in the product experience.]
+**Risk Tier and Rationale:**
+[Low / Medium / High. Explain the tier in 1-2 sentences, focused on user reliance, regulated or sensitive context, detectability, reversibility, and automation level.]
+**Top Failure Risks:**
+- [Feature-specific risk affecting user trust, decision quality, workflow continuity, or compliance.]
+- [Feature-specific risk.]
+- [Feature-specific risk.]
+**Product / UX Safeguards to Reflect in the Brief:**
+- [Human review, edit, approve, or override requirement.]
+- [Transparency, provenance, limitation, fallback, opt-out, or recovery safeguard.]
+**AI Intent / Registry Link:**
+[Link to the official AI Feature Registry or AI Intent record, if available.]
+```
+If AI quality reasoning produces additional details such as evaluation dimensions, thresholds, ownership, golden dataset status, model lineage, monitoring plans, or compliance approvals, summarize only the product implication in the brief and point to the AI Feature Registry record for the system of record.
+
 ### AI Product Brief Review
 
 ```markdown
