@@ -61,7 +61,13 @@ The PM is making initial decisions about scope, problem, and direction. The agen
 - **Flag open questions rather than answering them.** "This section needs: who the Job Executor is, what evidence supports the pain, and 1–2 pain points" is more useful than a fully generated problem statement built on assumptions.
 - **Skip sections that depend on collaboration.** Instrumentation, Observability, and detailed Launch Plan milestones require engineering input. At Early Draft, note that these sections exist and will be completed later — do not generate placeholder content for them.
 
-**Sections to include at Early Draft:** Goal, Problem Statement, Solution Summary, Measuring Success (primary GSM triplet only), KPRs (3–5 "must be true" statements), AI Use & Quality (usage type and risk tier only if applicable).
+**Sections to include at Early Draft:** Goal, Problem Statement, Solution Summary, Measuring Success (primary GSM triplet only), KPRs (3–5 "must be true" statements), AI Use & Quality (AI fit rationale and initial risk considerations only if applicable).
+
+**AI feature maturity expectations:**
+- **Early Draft:** AI fit rationale and initial risk considerations
+- **Seeking Feedback:** AI Quality Owner
+- **In Development:** Response quality testing plan
+- **In Launch / GA:** Quality results, monitoring status, issue learnings
 
 **Sections to defer:** User Stories (unless the PM has them), Instrumentation, Observability, Launch Plan (beyond release strategy), FAQ, Decision Log.
 
@@ -100,7 +106,7 @@ The brief is executing or complete. The agent's job shifts from generation to re
 
 These fields appear at the top of every Product Brief. They are metadata, not content — but they carry real operational weight.
 
-**Project Name** — The name of the initiative as it appears in Productboard.
+**Project Name** — The name of the initiative as it appears in Jira.
 
 **Product Owner** — The PM accountable for this document. One name. Not a team.
 
@@ -283,6 +289,8 @@ A Product Brief with more than 5–6 total metrics is tracking too much. Beyond 
 
 For AI features, prioritize success measures that reflect whether the experience is actually helping users complete the job more effectively — not just whether they clicked on or tried the AI.
 
+Product success metrics are not enough for AI features. Teams also need response quality criteria or launch-readiness thresholds before customer exposure. These may live in the AI Use & Quality section rather than in the main GSM triplets, but they should be defined before launch.
+
 Good AI success metrics often reflect:
 - Task completion or workflow progress
 - Time saved or reduced manual effort
@@ -377,11 +385,14 @@ KPRs are the plan of record for the solution. They draw the perimeter of the sol
 
 **Non-functional requirements belong here too.** Performance, security, compliance, permissions, scalability, and availability constraints are KPRs. Engineering needs these to make architectural decisions.
 
-**Additional guidance for AI features:** For AI features, requirements should define the product boundaries that shape how users interact with AI outputs. Focus on what must be true about:
-- **User review and control** — whether users can review, edit, approve, reject, or undo AI-generated output
-- **Transparency** — whether it is clear when AI is being used and when content is AI-generated
-- **Fallback behavior** — whether users can continue or recover when AI is uncertain, incomplete, or unavailable
-- **Scope boundaries** — what the AI may assist with, and what still requires human judgment or approval
+**Additional guidance for AI features:** For AI features, KPRs should define user-facing requirements that shape how people interact with AI output. Focus on what must be true about:
+- **Transparency** — users know when AI is being used or content is AI-generated
+- **Human review or approval** — users can review before AI output affects regulated, sensitive, or downstream work
+- **Source visibility or grounding** — users can see what the AI used when grounding matters
+- **User control** — users can edit, reject, undo, override, or proceed without AI where appropriate
+- **Fallback behavior** — users can recover when AI is unavailable, uncertain, incomplete, or low-confidence
+- **Feedback capture** — users can report whether output was useful, wrong, unclear, or unsafe
+- **Monitoring or auditability** — relevant AI decisions, outputs, or user actions are observable where risk requires it
 
 **Quality criteria:**
 - **Standalone clarity** — A reader who skips User Stories should still understand what's being built
@@ -445,46 +456,42 @@ Metric Tagging
 
 ### AI Use & Quality
 
-Use this section to define the AI feature's role, risk level, and the most important failure risks to address before launch. The purpose is to create early alignment on how AI is being used in the experience and what risks should shape the feature's requirements, evaluation, and launch plan.
+Capture the decisions made during AI quality planning. If these decisions have not yet been made, run the ai-quality-workiva skill before completing this section.
 
-**At Early Draft:** AI Usage Type and Risk Tier only. Top Failure Risks can wait until the approach is more defined — listing risks for an approach the team hasn't committed to creates false precision.
+**At Early Draft:** Focus on AI fit rationale and initial risk considerations. Do not invent testing details before the solution is defined and agreed on.
 
-#### AI Usage Type
+#### AI Fit
 
-Describe the role AI plays for the user in plain language. Focus on what the AI is doing in the experience — such as drafting, summarizing, analyzing, recommending, extracting, or assisting with research.
+Briefly summarize:
+- Job Executor
+- JTBD or job step AI supports
+- Why AI is the appropriate solution
 
-#### Risk Tier and Rationale
 
-State whether the feature is low, medium, or high risk, and briefly explain why. Focus on the factors that most affect the consequences of error: user reliance, regulatory exposure, data sensitivity, and automation level.
+#### Risk Assessment
 
-- **Low risk example:** The AI summarizes non-sensitive content to help users scan information faster. The output is informational only, does not trigger downstream actions, and can be easily checked against the source.
-- **Medium risk example:** The feature helps users identify items that may need review. While users are expected to validate the output before acting, incorrect guidance could create rework, confusion, or missed issues in an important workflow.
-- **High risk example:** The feature generates draft disclosure content in a regulated reporting context. Users are expected to review the output, but errors may be difficult to detect and could create legal, audit, or reputational risk if relied on.
+Record
+- Risk Tier (Low / Medium / High)
+- Brief rationale
 
-Rule of thumb: Ask, "If this output is wrong, how hard is it for the user to notice, recover, and avoid harm?" The harder it is to detect or recover — especially in regulated, sensitive, or more automated workflows — the higher the risk.
+#### AI Quality Decisions
 
-#### Top Failure Risks
+Record
+- Selected Response Quality (RQ) dimensions
+- Quality thresholds
+- Human-in-the-loop approach (if applicable)
+- AI Quality Owner
 
-List the few failure risks that matter most to address before launch. Focus on the risks most likely to affect user trust, decision quality, workflow continuity, or compliance. Examples may include incorrect output, fabricated or ungrounded claims, over-trust in AI-generated drafts, weak handling of uncertainty, missing human review, or poor fallback behavior.
 
-**Good example:**
+#### AI UX Readiness
 
-- **AI Usage Type:** AI-assisted review and drafting support for framework update analysis
-- **Risk Tier and Rationale:** Medium. Users are expected to review the output before acting on it, but incorrect guidance could still create compliance risk and rework if it is misleading or incomplete.
-- **Top Failure Risks:**
-  - AI highlights the wrong metrics as needing review
-  - AI suggests changes without sufficient grounding in the current framework
-  - Users over-trust AI guidance and miss required manual review
-
-Why it's good: Describes the AI role in user terms. Gives a short, specific risk rationale tied to user and compliance impact. Identifies a small number of concrete failure risks that matter for this release. Stays concise and avoids checklist detail.
-
-**Poor example:**
-
-- **AI Usage Type:** Advanced AI automation
-- **Risk Tier and Rationale:** High because AI is involved
-- **Top Failure Risks:** Hallucination, Accuracy, Trust and Safety
-
-Why it's poor: Usage type is vague and not user-centered. Risk rationale is generic and unhelpful. Failure risks are abstract labels, not feature-specific concerns. Gives no useful direction for product, design, or engineering tradeoffs.
+Briefly note any required trust and usability safeguards, such as:
+- AI disclosure
+- Grounding or citations
+- Confidence or uncertainty indicators
+- User review, editing, or approval
+- Failure handling
+- User feedback mechanisms
 
 ---
 
@@ -573,6 +580,8 @@ Work with engineering to define the metrics, events, and logs that will help you
 - **Set up a real-time monitoring dashboard** — define what it should show and who owns it
 - **Watch for silent failures** — are errors happening but users aren't complaining? Define how those will be detected
 - **Define alerting thresholds** — who gets notified when something breaks, at what severity, and through what channel?
+
+**Additional guidance for AI features:** Observability should include the signals needed to detect degradation, grounding failures, safety issues, and escalation needs.
 
 If observability requirements are complex or involve cross-system dependencies, document the requirements here and link to the engineering spec or runbook for implementation detail.
 
@@ -674,7 +683,7 @@ This section is the map to all supporting documents associated with the Product 
 | Evaluation Framework | |
 | Launch Plan | |
 
-Include available links to: Opportunity Proposal, Productboard item, Figma design, Analytics Dashboard, Job Map, Tech Documentation, UXR Reports, Evaluation Framework, or Project Notebook when they exist.
+Include available links to: Opportunity Proposal, Jira L1, Figma design, Analytics Dashboard, Job Map, Tech Documentation, UXR Reports, Evaluation Framework, or Project Notebook when they exist.
 
 Keep current — outdated links create confusion. Update this section whenever linked docs change.
 
@@ -754,9 +763,11 @@ Limit this section to the people actively driving or contributing to the work da
 - [ ] AI features: User review, transparency, fallback behavior, and scope boundaries defined
 
 **AI Use & Quality** *(if applicable)*
-- [ ] AI Usage Type described in user-centered language
-- [ ] Risk Tier stated with specific rationale (not "high because AI is involved")
-- [ ] Top failure risks are concrete and feature-specific
+- [ ] AI fit rationale completed
+- [ ] Initial risk considerations documented
+- [ ] AI Quality Owner named
+- [ ] Relevant response quality dimensions selected
+- [ ] AI feature registered
 
 **Instrumentation**
 - [ ] Tracking plan complete for all primary and supporting metrics
@@ -787,6 +798,9 @@ If you can swap the solution summary from one Product Brief into another and it 
 
 ### AI solution summary that says "use AI" without explaining why
 "Use generative AI to modernize the experience" tells the reader nothing about what the AI does, why it is appropriate, or what outcome it improves. Describe the role AI plays and connect it to the user's job.
+
+### AI fit assumed instead of explained
+If the brief says AI is part of the solution but does not explain why the JTBD is well-suited to AI, the team has not yet justified AI as the right approach.
 
 ### GSM goals written as feature delivery statements
 "Ship the framework versioning feature" is not a Goal — it's a task. Goals describe outcomes for users, not outputs from the team.
