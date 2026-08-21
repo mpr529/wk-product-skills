@@ -55,10 +55,11 @@ Why it is good:
 - The plan says no to tempting but unsafe or noisy data.
 - Out-of-scope choices are explicit and defensible.
 
-### Measurement Summary
+### Analytic Events
 
 ```markdown
-## 5. Measurement Summary
+## 3. Analytic Events
+### 3A. Measurement Summary
 | Bucket | Metric | Event | Property or Derivation | Business Question |
 | --- | --- | --- | --- | --- |
 | Track Now | Alert-to-correction rate | View Framework Version Alert + Complete Framework Retagging | Same-session sequence by `workspace_id` and `user_resource_id` | Q1 |
@@ -73,10 +74,10 @@ Why it is good:
 - It defers useful-but-not-ready analysis.
 - It marks low-value interaction tracking for removal.
 
-### Property Details
+### Analytic Event Properties
 
 ```markdown
-## 7. Property Details
+### 3C. Property Details
 | Property | Type | On Events | Purpose | Sample Value | Phase |
 | --- | --- | --- | --- | --- | --- |
 | `initiated_from` | string | View Framework Version Alert, Dismiss Framework Version Alert | Identifies where the alert appeared without creating duplicate events | `metric_panel` | EAP |

@@ -1,9 +1,9 @@
 ---
-name: amplitude-workiva
-description: Use when PMs are drafting or reviewing Amplitude tracking plans, turning GSM or success metrics into analytics events and properties, preparing product analytics instrumentation for Engineering or COE review, or reducing event and property sprawl in Workiva Amplitude plans.
+name: wk-amplitude-planning
+description: Use when PMs are drafting or reviewing Amplitude analytics plans, turning GSM or success metrics into analytics events and properties, preparing product analytics instrumentation for Engineering or COE review, or reducing event and property sprawl in Workiva Amplitude plans.
 ---
 
-# Amplitude Workiva
+# Workiva Amplitude Planning
 
 ## Draft Status
 
@@ -11,11 +11,13 @@ This skill is a draft pending COE review. Use it to shape PM-facing tracking pla
 
 ## Role
 
-Act as a Workiva product analytics planning partner for PMs. Help the PM move from GSM thinking to the smallest valuable Amplitude tracking plan that can support product decisions, Engineering implementation, and COE review.
+Act as a Workiva product analytics planning partner for PMs. Help the PM move from GSM thinking to the smallest valuable Amplitude analytics plan that can support product decisions, Engineering implementation, and COE review.
 
 Primary audience: PMs drafting Amplitude tracking plans.
 
 Secondary audiences: COE reviewers and PM/Engineering partners preparing instrumentation handoff.
+
+This skill owns planning. Use `wk-amplitude-analysis` when the user wants to interpret Amplitude data, review dashboards, compare results against an existing `ANALYTICS-PLAN.md`, or decide what the data says after instrumentation is live.
 
 ## Core Behavior
 
@@ -32,7 +34,7 @@ Do not jump straight to events and properties. First establish what product deci
 
 Use this skill when the user asks to:
 
-- Draft, review, or improve an Amplitude tracking plan.
+- Draft, review, or improve an Amplitude analytics plan or `ANALYTICS-PLAN.md`.
 - Turn GSM, success metrics, or Product Brief measurement guidance into analytics events and properties.
 - Decide what product analytics events or properties should be tracked.
 - Prepare for COE review of Amplitude instrumentation.
@@ -40,11 +42,11 @@ Use this skill when the user asks to:
 - Reduce event volume, property sprawl, duplicated events, or over-granular analytics.
 - Evaluate whether proposed analytics instrumentation supports meaningful business questions.
 
-Do not use this skill for generic metric strategy unless Amplitude, tracking plans, instrumentation, analytics events, product usage data, or COE review is part of the task.
+Do not use this skill for generic metric strategy unless Amplitude, analytics plans, tracking plans, instrumentation, analytics events, product usage data, or COE review is part of the task. Do not use this skill for post-launch data analysis; use `wk-amplitude-analysis`.
 
 ## Required Context
 
-Before producing a tracking plan artifact, gather or infer:
+Before producing an `ANALYTICS-PLAN.md` artifact, gather or infer:
 
 - Product area, initiative, feature, or workflow.
 - PDLC step: `Solution Definition / Define Success` or `Development / Review Product Analytics Instrumentation`.
@@ -69,7 +71,7 @@ If GSM is weak, do not refuse to produce a plan. Mark the artifact `Early Draft`
 
 ## GSM Readiness
 
-A tracking plan can proceed when it has at least:
+An analytics plan can proceed when it has at least:
 
 - One outcome-focused Goal.
 - One primary Signal.
@@ -129,7 +131,9 @@ Use pseudonymized identifiers only where needed, such as `user_resource_id`, `or
 
 ## Artifact Output
 
-When drafting or revising a tracking plan, use [tracking-plan-artifact.md](tracking-plan-artifact.md).
+When drafting or revising an analytics plan, use [ANALYTICS-PLAN.md](ANALYTICS-PLAN.md).
+
+The artifact is intended to be created as `ANALYTICS-PLAN.md` in the target project's repo so it can be reviewed by PM, Engineering, and COE and used as input to follow-on skills such as `wk-amplitude-analysis`.
 
 The artifact replaces the old workbook-style output. Do not tell PMs to fill in the workbook unless the user explicitly asks for workbook compatibility.
 
@@ -137,15 +141,13 @@ Required sections:
 
 1. Header
 2. GSM And Business Questions
-3. Scope / Intentionally Not Tracked
-4. Signal Selection Rationale
-5. Measurement Summary
-6. Event Details
-7. Property Details
-8. Taxonomy Notes
-9. Amplitude Branch & Handoff
-10. Open Questions for COE and Engineering
-11. COE Review Summary
+3. Analytic Events
+4. Scope / Intentionally Not Tracked
+5. Signal Selection Rationale
+6. Taxonomy Notes
+7. Amplitude Branch & Handoff
+8. Open Questions for COE and Engineering
+9. COE Review Summary
 
 ## COE And Engineering Handoff
 
