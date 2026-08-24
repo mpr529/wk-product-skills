@@ -18,6 +18,8 @@ A quick reference for all skills in this library. Each skill is a structured fil
 | W8 | **[wcag-accessibility-review-workiva](wcag-accessibility-review-workiva/SKILL.md)** | SC-by-SC WCAG review (pass/fail/cannot determine), PR/release gates, VPAT-style drafts; mandatory limitations and verification guidance | Normative WCAG 2.2 baseline; use W7 for broader UX heuristics first when appropriate |
 | W9 | **[sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md)** | Installing or refreshing this library globally: *”Sync skills to my user profile,”* cloning from GitHub, or keeping Workiva skills current in Cursor and Claude Code | Meta-skill mirrored at [.claude/skills/sync-skills-to-user/SKILL.md](.claude/skills/sync-skills-to-user/SKILL.md); copies all `SKILL.md` bundles and bundled meta-skills into **`~/.cursor/skills`** and **`~/.claude/skills`** via [`scripts/sync-skills-to-user.sh`](scripts/sync-skills-to-user.sh); does **not** assume `rsync` |
 | W11 | **[data-classification-workiva](data-classification-workiva/SKILL.md)** | A PM describes data concepts that need classifying into Catalog, Activity, or Data Hub — or a data idea mixes concerns across categories and needs decomposition | Decision tree and decomposition framework for Workiva's three structured data categories; helps PMs split mixed concepts and classify each part within the Evergreen architecture |
+| W12 | **[wk-amplitude-planning](wk-amplitude-planning/SKILL.md)** *(draft)* | Drafting or reviewing Amplitude analytics plans, turning GSM and business questions into events/properties, preparing PM/Engineering/COE instrumentation review | Produces a PM-owned `ANALYTICS-PLAN.md`; emphasizes GSM first, smallest valuable signal set, Workiva-safe taxonomy, and Amplitude branch/handoff |
+| W13 | **[wk-amplitude-analysis](wk-amplitude-analysis/SKILL.md)** *(draft)* | Interpreting Amplitude data, reviewing dashboards, comparing live results against an `ANALYTICS-PLAN.md`, or deciding what product action to take from analytics | Downstream companion to W12; uses the analytics plan as the contract for post-instrumentation interpretation and launch learning |
 
 ---
 
@@ -57,6 +59,8 @@ Discovery  →  Opportunity Proposal  →  Product Brief  →  Launch
 - **W7 (Prototype usability evaluation)** and **W8 (WCAG accessibility review)** support design and engineering reviews; W7 emphasizes heuristics and prototype-friendly scope, W8 provides point-by-point conformance-style WCAG output
 - **W9 (sync-skills-to-user)** keeps personal copies of every skill (`~/.cursor/skills`, `~/.claude/skills`) so agents see the latest libraries without vending skills into unrelated repos
 - **W11 (Data Classification)** helps PMs classify new data concepts into Catalog, Activity, or Data Hub — used during W4 discovery, W3 opportunity scoping, and W2 brief writing when structured data is introduced
+- **W12 (Amplitude Planning)** turns GSM and business questions into the smallest valuable analytics plan before instrumentation
+- **W13 (Amplitude Analysis)** interprets Amplitude results against the approved `ANALYTICS-PLAN.md` after events and dashboards exist
 
 ---
 
