@@ -3,7 +3,7 @@ name: Semgrep Cron
 on:
   schedule:
     # Weekly, randomly staggered by batch.yaml
-    - cron: '18 15 * * 6'
+    - cron: '55 03 * * 0'
 
 permissions:
   contents: read # Required for actions/checkout
