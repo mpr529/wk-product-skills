@@ -98,7 +98,7 @@ This is a shared asset. The goal is a library that reflects how Workiva's best p
 
 Releases use semantic version tags and publish the `@workiva/wk-product-skills` package to Workiva Artifactory for the Workiva AI Marketplace.
 
-1. Update `version` in `package.json` and `pnpm-lock.yaml`, then merge that change to `master`.
+1. Update `version` in `package.json`, run `pnpm install --lockfile-only`, and merge any resulting lockfile change to `master`.
 2. From the merged commit on `master`, create and push the matching tag:
 
    ```sh
