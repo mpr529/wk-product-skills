@@ -347,5 +347,5 @@ Activities reference Catalog **snapshots** — point-in-time copies. This means:
 | Skill | Connection |
 |-------|-----------|
 | **W3 — [opportunity-proposal-workiva](../opportunity-proposal-workiva/SKILL.md)** | When an OP introduces new structured data, use this skill to classify it before writing the Product Discovery section |
-| **W2 — [product-brief-workiva](../product-brief-workiva/SKILL.md)** | The Product Brief's technical scope should reflect the classification — Catalog features, Activity features, and Data Hub features often have different engineering teams and timelines |
+| **W2 — [wk-product-brief](../wk-product-brief/SKILL.md)** | The Product Brief's technical scope should reflect the classification — Catalog features, Activity features, and Data Hub features often have different engineering teams and timelines |
 | **W4 — [product-discovery-workiva](../product-discovery-workiva/SKILL.md)** | Discovery research often surfaces data concepts that need classification before they can be scoped into a solution |

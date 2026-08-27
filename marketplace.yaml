@@ -8,15 +8,15 @@ plugins:
     skills:
       - skills/ai-quality-workiva
       - skills/data-classification-workiva
-      - skills/framing-slide-workiva
+      - skills/wk-framing-slide
       - skills/jtbd-workiva
-      - skills/local-prototyping-workspace-workiva
+      - skills/wk-local-prototyping-workspace
       - skills/opportunity-proposal-workiva
       - skills/product-adoption-workiva
-      - skills/product-brief-workiva
+      - skills/wk-product-brief
       - skills/product-discovery-workiva
-      - skills/prototype-usability-evaluation-workiva
-      - skills/set-up-dev-server-workiva
-      - skills/wcag-accessibility-review-workiva
+      - skills/wk-prototype-usability-evaluation
+      - skills/wk-set-up-dev-server
+      - skills/wk-wcag-accessibility-review
       - skills/wk-amplitude-analysis
       - skills/wk-amplitude-planning

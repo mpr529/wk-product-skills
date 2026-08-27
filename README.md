@@ -11,14 +11,14 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | Skill | What it helps you do |
 |-------|----------------------|
 | [product-adoption-workiva](skills/product-adoption-workiva/SKILL.md) | Define adoption success criteria, instrument new features, review adoption health with CPX and Sales |
-| [product-brief-workiva](skills/product-brief-workiva/SKILL.md) | Write and review any section of a Workiva Product Brief — JTBD framing, GSM metrics, KPRs, Amplitude tracking plan, launch milestones |
+| [wk-product-brief](skills/wk-product-brief/SKILL.md) | Write and review any section of a Workiva Product Brief — JTBD framing, GSM metrics, KPRs, Amplitude tracking plan, launch milestones |
 | [opportunity-proposal-workiva](skills/opportunity-proposal-workiva/SKILL.md) | Draft, review, or pressure-test an Opportunity Proposal — Executive Summary, Prioritization Context, Product Discovery, Mock Announcement |
 | [product-discovery-workiva](skills/product-discovery-workiva/SKILL.md) | Plan and run discovery — customer models, Product Trio, interviewing, problem distillation, solution discovery, brainstorming, cadence |
-| [local-prototyping-workspace-workiva](skills/local-prototyping-workspace-workiva/SKILL.md) | *(Draft)* Set up or fix a local prototyping workspace — repo root, environment checks, Cursor/agent constraints, troubleshooting when local runs fail |
-| [set-up-dev-server-workiva](skills/set-up-dev-server-workiva/SKILL.md) | Align git, run the dev server (e.g. port 8080), open Simple Browser, troubleshoot Vite — typical ts-grc monorepo flow |
+| [wk-local-prototyping-workspace](skills/wk-local-prototyping-workspace/SKILL.md) | *(Draft)* Set up or fix a local prototyping workspace — repo root, environment checks, Cursor/agent constraints, troubleshooting when local runs fail |
+| [wk-set-up-dev-server](skills/wk-set-up-dev-server/SKILL.md) | Align git, run the dev server (e.g. port 8080), open Simple Browser, troubleshoot Vite — typical ts-grc monorepo flow |
 | [jtbd-workiva](skills/jtbd-workiva/SKILL.md) | Apply Strategyn's ODI methodology — market definition, job mapping, desired outcome statements, Opportunity Algorithm, outcome-based segmentation, JTBD Growth Strategy Matrix |
-| [prototype-usability-evaluation-workiva](skills/prototype-usability-evaluation-workiva/SKILL.md) | Review prototypes and UI for usability and design-level accessibility — Nielsen, NN/g, Rams, GRC UX principles |
-| [wcag-accessibility-review-workiva](skills/wcag-accessibility-review-workiva/SKILL.md) | Point-by-point WCAG 2.2 reviews with pass/fail/cannot determine, evidence, and required limitations |
+| [wk-prototype-usability-evaluation](skills/wk-prototype-usability-evaluation/SKILL.md) | Review prototypes and UI for usability and design-level accessibility — Nielsen, NN/g, Rams, GRC UX principles |
+| [wk-wcag-accessibility-review](skills/wk-wcag-accessibility-review/SKILL.md) | Point-by-point WCAG 2.2 reviews with pass/fail/cannot determine, evidence, and required limitations |
 | [wk-amplitude-planning](skills/wk-amplitude-planning/SKILL.md) | *(Draft)* Turn GSM and business questions into a PM-owned `ANALYTICS-PLAN.md` for Amplitude instrumentation review |
 | [wk-amplitude-analysis](skills/wk-amplitude-analysis/SKILL.md) | *(Draft)* Interpret Amplitude results and dashboards against an existing `ANALYTICS-PLAN.md` |
 | [sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md) *(meta)* | One-command install: copy **all** skills to `~/.cursor/skills` and `~/.claude/skills` for Cursor **and** Claude Code (see How to use) |
@@ -51,7 +51,7 @@ Cursor pulls the latest from GitHub and refreshes both user skill directories.
 
 **Using skills day-to-day:**
 
-Ask your question as usual — the agent can use the synced skills when relevant — or `@` reference a skill file explicitly, e.g. `@skills/product-brief-workiva/SKILL.md`.
+Ask your question as usual — the agent can use the synced skills when relevant — or `@` reference a skill file explicitly, e.g. `@skills/wk-product-brief/SKILL.md`.
 
 ---
 
