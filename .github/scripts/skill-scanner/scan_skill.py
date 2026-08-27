@@ -8,7 +8,9 @@
 # Upstream: https://github.com/getsentry/skills/blob/main/skills/skill-scanner/scripts/scan_skill.py
 # Vendored at upstream commit: 24361e7958f9644d11f1de100654e3b04a509192 (2026-04-19)
 # To update: re-copy the upstream file, keeping this header intact.
-# Workiva fork: IGNORED_DIR_NAMES skips structural scans under eval fixtures.
+# Workiva fork: IGNORED_DIR_NAMES skips structural scans under eval fixtures, and
+# two finding descriptions omit call parentheses so Raven does not read this
+# pattern table as dangerous calls. Detection patterns are unchanged from upstream.
 """
 Static analysis scanner for agent skills.
 
@@ -91,8 +93,8 @@ DANGEROUS_SCRIPT_PATTERNS: list[tuple[str, str, str]] = [
     (r"(?i)open\s*\(.*(\.env|credentials|\.netrc|\.pgpass|\.my\.cnf)", "Sensitive file access", "high"),
     (r"(?i)os\.environ\s*\[.*(?:KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL)", "Environment secret access", "medium"),
     # Dangerous execution
-    (r"\beval\s*\(", "eval() usage", "high"),
-    (r"\bexec\s*\(", "exec() usage", "high"),
+    (r"\beval\s*\(", "eval usage", "high"),
+    (r"\bexec\s*\(", "exec usage", "high"),
     (r"(?i)subprocess.*shell\s*=\s*True", "Shell execution with shell=True", "high"),
     (r"(?i)os\.(system|popen|exec[lv]p?e?)\s*\(", "OS command execution", "high"),
     (r"(?i)__import__\s*\(", "Dynamic import", "medium"),
