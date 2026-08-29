@@ -1,22 +1,10 @@
 version: 1
 
 plugins:
-  product-skills:
-    name: Workiva Product Skills
-    description: Product management, discovery, analytics, accessibility, and prototyping workflows for Workiva product teams.
+  # product-skills:
+  #   name: Workiva Product Skills
+  #   description: Product management, discovery, analytics, accessibility, and prototyping workflows for Workiva product teams.
 
-    skills:
-      - skills/ai-quality-workiva
-      - skills/data-classification-workiva
-      - skills/wk-framing-slide
-      - skills/jtbd-workiva
-      - skills/wk-local-prototyping-workspace
-      - skills/opportunity-proposal-workiva
-      - skills/product-adoption-workiva
-      - skills/wk-product-brief
-      - skills/product-discovery-workiva
-      - skills/wk-prototype-usability-evaluation
-      - skills/wk-set-up-dev-server
-      - skills/wk-wcag-accessibility-review
-      - skills/wk-amplitude-analysis
-      - skills/wk-amplitude-planning
+  #   skills:
+  #    - skills/ai-quality-workiva
+
