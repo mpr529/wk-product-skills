@@ -23,11 +23,6 @@ jobs:
       - uses: Workiva/gha-setup-credentials@v3.0.3
       - uses: actions/checkout@v7
 
-      - name: Set up Node
-        uses: actions/setup-node@v5
-        with:
-          node-version-file: package.json
-
       - name: Install pnpm
         run: |
           mkdir -p "$HOME/.local/bin"
@@ -35,6 +30,12 @@ jobs:
           chmod +x "$HOME/.local/bin/pnpm"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           pnpm --version
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
 
       - name: Verify package excludes eval fixtures
         run: pnpm verify:package
