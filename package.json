@@ -1,0 +1,33 @@
+{
+  "name": "@workiva/wk-product-skills",
+  "version": "0.0.1",
+  "description": "Workiva product-domain agent skills distributed through the Workiva AI Marketplace.",
+  "files": [
+    "*-workiva/**",
+    "wk-*/**",
+    "skills/**",
+    "context/**",
+    ".cursor/skills/**",
+    ".claude/skills/**",
+    "SKILLS-INDEX.md",
+    "README.md",
+    "marketplace.yaml",
+    "!*-workiva/evals/**",
+    "!*-workiva/eval/**",
+    "!wk-*/evals/**",
+    "!wk-*/eval/**",
+    "!skills/*/evals/**",
+    "!skills/*/eval/**",
+    "!.cursor/skills/*/evals/**",
+    "!.claude/skills/*/evals/**",
+    "!.cursor/skills/*/eval/**",
+    "!.claude/skills/*/eval/**"
+  ],
+  "scripts": {
+    "verify:package": "sh scripts/verify-package-exclusions.sh"
+  },
+  "engines": {
+    "node": "^22.0.0"
+  },
+  "packageManager": "pnpm@10.33.3"
+}

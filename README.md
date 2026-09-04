@@ -93,3 +93,17 @@ Each skill file includes:
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose, draft, and get a new skill reviewed.
 
 This is a shared asset. The goal is a library that reflects how Workiva's best product leaders think and work — not generic PM advice.
+
+---
+
+## Publishing
+
+Published packages are built with `pnpm pack` and uploaded by CI. The tarball is an allowlist of distributable skill content — it intentionally excludes development-only assets such as `evals/` and `eval/` directories inside skills.
+
+Local verification before tagging:
+
+```bash
+pnpm verify:package
+```
+
+Skill evaluation fixtures belong in `<skill>/evals/` (or `<skill>/eval/`) and remain in the repository for local development and CI, but they are not shipped to the AI Marketplace or other package consumers.

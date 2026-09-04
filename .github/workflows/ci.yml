@@ -23,8 +23,26 @@ jobs:
       - uses: Workiva/gha-setup-credentials@v3.0.3
       - uses: actions/checkout@v7
 
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Verify package excludes eval fixtures
+        run: pnpm verify:package
+
+      - name: Package for NPM
+        run: pnpm pack
+
       - name: Store Build Artifacts
         uses: Workiva/gha-store-artifacts@v2.0.61
+        with:
+          NPM: workiva-wk-product-skills-*.tgz
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.49

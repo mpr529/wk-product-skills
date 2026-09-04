@@ -44,6 +44,14 @@ A skill should not:
 
 ---
 
+## Evaluation fixtures (development only)
+
+Skills may include an `evals/` or `eval/` directory for local evaluation workflows, prompt fixtures, and quality checks. These directories are **not** included in published packages — exclusion is enforced by the `package.json` `files` allowlist and verified in CI via `pnpm verify:package`.
+
+Keep evaluation assets beside the skill they exercise (for example, `product-brief-workiva/evals/`) and treat them as repository-local development content.
+
+---
+
 ## Skill template
 
 Each skill lives in its own folder: `skill-name/SKILL.md`
