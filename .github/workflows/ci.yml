@@ -26,12 +26,12 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          package_json_file: package.json
 
       - name: Verify package excludes eval fixtures
         run: pnpm verify:package

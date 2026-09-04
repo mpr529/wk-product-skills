@@ -4,7 +4,7 @@
 #
 # Verify before tagging:
 #   pnpm verify:package
-#   pnpm pack --dry-run 2>&1 | rg '/(evals|eval)/' && echo FAIL || echo OK
+#   pnpm pack --dry-run 2>&1 | rg '/(evals/|eval/)' && echo FAIL || echo OK
 *-workiva/evals/
 *-workiva/eval/
 wk-*/evals/

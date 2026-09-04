@@ -18,7 +18,7 @@ trap cleanup EXIT
 echo "Checking publish tarball with pnpm pack --dry-run..."
 pnpm pack --dry-run 2>&1 | tee "$DRY_RUN_LOG"
 
-if grep -E '/(evals|eval)/' "$DRY_RUN_LOG"; then
+if grep -E '/(evals/|eval/)' "$DRY_RUN_LOG"; then
   echo 'ERROR: evaluation fixtures found in pnpm pack --dry-run output'
   exit 1
 fi
@@ -34,8 +34,13 @@ if [ -z "$TGZ" ] || [ ! -f "$TGZ" ]; then
   exit 1
 fi
 
-if tar tzf "$TGZ" | grep -E '/(evals|eval)/'; then
+if tar tzf "$TGZ" | grep -E '/(evals/|eval/)'; then
   echo 'ERROR: evaluation fixtures found in packed tarball'
+  exit 1
+fi
+
+if tar tzf "$TGZ" | grep -F 'ai-quality-workiva/evals/'; then
+  echo 'ERROR: ai-quality-workiva/evals fixture directory found in packed tarball'
   exit 1
 fi
 
