@@ -24,25 +24,30 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version-file: package.json
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 10
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Verify package excludes eval fixtures
         run: pnpm verify:package
 
       - name: Package for NPM
-        run: pnpm pack
+        id: pack
+        run: |
+          PACK_DIR=$(mktemp -d)
+          pnpm pack --pack-destination "$PACK_DIR"
+          echo "tgz=$PACK_DIR/$(basename "$PACK_DIR"/*.tgz)" >> "$GITHUB_OUTPUT"
 
       - name: Store Build Artifacts
         uses: Workiva/gha-store-artifacts@v2.0.61
         with:
-          NPM: workiva-wk-product-skills-*.tgz
+          NPM: ${{ steps.pack.outputs.tgz }}
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.49

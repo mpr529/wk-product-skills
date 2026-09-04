@@ -46,7 +46,9 @@ A skill should not:
 
 ## Evaluation fixtures (development only)
 
-Skills may include an `evals/` or `eval/` directory for local evaluation workflows, prompt fixtures, and quality checks. These directories are **not** included in published packages — exclusion is enforced by the `package.json` `files` allowlist and verified in CI via `pnpm verify:package`.
+Skills may include an `evals/` or `eval/` directory for local evaluation workflows, prompt fixtures, and quality checks. These directories are **not** included in published packages.
+
+Exclusion is enforced by the `package.json` `files` allowlist using recursive negations (`!**/evals/**` and `!**/eval/**`), verified in CI via `pnpm verify:package`. Do not add a root `.npmignore` for the same patterns — when `files` is present, npm/pnpm honor the allowlist and ignore `.npmignore`, so duplicate patterns would silently drift.
 
 Keep evaluation assets beside the skill they exercise (for example, `product-brief-workiva/evals/`) and treat them as repository-local development content.
 

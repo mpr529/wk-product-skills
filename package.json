@@ -12,16 +12,8 @@
     "SKILLS-INDEX.md",
     "README.md",
     "marketplace.yaml",
-    "!*-workiva/evals/**",
-    "!*-workiva/eval/**",
-    "!wk-*/evals/**",
-    "!wk-*/eval/**",
-    "!skills/*/evals/**",
-    "!skills/*/eval/**",
-    "!.cursor/skills/*/evals/**",
-    "!.claude/skills/*/evals/**",
-    "!.cursor/skills/*/eval/**",
-    "!.claude/skills/*/eval/**"
+    "!**/evals/**",
+    "!**/eval/**"
   ],
   "scripts": {
     "verify:package": "sh scripts/verify-package-exclusions.sh"
