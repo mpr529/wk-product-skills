@@ -52,6 +52,14 @@ Keep evaluation assets beside the skill they exercise (for example, `product-bri
 
 ---
 
+## Skill folder naming (required for npm publish)
+
+Top-level product skills must live in folders named `*-workiva` or `wk-*` (for example, `product-brief-workiva/` or `wk-amplitude-planning/`). The `files` allowlist in `package.json` uses those patterns, so a skill in a differently named folder is silently omitted from published packages even when CI passes.
+
+Meta skills under `.cursor/skills/` and `.claude/skills/` use separate allowlist patterns. `scripts/verify-package-exclusions.sh` fails if any top-level folder containing `SKILL.md` does not match the required naming before pack.
+
+---
+
 ## Skill template
 
 Each skill lives in its own folder: `skill-name/SKILL.md`
