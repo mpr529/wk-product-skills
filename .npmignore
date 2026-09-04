@@ -1,0 +1,9 @@
+# Development-only skill evaluation assets (kept in git for local testing).
+evals/
+**/evals/**
+test-files/
+**/test-files/**
+**/eval-fixtures/**
+**/*.eval.json
+**/*.eval.yaml
+**/*.eval.yml

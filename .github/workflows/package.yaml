@@ -29,6 +29,9 @@ jobs:
       - name: Package for NPM
         run: pnpm pack
 
+      - name: Verify package excludes eval assets
+        run: pnpm test:package
+
       # Upload to Workiva Build / Artifactory — same pattern as intl_tools and
       # troubleshooting_services_mfe.
       - name: Store NPM Artifact

@@ -48,6 +48,8 @@ A skill should not:
 
 Each skill lives in its own folder under `skills/`: `skills/skill-name/SKILL.md`
 
+Optional development-only evaluation assets may live alongside a skill for local testing (for example `skills/skill-name/evals/`). These directories are kept in git but excluded from the published npm package — see [Releasing](README.md#published-package-contents) in the README.
+
 ```markdown
 ---
 name: skill-name

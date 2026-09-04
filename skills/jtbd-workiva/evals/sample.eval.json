@@ -1,0 +1,10 @@
+{
+  "skills": ["jtbd-workiva"],
+  "query": "Draft three desired outcome statements for a quarterly close job map.",
+  "files": ["test-files/sample-interview-notes.md"],
+  "expected_behavior": [
+    "Uses ODI outcome statement format (direction + metric + object of control + context)",
+    "Statements are solution-neutral",
+    "Covers distinct steps in the quarterly close job map"
+  ]
+}

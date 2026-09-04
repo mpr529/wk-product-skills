@@ -109,10 +109,24 @@ Releases use semantic version tags and publish the `@workiva/wk-product-skills` 
 3. The `CI` workflow validates every skill, creates `workiva-wk-product-skills-<version>.tgz` with `pnpm pack`, and uploads the tarball to Workiva Build / Artifactory.
 4. Confirm the tag workflow succeeds and the package version is available in Artifactory before announcing the Marketplace release.
 
+### Published package contents
+
+The npm tarball includes only distributable artifacts:
+
+- `skills/` — product skill bundles (`SKILL.md` and supporting reference files)
+- `marketplace.yaml` — AI Marketplace plugin manifest
+
+Development-only assets are excluded at pack time and remain in the repository for local work:
+
+- `evals/` directories and evaluation fixtures under any skill (for example `skills/<skill-name>/evals/`)
+- `test-files/` and `*.eval.json` / `*.eval.yaml` evaluation definitions
+- Repository tooling (`.github/`, `.cursor/`, `.claude/`, `scripts/`, and similar)
+
 Before tagging, run the same local checks used by CI:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm validate:skills
+pnpm test:package
 pnpm pack
 ```
