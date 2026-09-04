@@ -25,17 +25,11 @@ jobs:
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
-        with:
-          standalone: true
 
       - name: Set up Node
         uses: actions/setup-node@v5
         with:
           node-version-file: package.json
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
 
       - name: Verify package excludes eval fixtures
         run: pnpm verify:package
