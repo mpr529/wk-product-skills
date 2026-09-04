@@ -10,7 +10,7 @@
 # Pre-emptive config: wk-product-skills is flat (<skill-name>/SKILL.md) and
 # has no evals/ directories yet; this exclude will apply when they are added.
 # evals/ directories hold skill-creator test fixtures (evals.json, sample
-# projects) and are not production skill content — exclude them from scanning.
+# projects) and are not production skill content - exclude them from scanning.
 version: 1
 
 exclude:
