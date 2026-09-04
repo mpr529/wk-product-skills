@@ -1,0 +1,12 @@
+# Excluded from `pnpm pack` / npm publish artifacts.
+# Keep in sync with .artifactignore for release packaging.
+
+evals/
+**/evals/**
+
+EVAL.md
+**/EVAL.md
+
+.github/scripts/skill-scanner/
+
+skill-scan-report.md

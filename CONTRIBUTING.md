@@ -106,3 +106,23 @@ Too generic: `"Covers product discovery and opportunity proposals."`
 ## Questions
 
 Reach out to the repo owner with questions about fit, scope, or whether a skill idea is worth developing.
+
+---
+
+## Published packages vs. local development
+
+Release artifacts (Workiva Build / Artifactory packages consumed by the AI Marketplace) exclude development-only paths defined in [`.artifactignore`](../.artifactignore). The same patterns are mirrored in [`.npmignore`](../.npmignore) for npm packaging.
+
+**Excluded from published packages:**
+
+- `evals/` directories and their contents (evaluation scenarios, fixtures, axis config)
+- `EVAL.md` files (evaluation harness documentation)
+- CI-only skill scanner tooling under `.github/scripts/skill-scanner/`
+- Local scan output such as `skill-scan-report.md`
+
+**Included in local development:** these paths remain in the repository and in synced user skill directories (`~/.cursor/skills`, `~/.claude/skills`). Only release packaging strips them.
+
+CI runs [`scripts/verify-release-artifacts.sh`](../scripts/verify-release-artifacts.sh) before artifacts are stored to ensure excluded paths are not tracked for release and that exclusion rules stay configured.
+
+When adding skill evaluation assets, place them under `<skill>/evals/` rather than mixing fixtures into distributable skill content.
+

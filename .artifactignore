@@ -1,0 +1,17 @@
+# Patterns excluded from published packages (Workiva Build / Artifactory).
+# Uses gitignore syntax; consumed by Workiva/gha-store-artifacts during CI.
+# Local development keeps these paths in the repository — only release artifacts omit them.
+
+# Skill evaluation harness directories (fixtures, scenarios, axis config)
+evals/
+**/evals/**
+
+# Evaluation harness documentation at skill root
+EVAL.md
+**/EVAL.md
+
+# CI-only skill scanner tooling (not distributed to marketplace consumers)
+.github/scripts/skill-scanner/
+
+# Local skill scan output
+skill-scan-report.md

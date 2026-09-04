@@ -23,6 +23,9 @@ jobs:
       - uses: Workiva/gha-setup-credentials@v3.0.3
       - uses: actions/checkout@v7
 
+      - name: Verify release artifact exclusions
+        run: sh scripts/verify-release-artifacts.sh
+
       - name: Store Build Artifacts
         uses: Workiva/gha-store-artifacts@v2.0.61
 
