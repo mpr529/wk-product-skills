@@ -5,6 +5,10 @@ on:
     # Weekly, randomly staggered by batch.yaml
     - cron: '18 15 * * 6'
   workflow_dispatch:
+  push:
+    paths:
+      - aviary.yaml
+      - .github/workflows/gha-security-scanner.yaml
 
 permissions:
   contents: read # Required for actions/checkout
