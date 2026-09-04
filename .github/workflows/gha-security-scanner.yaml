@@ -4,6 +4,7 @@ on:
   schedule:
     # Weekly, randomly staggered by batch.yaml
     - cron: '18 15 * * 6'
+  workflow_dispatch:
 
 permissions:
   contents: read # Required for actions/checkout
