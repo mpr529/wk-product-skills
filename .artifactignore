@@ -1,5 +1,5 @@
 # Patterns excluded from published packages (Workiva Build / Artifactory).
-# Uses gitignore syntax; consumed by Workiva/gha-store-artifacts during CI.
+# Uses gitignore syntax; applied by scripts/materialize-release-payload.sh during CI.
 # Local development keeps these paths in the repository — only release artifacts omit them.
 
 # Skill evaluation harness directories (fixtures, scenarios, axis config)

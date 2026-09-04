@@ -111,7 +111,7 @@ Reach out to the repo owner with questions about fit, scope, or whether a skill 
 
 ## Published packages vs. local development
 
-Release artifacts (Workiva Build / Artifactory packages consumed by the AI Marketplace) exclude development-only paths defined in [`.artifactignore`](../.artifactignore). The same patterns are mirrored in [`.npmignore`](../.npmignore) for npm packaging.
+Release artifacts (Workiva Build / Artifactory packages consumed by the AI Marketplace) exclude development-only paths defined in [`.artifactignore`](.artifactignore). The same patterns are mirrored in [`.npmignore`](.npmignore) for npm packaging (PTAI-106 `pnpm pack`).
 
 **Excluded from published packages:**
 
@@ -122,7 +122,7 @@ Release artifacts (Workiva Build / Artifactory packages consumed by the AI Marke
 
 **Included in local development:** these paths remain in the repository and in synced user skill directories (`~/.cursor/skills`, `~/.claude/skills`). Only release packaging strips them.
 
-CI runs [`scripts/verify-release-artifacts.sh`](../scripts/verify-release-artifacts.sh) before artifacts are stored to confirm `.artifactignore` excludes eval assets and distributable skill content still ships.
+CI materializes the release payload with [`scripts/materialize-release-payload.sh`](scripts/materialize-release-payload.sh) (applying `.artifactignore`), then runs [`scripts/verify-release-artifacts.sh`](scripts/verify-release-artifacts.sh) to confirm eval assets are absent and distributable skill content still ships. The tarball is uploaded via `gha-store-artifacts` `NON_DEPLOYABLE` input; when PTAI-106 lands, `pnpm pack` + `.npmignore` becomes the primary packaging path.
 
 When adding skill evaluation assets, place them under `<skill>/evals/` rather than mixing fixtures into distributable skill content.
 

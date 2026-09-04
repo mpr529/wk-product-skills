@@ -26,8 +26,18 @@ jobs:
       - name: Verify release artifact exclusions
         run: sh scripts/verify-release-artifacts.sh
 
+      - name: Materialize release payload
+        id: materialize
+        run: |
+          PACK_DIR=$(sh scripts/materialize-release-payload.sh --output "$(mktemp -d)")
+          TGZ="$PWD/wk-product-skills-release-payload.tar.gz"
+          tar czf "$TGZ" -C "$PACK_DIR" .
+          echo "tgz=$TGZ" >> "$GITHUB_OUTPUT"
+
       - name: Store Build Artifacts
         uses: Workiva/gha-store-artifacts@v2.0.61
+        with:
+          NON_DEPLOYABLE: wk-product-skills-release-payload.tar.gz
 
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.49
