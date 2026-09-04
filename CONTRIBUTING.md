@@ -122,7 +122,7 @@ Release artifacts (Workiva Build / Artifactory packages consumed by the AI Marke
 
 **Included in local development:** these paths remain in the repository and in synced user skill directories (`~/.cursor/skills`, `~/.claude/skills`). Only release packaging strips them.
 
-CI runs [`scripts/verify-release-artifacts.sh`](../scripts/verify-release-artifacts.sh) before artifacts are stored to ensure excluded paths are not tracked for release and that exclusion rules stay configured.
+CI runs [`scripts/verify-release-artifacts.sh`](../scripts/verify-release-artifacts.sh) before artifacts are stored to confirm `.artifactignore` excludes eval assets and distributable skill content still ships.
 
 When adding skill evaluation assets, place them under `<skill>/evals/` rather than mixing fixtures into distributable skill content.
 
