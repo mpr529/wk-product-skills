@@ -29,6 +29,11 @@ The skill searches two categories of prior evidence:
    customer interviews, competitor analyses, internal reports, third-party
    studies. Pulled in manually or via references.
 
+The deliverable is an **evidence map** (supported findings, working
+hypotheses, assumptions, contradictions) and a **prioritized learning
+plan** -- not a bibliography of studies. Use uncertainty to decide what
+to learn next.
+
 ---
 
 ## Portability
@@ -237,30 +242,37 @@ From all sources, derive **search terms**:
 
 Propose the search terms and let the user confirm or adjust.
 
-## Step 3 -- Ask about other prior research
+## Step 3 -- Ask about other prior research and knowledge
 
-Before searching the UXR repository, ask:
+Before searching the UXR repository, ask about written research *and*
+undocumented knowledge:
 
-> Beyond the UXR Research Repository, do you have other prior research to include
-> in this evidence review? This could be:
-> - Past discovery work or interview notes
-> - Competitor analyses
-> - Industry reports or third-party studies
-> - Internal explorations or prototypes
-> - Relevant Jira tickets, Confluence pages, or Google Docs
+> Foundational research includes more than published UXR studies.
 >
-> You can share links, paste content, or skip this if you only want to search
-> the UXR repository.
+> **Internal**
+> - Past discovery work, interview notes, prototypes
+> - Jira, Confluence, Gong, Google Docs
+> - Who internally is likely to know a lot about this problem?
+>   UXR, PMM, CSM, Support, Sales, Solutions Consulting, Engineering,
+>   or domain SMEs?
+>
+> **External / market**
+> - Competitor analyses, industry reports, market research, articles
+>
+> Share links, paste content, name people, or skip. If you skip, I will
+> still treat missing stakeholder and market evidence as coverage gaps
+> in the learning plan -- not as proof they don't exist.
 
-If the user provides additional sources:
-- If Drive MCP is available and they share a Drive link: read via
-  `read_file_content`
-- If Atlassian MCP is available and they share Confluence/Jira links: read via
-  the Atlassian tools
+If the user provides sources:
+- Drive link + Drive MCP: `read_file_content`
+- Confluence/Jira + Atlassian MCP: those tools
 - Otherwise: accept pasted content
 - Apply the data handling rules from this skill (see above)
 
-Hold these additional sources for inclusion in the output alongside UXR results.
+If they name people rather than documents: record them for **People worth
+talking to**. Do not interview them unless the user asks.
+
+Hold additional sources and named SMEs for the output.
 
 ## Step 4 -- Search the UXR tracker spreadsheet
 
@@ -339,14 +351,16 @@ Found N studies in the UXR Research Repository + M additional sources:
 | 3 | User   | ...   | ...    | ...  | ...     | ...                    |
 ```
 
-If zero total results, say so and skip to Step 8.
+If zero total results, say so and continue to Step 7 (evidence-gap path).
+Still offer depth choice only if there is something to expand; otherwise
+go straight to the evidence map and learning plan.
 
 Offer three depth levels:
 
 | Level | What it includes | Needs full access? |
 |---|---|---|
-| **Summary** | The table + a 2-3 sentence synthesis | No |
-| **Key findings** (default) | Above + full key findings per study + themed synthesis | No |
+| **Summary** | The table + evidence map (findings / hypotheses / assumptions / tensions) | No |
+| **Key findings** (default) | Above + full key findings per study + prioritized learning plan | No |
 | **Full context** | Above + read actual research artifacts from Drive | Yes (`full` access) |
 
 Default to **Key findings**.
@@ -377,7 +391,13 @@ classify as sensitive and distill only.
 ### PDLC session
 
 **If 3+ total sources found** (UXR + user-provided), write
-`<entity-folder>/artifacts/evidence-review.md`:
+`<entity-folder>/artifacts/evidence-review.md`.
+
+Classify every important claim. Do not collapse hypotheses into findings.
+Do not average contradictions into a single pattern. Certainty and Priority
+are High / Medium / Low. Every High-priority row must be actionable. Put
+undocumented SME knowledge in the learning plan as "talk to <role>" rather
+than ignoring it.
 
 ```markdown
 # Evidence Review -- <problem area>
@@ -412,20 +432,60 @@ classify as sensitive and distill only.
 - **Key findings:** <summary>
 - **Relevance:** <1-2 sentences>
 
-## Synthesis
+## Evidence map
 
-<What do we already know about this problem area? What patterns emerge across
-the evidence? What gaps remain? What should the team investigate next?>
+### Supported findings
+- <claim> -- <source(s)>
 
-## Recommended next steps
+### Working hypotheses
+- <claim> -- <what evidence exists, why it is incomplete>
 
-- <specific action items based on the evidence>
+### Assumptions / guesses
+- <belief the team or sources treat as true> -- <little or no evidence>
+
+### Tensions and contradictions
+- Study A suggests ... / Study B suggests ...
+- Possible explanation: different roles / markets / maturity / date
+- What we need to learn to reconcile this
+
+## Coverage
+
+- **Internal:** UXR, other Workiva docs, stakeholder/SME knowledge
+- **External / market:** competitors, industry reports, non-customers
+- Call out imbalance, e.g. "substantial internal evidence about current
+  customers, little evidence about alternative approaches or non-customers."
+
+## Prioritized learning plan
+
+| Learning question | Why it matters | Current evidence | Certainty | Priority | Suggested method |
+|---|---|---|---|---|---|
+| How do controllers currently reconcile X? | Core workflow assumption | 1 older study | Low | High | Customer interviews |
+| Is this primarily an enterprise issue? | Affects target segment | Sales anecdotes | Low | Medium | Analytics + interviews |
+
+## People worth talking to
+
+| Person / role | Why they likely know this | Questions to ask |
+|---|---|---|
+| ... | ... | ... |
 ```
 
-**If 1-2 total sources**, skip the artifact. Add as references on the target
-step (lighter touch).
+**If 1-2 total sources**, skip the PDLC artifact. Still present the evidence
+map and learning plan in chat (lighter touch). Add matching sources as
+references on the target step.
 
-**If 0 sources**, report in chat. Suggest the team is breaking new ground.
+**If 0 sources**, still present this same structure in chat (skip the
+PDLC artifact unless the user asks for a file). Do **not** say the team
+is breaking new ground.
+
+> No directly relevant prior evidence was found in the sources searched.
+> Treat this as a knowledge gap rather than evidence that the problem is
+> new. Other explanations include different terminology, undocumented
+> research, knowledge owned by another team, evidence in Gong / Jira /
+> Support / analytics, studies that predate the repository, or the issue
+> appearing only in adjacent research.
+
+Put the team's current beliefs under Working hypotheses or Assumptions.
+Build the learning plan from those gaps.
 
 ### Non-PDLC session (standalone / plugin)
 
@@ -475,14 +535,16 @@ Tell the user:
 
 - How many studies/sources were found and recorded
 - Where the artifact landed (if written)
-- What the synthesis suggests for their work
+- The evidence map: what is supported vs hypothesized vs assumed, and any tensions
+- The top learning-plan rows and who to talk to next
 - Suggest next steps, e.g.:
   - "Feed these findings into `product-discovery-workiva` to ground your
     interview plan in what's already known"
   - "Prior research covers the admin persona but not end-users; plan interviews
     for that segment"
-  - "No prior research found. This is new ground. Consider reaching out to the
-    UXR team to discuss a study."
+  - "No directly relevant prior evidence was found in the sources searched.
+    Treat that as a knowledge gap, not proof the problem is new -- consider
+    SMEs, adjacent research, and a first round of interviews."
   - _(PDLC only)_ "Add any additional prior work to the project with
     `project-add-file` or `project-add-reference`"
 
