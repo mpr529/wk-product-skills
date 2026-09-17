@@ -3,13 +3,15 @@ name: evidence-review-workiva
 description: >
   Runs an evidence review (existing evidence review) for a problem area by
   searching Workiva's UXR Research Repository and any other prior research the
-  user provides. Surfaces study metadata, key findings, and (when Drive access
-  is available) full research artifacts. Works in any repo -- standalone or
-  integrated with the PDLC project lifecycle. Trigger phrases: "evidence review",
-  "existing evidence review", "check prior research", "check for prior research",
-  "search UXR", "what research exists", "prior research", "UXR research",
-  "research repository", "has UXR studied this", "existing research",
-  "check the research repo", "what do we know about", "review existing evidence".
+  user provides. Reads the UXR tracker spreadsheet live via Google Drive MCP,
+  then runs a complementary Drive search for non-tracked content. Surfaces study
+  metadata, key findings, and full research artifacts. Works in any repo --
+  standalone or integrated with the PDLC project lifecycle. Trigger phrases:
+  "evidence review", "existing evidence review", "check prior research",
+  "check for prior research", "search UXR", "what research exists",
+  "prior research", "UXR research", "research repository",
+  "has UXR studied this", "existing research", "check the research repo",
+  "what do we know about", "review existing evidence".
 ---
 
 # evidence-review-workiva
@@ -20,8 +22,9 @@ methodology of reviewing what's already known before planning primary research.
 The skill searches two categories of prior evidence:
 
 1. **Workiva's UXR Research Repository** -- a shared Drive folder with 150+
-   studies from the UX research team (2019-present). Searched automatically via
-   a local index and (when available) Google Drive.
+   studies from the UX research team (2019-present). Searched via the UXR
+   tracker spreadsheet (read live through Google Drive MCP) and a complementary
+   Drive search for non-tracked content.
 2. **Other prior research** -- anything the user or team has from past work:
    customer interviews, competitor analyses, internal reports, third-party
    studies. Pulled in manually or via references.
@@ -71,15 +74,51 @@ to a user-requested file.
 
 ## Data sources
 
-### Workiva UXR Research Repository
+### UXR Research Repository
 
 | Asset | ID | Purpose |
 |---|---|---|
 | Drive root folder | `0ABT1UQ-yRA78Uk9PVA` | Year-organized research folders |
-| Local YAML index | `references/research-index.yaml` (this skill's folder) | Primary search target |
+| Tracker spreadsheet | `1oEsY6tfYhXhA4B-eF0gLEQ7AICEPki0fn3pkbVF4-IY` | UXR team's master study list (read live via MCP) |
 
-The local YAML index is the primary data store, bootstrapped from the UXR team's
-spreadsheet and now repo-owned.
+The tracker spreadsheet is maintained by the UXR team and is the authoritative
+source for study metadata. It has two tabs with different schemas:
+
+**"recent" tab** (~20 studies, actively maintained):
+
+| Column | Content |
+|---|---|
+| Title of Research | Study title |
+| Description of Research | What the study explored |
+| Key findings | Primary findings and recommendations |
+| Link to Research Folder | Drive link to full artifacts |
+| Artifact Type | Report/Summary, Slide Deck, etc. |
+| Participant Type | External - User, Internal, etc. |
+| Start Date / End Date | Study date range |
+| Method | Discovery Interview, Concept Test, Usability Test, etc. |
+| Researcher(s) | Who conducted the study |
+
+**"archive" tab** (~136 studies, historical):
+
+| Column | Content |
+|---|---|
+| Evidence | Study title |
+| Solution/Product | Product area (GRC, Audit, ESG, etc.) |
+| Feature/Product | Specific feature |
+| Theme | Research theme |
+| Description | What the study explored |
+| Key findings | (column exists but may be sparse) |
+| Artifact Type / Artifact Link | Report type and Drive link |
+| Participant Type | External - User, Internal, etc. |
+| User Type (role/persona) | Specific role studied |
+| Participant Region | Geographic region |
+| Study Start Date / Study End Date | Study date range |
+| Research Method | Method used |
+| Researchers / Collaborators | Who was involved |
+
+Note the column name differences between tabs. When searching, match across
+both schemas -- e.g., "Title of Research" (recent) and "Evidence" (archive)
+are both the study title.
 
 ### Other prior research
 
@@ -127,36 +166,48 @@ This step determines what level of UXR repository access is available.
 Probe for Google Drive MCP tools (`search_files`, `read_file_content`). If the
 tools are not available:
 
-> You don't have a Google Drive connector in this session. I can still search the
-> local research index (150+ UXR studies), but I won't be able to fetch full
-> research artifacts or find un-indexed studies.
+> You don't have a Google Drive connector in this session. I won't be able to
+> read the UXR tracker spreadsheet or search for research artifacts.
+>
+> Here's the spreadsheet to browse manually:
+> https://docs.google.com/spreadsheets/d/1oEsY6tfYhXhA4B-eF0gLEQ7AICEPki0fn3pkbVF4-IY/edit
+>
+> And the research folder:
+> https://drive.google.com/drive/folders/0ABT1UQ-yRA78Uk9PVA
 >
 > To add the connector: add the Google Drive MCP server to your AI tool's
-> settings. This gives you direct access to research artifacts.
+> settings. This gives you direct access to the research repository.
 
-Continue with local-index-only mode.
+Record access level as `manual` and skip to Step 2. The user can paste content
+or links they find manually.
 
 ### 1b. Check folder access (only when Drive MCP is available)
 
-Attempt to read the research folder metadata using `search_files` with
-`parentId = '0ABT1UQ-yRA78Uk9PVA'` (limit 1 result). If the call succeeds, the
-user has access.
+Attempt to read the tracker spreadsheet using `read_file_content` with
+fileId `1oEsY6tfYhXhA4B-eF0gLEQ7AICEPki0fn3pkbVF4-IY`. If the call succeeds,
+the user has access.
 
 If the call fails or returns an error indicating no access:
 
-> You have Google Drive connected but don't have access to the UXR Research
-> Repository folder. Request access here:
-> https://drive.google.com/drive/folders/0ABT1UQ-yRA78Uk9PVA
+> You have Google Drive connected but I can't read the UXR tracker spreadsheet.
+> You may need to request access:
+> https://docs.google.com/spreadsheets/d/1oEsY6tfYhXhA4B-eF0gLEQ7AICEPki0fn3pkbVF4-IY/edit
 >
-> I'll continue with the local index (150+ studies already cached). Once you have
-> folder access, re-run for deeper artifact retrieval.
+> You can paste study details manually and I'll work with what you share.
 
-Continue with local-index-only mode.
+Record access level as `manual`.
 
-Record the access level for later steps:
-- `full` -- Drive MCP available AND folder access confirmed
-- `index-only` -- Drive MCP unavailable or folder access denied
-- `manual` -- no index and no Drive MCP
+Also check folder access by searching for a file in the research folder using
+`search_files` with `fullText contains 'research'` (limit 1 result). This
+confirms whether the user can access full research artifacts, not just the
+tracker.
+
+Record the access level:
+- `full` -- Drive MCP available AND spreadsheet readable AND folder access
+  confirmed
+- `spreadsheet-only` -- Drive MCP available AND spreadsheet readable but no
+  folder access
+- `manual` -- Drive MCP unavailable or spreadsheet not accessible
 
 ## Step 2 -- Understand the problem area
 
@@ -188,7 +239,7 @@ Propose the search terms and let the user confirm or adjust.
 
 ## Step 3 -- Ask about other prior research
 
-Before searching the UXR index, ask:
+Before searching the UXR repository, ask:
 
 > Beyond the UXR Research Repository, do you have other prior research to include
 > in this evidence review? This could be:
@@ -211,32 +262,34 @@ If the user provides additional sources:
 
 Hold these additional sources for inclusion in the output alongside UXR results.
 
-## Step 4 -- Search the UXR index
+## Step 4 -- Search the UXR tracker spreadsheet
 
-Read `references/research-index.yaml` (relative to this skill's folder).
+**If access level is `full` or `spreadsheet-only`:**
 
-**If the index file exists:**
+Read the tracker spreadsheet using `read_file_content` with
+fileId `1oEsY6tfYhXhA4B-eF0gLEQ7AICEPki0fn3pkbVF4-IY`.
 
-Match search terms against these fields (in priority order):
+The spreadsheet will return as text containing both tabs. Parse both tabs and
+match search terms against these fields (in priority order):
 
-1. `title` -- substring match (highest weight)
-2. `key_findings` -- substring match
-3. `description` -- substring match
-4. `product` -- list membership match
-5. `theme` -- substring match
-6. `feature` -- substring match
+1. Study title (`Title of Research` on recent tab, `Evidence` on archive tab)
+2. Key findings
+3. Description
+4. Product/solution area (`Solution/Product` on archive tab)
+5. Theme (archive tab only)
+6. Feature (`Feature/Product` on archive tab)
 
-Rank by number of matching fields, then by recency (`date_end` or `date_start`).
+Rank by number of matching fields, then by recency (end date, then start date).
 
-**If the index file is missing** and access level is `full`: bootstrap it by
-reading the legacy spreadsheet (ID `1oEsY6tfYhXhA4B-eF0gLEQ7AICEPki0fn3pkbVF4-IY`)
-via `read_file_content`, parsing both sheets, and writing the YAML index. Then
-search it.
+**If access level is `manual`:**
 
-**If the index file is missing** and access level is `manual`:
-
-> I don't have the local research index or Google Drive access. Here's the
-> Research Repository to search manually:
+> I don't have access to the UXR tracker spreadsheet or Google Drive. Here's
+> where to search manually:
+>
+> Tracker spreadsheet:
+> https://docs.google.com/spreadsheets/d/1oEsY6tfYhXhA4B-eF0gLEQ7AICEPki0fn3pkbVF4-IY/edit
+>
+> Research folder:
 > https://drive.google.com/drive/folders/0ABT1UQ-yRA78Uk9PVA
 >
 > You can paste anything relevant you find, or add the Google Drive connector
@@ -244,31 +297,18 @@ search it.
 
 Skip to Step 7 with whatever the user provides.
 
-### Step 4a -- Stale-index exploration
-
-If access level is `full` **and** the index's `last_refreshed` date is more than
-90 days ago:
-
-1. Search Drive for recent research files using **unscoped** `fullText contains`
-   queries (do NOT use `parentId` -- it only matches direct children, not nested
-   folders, and the research repo is organized into year/quarter/project
-   subfolders). Combine keyword searches with date filters to find files modified
-   since `last_refreshed`.
-2. Compare titles against existing index entries.
-3. Surface new ones: "I found N research files in Drive not in the index yet.
-   Want me to add them?"
-4. For confirmed additions: extract metadata via `read_file_content` or ask the
-   user. Append to index.
-5. Update `last_refreshed`.
-
 ### Step 4b -- Complementary Drive search
 
 When access level is `full`, always run a Drive search as a second pass after
-the index search. Do not ask whether to run it; just do it. Drive surfaces
-content the index cannot: non-UXR artifacts (business cases, design reviews,
-competitor analyses, JTBD analyses, customer debriefs), recently added research
-not yet indexed, and adjacent project documents. The search is fast and the
-results are always additive, so there is no reason to skip it.
+the spreadsheet search. Do not ask whether to run it; just do it. Drive
+surfaces content the spreadsheet cannot: non-UXR artifacts (business cases,
+design reviews, competitor analyses, JTBD analyses, customer debriefs),
+research artifacts whose content matches but whose title doesn't, and adjacent
+project documents. The search is fast and the results are always additive, so
+there is no reason to skip it.
+
+When access level is `spreadsheet-only`, skip this step (the user can read
+the tracker but not the research folder).
 
 **Important -- do NOT use `parentId` for Drive searches.** The `parentId`
 parameter only matches direct children of a folder, not nested contents. The
@@ -281,13 +321,13 @@ Search approach:
 2. Run 3-5 keyword queries covering the core topic terms
 3. Deduplicate results by file ID
 4. Filter to Google Docs, Slides, PDFs, and folders
-5. Present with a note that results may include non-research docs
-6. For research docs not in the index, offer to add them
+5. Cross-reference against spreadsheet results to identify new findings
+6. Present with a note that results may include non-research docs
 
 ## Step 5 -- Present results with depth choice
 
-Show a compact results table combining UXR index matches and any user-provided
-prior research:
+Show a compact results table combining spreadsheet matches, Drive search
+results, and any user-provided prior research:
 
 ```
 Found N studies in the UXR Research Repository + M additional sources:
@@ -295,7 +335,8 @@ Found N studies in the UXR Research Repository + M additional sources:
 | # | Source | Title | Method | Date | Product | Key findings (excerpt) |
 |---|--------|-------|--------|------|---------|------------------------|
 | 1 | UXR    | ...   | ...    | ...  | ...     | ...                    |
-| 2 | User   | ...   | ...    | ...  | ...     | ...                    |
+| 2 | Drive  | ...   | ...    | ...  | ...     | ...                    |
+| 3 | User   | ...   | ...    | ...  | ...     | ...                    |
 ```
 
 If zero total results, say so and skip to Step 8.
@@ -306,7 +347,7 @@ Offer three depth levels:
 |---|---|---|
 | **Summary** | The table + a 2-3 sentence synthesis | No |
 | **Key findings** (default) | Above + full key findings per study + themed synthesis | No |
-| **Full context** | Above + read actual research artifacts from Drive | Yes |
+| **Full context** | Above + read actual research artifacts from Drive | Yes (`full` access) |
 
 Default to **Key findings**.
 
@@ -316,12 +357,15 @@ Only available when access level is `full`.
 
 For each study the user wants to explore deeper:
 
-1. Use `search_files` with the study title as a `fullText contains` query
-   (do NOT use `parentId` -- it only matches direct children, not nested folders)
-2. If found: `read_file_content` to read it
+1. Check if the spreadsheet entry has an artifact link (`Link to Research
+   Folder` on recent tab, `Artifact Link` on archive tab). If so, use
+   `read_file_content` with that file ID.
+2. If no link in the spreadsheet: use `search_files` with the study title as a
+   `fullText contains` query (do NOT use `parentId` -- it only matches direct
+   children, not nested folders)
 3. If multiple results: prefer Google Docs/Slides over other formats, and prefer
    files in known research year folders
-4. If not found: note it and fall back to index metadata
+4. If not found: note it and fall back to spreadsheet metadata
 
 **Data handling:** Apply this skill's data handling rules (see above). Extract
 only thematic findings and method summaries. Never copy participant names,
@@ -345,7 +389,8 @@ classify as sensitive and distill only.
 
 - Problem area: <from Step 2>
 - Search terms: <product, theme, keywords>
-- UXR studies found: N of <total> indexed
+- UXR studies found: N
+- Drive search results: P
 - Additional sources: M
 
 ## UXR Research Repository
@@ -354,7 +399,7 @@ classify as sensitive and distill only.
 
 - **Product area:** <product>
 - **Participant type:** <participant type>
-- **Key findings:** <from index or Drive artifact>
+- **Key findings:** <from spreadsheet or Drive artifact>
 - **Relevance:** <1-2 sentences on why this matters>
 
 ### <Study 2 title> ...
@@ -415,7 +460,7 @@ Append to `log`:
 ```yaml
 { date: <today>, actor: evidence-review,
   event: "Evidence review for '<problem area>'.
-          Found N UXR studies + M additional sources.
+          Found N UXR studies + P Drive results + M additional sources.
           Recorded K references on <step label>." }
 ```
 
@@ -440,22 +485,6 @@ Tell the user:
     UXR team to discuss a study."
   - _(PDLC only)_ "Add any additional prior work to the project with
     `project-add-file` or `project-add-reference`"
-
----
-
-## Adding new research to the index
-
-When a user wants to register a new UXR study (not search for one):
-
-1. Ask for the study details: title, description, product area, method,
-   participant type, date range, researcher(s), and key findings.
-2. If Drive MCP is available and the user provides a Drive link, use
-   `read_file_content` to extract/confirm metadata.
-3. Append the entry to `references/research-index.yaml`.
-4. Commit: `evidence-review: add <study title> to research index`.
-
-Triggers on: "add this research to the index", "register a new study",
-"I have new research to add".
 
 ---
 
