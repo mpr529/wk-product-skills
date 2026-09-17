@@ -1,0 +1,2341 @@
+# UXR Research Repository -- Local Index
+# Bootstrapped from: https://docs.google.com/spreadsheets/d/1oEsY6tfYhXhA4B-eF0gLEQ7AICEPki0fn3pkbVF4-IY/edit
+# To refresh: run check-prior-research with Drive MCP available and an index older than 90 days
+last_refreshed: '2026-09-03'
+source_spreadsheet: 1oEsY6tfYhXhA4B-eF0gLEQ7AICEPki0fn3pkbVF4-IY
+drive_root_folder: 0ABT1UQ-yRA78Uk9PVA
+studies:
+- title: Custom Role Concept Testing Round 1
+  description: Concept testing with 6 GRC PHX EAP customers. We tested 1 binary access pattern and  2 tri-state access patterns (indexed list with toggle plus drop-down and card-based canvas). We additionally
+    learned about expectations regarding new abilities and reactions to proposed role names.
+  key_findings: Primary UXR recommendations included terminating card-based explorations, continuing tri-state access modeling, and defaulting new functionality to off, creating a push notification to relevant
+    admins.
+  product: null
+  feature: null
+  theme: null
+  method: Concept Test
+  participant_type: [External - User]
+  date_start: 2025-09
+  date_end: 2025-09
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: Custom Role Concept Testing Round 2
+  description: 'Concept testing internally with 2 SuperAdmins and 2 eCSMs. We tested 2 custom role designs: toggle plus drop-down and button group. We also explored enterprise Access Admin needs'
+  key_findings: Primary UXR recommendations included committing to tri-state ability options, terminating button gropu explorations, and pairing with Content Design to provide more informative materials
+    regarding abilities and access levels.
+  product: null
+  feature: null
+  theme: null
+  method: Concept Test
+  participant_type: [Internal]
+  date_start: 2025-09
+  date_end: 2025-09
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: Custom Role Concept Testing Round 3
+  description: 'Concept testing with 4 internal eCSMs and 1 external bank customer. We tested tri-state access levels across 2 patterns: toggle plus drop-down and radio buttons and explored enterprise Access
+    Admin needs.'
+  key_findings: Primary UXR recommendations included committing to tri-state ability options, committing to toggle plus drop-down pattern, prioritizing custom roles at the organization level.
+  product: null
+  feature: null
+  theme: null
+  method: Concept Test
+  participant_type: [Internal, External - User]
+  date_start: 2025-09
+  date_end: 2025-10
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: Groups Discovery
+  description: Discovery interviews to understand current behaviors, perceptions, and pain points associated with Groups functionality. Conducted with \~13 participants - both internal CSMs and external
+    users. Goal
+  key_findings: '* Customers use groups for administrative efficiency, compliance, and better collaboration. * The strategy for group usage varies widely among organizations, from small to large. * Groups
+    rarely align with Active Directory structures, reflecting a need for flexibility. * Group membership is often not mutually exclusive, allowing users to be in multiple groups. * Customers mainly prefer
+    custom groups rather than using the available default groups.'
+  product: null
+  feature: null
+  theme: null
+  method: Discovery Interview
+  participant_type: [Internal, External Partner, External - User]
+  date_start: 2025-10
+  date_end: 2025-11
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: What we know about Projects
+  description: Review of key themes across 2 unmoderated surveys of Projects, n = 59.
+  key_findings: '* Anchor Projects value not on navigation, but on other reported value drivers. * For Projects to be a viable investment, we need to mitigate adoption risks appropriately.'
+  product: null
+  feature: null
+  theme: null
+  method: Concept Test
+  participant_type: [External - User, External Partner]
+  date_start: 2024-09
+  date_end: 2024-12
+  researcher: [Molly Rempe Joseph Wong (He/Him)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: 'Projects Access: UXR POV'
+  description: A POV document encouraging Projects to build and test an access hypothesis for Q1 testing towards MVP scope.
+  key_findings: Upon review, we have pivoted our working hypothesis from Model 1 (Projects as a Lens) to Model 3 (Projects Direct All Access)
+  product: null
+  feature: null
+  theme: null
+  method: null
+  participant_type: null
+  date_start: 2026-01
+  date_end: 2026-01
+  researcher: [Molly Rempe]
+  artifact_type: UXR POV
+  source_sheet: recent
+- title: MEMO Existing Evidence Review
+  description: The intention of this existing evidence review was to codify what we know to-date regarding MEMO across 11 past studies. The most meaningful existing data explored dashboard needs for MER
+    personas.
+  key_findings: '2 core workstreams required for MEMO in H1 2026: Portfolio and Project Overview Experiences and Project Definition'
+  product: null
+  feature: null
+  theme: null
+  method: Existing Evidence Review
+  participant_type: [External - User, Internal]
+  date_start: 2026-02
+  date_end: 2026-02
+  researcher: [Molly Rempe AJ Griffies (They/Them)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: Access Admin Executor / Persona
+  description: Documentation of the Access Admin's core job, job steps, desired outcomes, problem spaces, associated personas, and solution hypotheses
+  key_findings: A collection of solution hypotheses have been defined based on Access Admin's problem statements
+  product: null
+  feature: null
+  theme: null
+  method: JTBD
+  participant_type: [External - User]
+  date_start: 2025-03
+  date_end: 2026-02
+  researcher: [Molly Rempe]
+  artifact_type: Visual Artifact
+  source_sheet: recent
+- title: ERM JTBD ODI Survey
+  description: This is the ERM JTBD Outcome-Driven Innovation (ODI) survey study we conducted with 156 risk management professionals. This research informed our 2026-2027+ product strategy for Risk Management
+    solutions.
+  key_findings: '* The ERM software market has very high product maturity. This sets a high bar for us to compete and differentiate ourselves in the market. * Risk management professionals need to ensure
+    that ownership of risk assessments and mitigations is distributed to the functional leaders. To facilitate functional leader ownership, making it easy to respond to risk assessments, and making it quick
+    to consume mitigation decisions, are opportunities for us to provide compelling customer value. * Respondents were willing to spend more for great ERM software; how much more varies. * There is a very
+    high bar for market competitiveness, even at initial launch with early market segments. * The top two themes of challenges performing the JTBD were 1) lack of a risk-minded culture and 2) company objectives
+    competing with risk management.'
+  product: null
+  feature: null
+  theme: null
+  method: JTBD, Survey
+  participant_type: [External - User, External - Buyer/Decision Maker]
+  date_start: 2025-11
+  date_end: 2026-02
+  researcher: [Alex Iselin (He/Him)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: Report Generator Concept Evalutation
+  description: As Workiva shifts toward supporting ISSB and ESRS reporters, we tested whether a more structured, disclosure-centric drafting workflow would better meet regulatory reporting needs and provide
+    value to customers.
+  key_findings: 1.Contextual Drafting Resonated; Workflow Fragmentation Did Not 2\. Data-to-Disclosure Mapping Was a Clear Standout 3\. Traceability and Progress Visibility Are Critical 4\. Gaps Remain
+    in Qualitative and Aggregated Data Workflows
+  product: null
+  feature: null
+  theme: null
+  method: Concept Test
+  participant_type: [External - User]
+  date_start: 2026-01
+  date_end: 2026-01
+  researcher: [Marianne Conner (She/Her)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: Sales & Solution Consultant Perspectives on Next Gen GRC Solutions
+  description: In 2026, Workiva will begin selling the Next Generation of GRC (Next Gen GRC) to customers. Following the FUZE 2026 Next Gen GRC Enablement Training, Workiva gathered feedback from GRC sales
+    and solution consultants to assess seller confidence in the Next Gen GRC suite across Controls Management Standard (CMS), Audit Management Essentials (AME), and Risk Management Essentials (RME), including
+    understanding of the value proposition, competitive positioning, and the “why” behind Next Gen GRC. Insights were collected through an in-person worksheet (n=36) and a follow-up survey (n=12).
+  key_findings: While overall sentiment for the Next Gen solutions is highly positive—particularly for Risk Management Essentials (RME)—critical gaps exist in seller confidence regarding the competitive
+    positioning of Audit Management Essentials (AME). We must prioritize enablement materials to increase seller confidence and prevent sales friction.
+  product: null
+  feature: null
+  theme: null
+  method: Survey
+  participant_type: [Internal]
+  date_start: 2026-01
+  date_end: 2026-02
+  researcher: [Summer Whillock (She/Her) Joseph Wong (He/Him)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: CPX Perspectives on Next Gen GRC Solutions
+  description: In 2026, Workiva will begin selling the Next Generation of GRC (Next Gen GRC) to new customers and upgrading existing customers. Following the 2026 Next Gen GRC All-Day CPX Enablement training,
+    Workiva gathered feedback from GRC CSMs, PSMs, SAs, SEs, and others in CPX to assess confidence in the Next Gen GRC suite across Controls Management Standard (CMS), Audit Management Essentials (AME),
+    and Risk Management Essentials (RME), including understanding of the value proposition, competitive positioning, and the “why” behind Next Gen GRC. Insights were collected through a follow-up survey
+    (n=34).
+  key_findings: While there is strong internal belief in the Next Gen GRC vision, gaps in competitive positioning confidence, AME enablement, and core functional capabilities—particularly reporting, customization
+    flexibility, and scalability—must be addressed to reduce customer friction, strengthen upgrade confidence, and fully realize revenue potential across CMS, AME, and RME.
+  product: null
+  feature: null
+  theme: null
+  method: Survey
+  participant_type: [Internal]
+  date_start: 2026-02
+  date_end: 2026-02
+  researcher: [Joseph Wong (He/Him) Summer Whillock (She/Her)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: Comparison of Sales & CPX Perspectives on Next Gen GRC Solutions
+  description: To prepare for the exciting launch of the Next Generation of GRC (Next Gen GRC), Product and Product Marketing conducted Enablement Sessions for Sales & CPX teams to learn about the Next
+    Gen GRC suite of solutions (Controls Management Standard (CMS), Audit Management Essentials (AME), and Risk Management Essentials (RME)). A cross-functional research project engaged Sales team members
+    (n=36; n=12) and CPX team members (n=34) to 1) understand perceptions of the new solutions, and 2) identify possible areas of friction that Sales & CPX teams may encounter when engaging with prospects
+    and existing customers.
+  key_findings: Both Sales and CPX strongly believe in the Next Gen GRC direction. AI is seen as a true differentiator. CMS and RME inspire confidence. The opportunity for improvement is not to change the
+    product vision — but to tighten organizational alignment around competitive positioning, roadmap clarity, and AME scope and differentiation. We must prioritize enablement materials to increase Sales
+    & CPX confidence and prevent friction in conversations with prospects and existing customers.
+  product: null
+  feature: null
+  theme: null
+  method: Existing Evidence Review, Survey
+  participant_type: [Internal]
+  date_start: 2026-02
+  date_end: 2026-02
+  researcher: [Summer Whillock (She/Her) Joseph Wong (He/Him)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: Next Gen GRC Upgrade Research Summary
+  description: In 2026, Workiva will begin moving existing customers from the Graph platform to the Next Generation of GRC (Next Gen GRC). This report synthesizes insights from a four‑phase, mixed‑method
+    research initiative designed to optimize the customer transition to Next Gen GRC. The research engaged newly onboarded Graph customers (n=8) and Customer Advisory Board (CAB) members (n=25) with the
+    goal to identify strategies that will maximize positive customer and business outcomes, such as adoption, satisfaction, and expansion, while minimizing friction, churn risk, and operational disruption
+    during the transition.
+  key_findings: Customers are excited about Next Gen GRC, and believe in its future, but a successful transition to Next Gen GRC depends on reducing uncertainty, preserving trust in existing workflows,
+    and clearly linking new capabilities to efficiency gains, stakeholder confidence, and long-term business value. Aligning product investment, messaging, and upgrade execution around these principles
+    will accelerate adoption, protect revenue, and unlock long‑term growth.
+  product: null
+  feature: null
+  theme: null
+  method: Discovery Interview, Survey, Concept Test
+  participant_type: [External - User]
+  date_start: 2025-06
+  date_end: 2025-12
+  researcher: [Summer Whillock (She/Her)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: MEMO Implementation Discovery
+  description: Multi-Entity Management Reporting (MEMO) is a combination of Integrated Workflow Management (IWM), Projects, and Entity 360 applied to the Multi-Entity Reporting (MER) space. As we move towards
+    a July EAP and a September Amplify announcement, we utilized this 11-call study to increase confidence in UX/product requirements for Projects Setup.
+  key_findings: 'Decisions made included: Project setup will be a designed flow that we expect customers complete during EAP. \--\> Allowing project access deferment during project setup continues to be
+    a strong approach. \--\> Next, we have prioritized research regarding roll forward expectations and current-state frictions We have formally proposed the 3-tier access system. We will continue to evaluate
+    this approach with customers during future research.'
+  product: null
+  feature: null
+  theme: null
+  method: Discovery Interview
+  participant_type: [Internal, External - User, External Partner]
+  date_start: 2026-02
+  date_end: 2026-03
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: Sustainability Data Management Research - FKA "E-Ledger"
+  description: As Workiva rethinks how it stores and manages sustainability data — and works to unify its original sustainability and carbon experiences — the team set out to ensure we build something customers
+    actually need. We interviewed 12 internal SMEs and 6 current customers plus 1 partner to understand their challenges post data-collection, how they want to interact with their data, and what "great"
+    would look like for them.
+  key_findings: 'The current experience falls short in four key ways: Fragmented workflows, low trust in data quality and lineage, limited analytical insight, and difficulty managing data for and from external
+    parties (suppliers, auditors) are all significant pain points customers navigate today — largely outside of Workiva. Customers want Trust, Understand, and Act — not just Disclose: They need confidence
+    that their data is complete and correct. They want to see it in the context of their business, their goals, and their peers. And they want to track progress and share findings beyond the platform. These
+    needs are not being met today. Workiva is seen as a "last mile" reporting system — but customers are open to more: Many participants described Workiva as the place data lands once it''s ready to publish.
+    However, reactions to our low-fidelity concepts suggest real appetite for a more capable sustainability management experience, provided it meets a high bar.'
+  product: null
+  feature: null
+  theme: null
+  method: Discovery Interview, Concept Test
+  participant_type: [External - User]
+  date_start: 2026-02
+  date_end: 2026-04
+  researcher: [Marianne Conner (She/Her)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: Roll Forward State of the Union
+  description: This study is a state of the union review of roll forward definition, best practices, and Product teams that are actively thinking about advancing roll forward experiences on Workiva.
+  key_findings: 'The roll forward persona is the Manager in FR. The core job for roll forward is to establish a trustworthy, audit-ready starting point for a new reporting lifecycle. For Multi-Entity Reporting
+    (MER), there are 4 parts of roll forward: file, data, content, and xbrl roll forward. There are 3+ teams actively thinking about roll forward in H1 2026'
+  product: null
+  feature: null
+  theme: null
+  method: Existing Evidence Review
+  participant_type: [Internal]
+  date_start: 2026-04
+  date_end: 2026-04
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: EMEA CAB/London Accelerate - Sustainability & Qualitative Data
+  description: To better understand the qualitative data needs of European sustainability reporting customers, we spoke with three customers at the Workiva Accelerate London event. Each conversation began
+    with an interview exploring how they compose and manage qualitative data, their key needs, and the challenges they face. Participants were then shown a prototype featuring qualitative data handling
+    functionality and asked to share their feedback.
+  key_findings: A set of user needs outlined in the report. In the report we've noted which needs are met by a forthcoming feature and which are not (Sustainability Report Generator)
+  product: null
+  feature: null
+  theme: null
+  method: Discovery Interview
+  participant_type: [External - User]
+  date_start: 2026-06
+  date_end: null
+  researcher: [Marianne Conner (She/Her)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: AI Workshop - Sustainability CAB June 2026
+  description: 'This CAB workshop had two goals: understand how sustainability teams are currently using AI in their workflows, and gather customer signal on which proposed Workiva AI features would deliver
+    the most value. Participants reviewed 12 agents proposed by Workiva and voted on their 3 most valuable.'
+  key_findings: CAB members are much more open to using AI tools in their work than they were at the last CAB meeting in Sept 2025. They ranked their favorite proposed Workiva agents, with the "framework
+    mapper" concept rated the most valuable.
+  product: null
+  feature: null
+  theme: null
+  method: Workshop
+  participant_type: [External - User]
+  date_start: 2026-06
+  date_end: null
+  researcher: [Marianne Conner (She/Her)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: GRC Reporting Vision
+  description: Workiva’s GRC Product team initiated this research to evaluate whether the proposed "Inquiry, Oversight, and Reporting" framework resonates with customers as an accurate reflection of their
+    Reporting workflows for the Next Gen GRC platform.This foundational research was executed early to validate user mental models, mitigate adoption risk, and guide platform data architecture before committing
+    to technical implementation. We conducted semi-structured qualitative sessions with n = 9 internal VPs, audit directors, and senior managers, which combined retrospective walkthroughs of board reports
+    with an mental model card sort activity.
+  key_findings: The research strongly confirmed the core framework; the proposed Inquiry, Oversight, and Reporting model resonates universally across all participating customers as an accurate reflection
+    of the audit lifecycle. However, the single most critical platform gap is that transitions between these modes consistently break context continuity
+  product: null
+  feature: null
+  theme: null
+  method: Discovery Interview
+  participant_type: [External - User]
+  date_start: 2026-06
+  date_end: null
+  researcher: [Joseph Wong (He/Him)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: GRC Remediation AI CAB Session
+  description: 'Following an initial text-heavy proof of concept (PoC) developed using Agent Factory, the GRC Remediation team needed to evaluate which AI automation model best balances operational trust
+    with capability uplift to inform core product decisions ahead of the Amplify. The study evaluated three AI models presented to n=22 (pre) & n=18 (post) GRC Customer Advisory Board (CAB members): Concept
+    A (Assistant), Concept B (Teammate), and Concept C (Program Manager).'
+  key_findings: 'Across 22 CAB participants, a clear, near-universal trust framework emerged: participants are enthusiastic about AI issue drafting, summarization, and root cause analysis, but draw a firm
+    boundary rejecting autonomous external communication or state-changing actions without oversight. Post-session exposure drove a massive shift in adoption intent toward the Teammate model (15 of 18 likely/absolutely),
+    while the fully autonomous Program Manager model was largely rejected (7 of 18 unlikely) due to compliance and trust risks.'
+  product: null
+  feature: null
+  theme: null
+  method: Concept Test, Discovery Interview, Survey
+  participant_type: [External - User]
+  date_start: 2026-06
+  date_end: null
+  researcher: [Joseph Wong (He/Him)]
+  artifact_type: Report/Summary
+  source_sheet: recent
+- title: '[Guest User] Dummy Amplify Press Release Survey'
+  description: We have heard from multiple product teams leveraging Tasking that there is appetite for a lower friction experience to complete tasks for casual users (A user who interacts with Workiva for
+    targeted work; they don’t require full platform functionality to be successful). To continue discovery on this pain point, we launched a short-term internal survey to gather first impressions of product
+    value for [Guest Tasks] Amplify product announcement. 43 individuals across 7 roles and 5 solution spaces took the survey. This report covers the personas, user problem spaces, and themes from 2 of
+    the questions (perceived impact and current blockers).
+  key_findings: null
+  product: [Audit, Certifications, 'ESG (Environmental, Social, and Governance)', Financial Reporting, Policies and Procedures, SOX, TPRM (Third Party Risk Management)]
+  feature: [Tasks]
+  theme: [Low-touch user experience]
+  method: null
+  participant_type: [Internal - Client Services (SAs), 'Internal - Customer Success (CSMs/PSMs, Support)', Internal - Engineering, Internal - Marketing, Internal - Product (PM + UX), 'Internal - Sales (SEs,
+      Sellers)']
+  date_start: 2024-04
+  date_end: 2024-04
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: A Lightweight MSP Competitive Analysis
+  description: 'This is a lightweight competitive analysis of MSP marketing across some competitors (e.g., Microsoft and AWS). Themes * Significant MSP onboarding/marketing material across the competitors
+    seen here. They answer Why MSP, How MSP, and How long to MSP. A few even shared a persona model to demonstrate that they understood how different client teams have different needs. What this means for
+    us: the ''if you build it, they will come'' mentality might not hit home as much as we''re anticipating. * Overall consolidation of value. Building, monitoring, program management, project management,
+    quotes and billing, security, etc. One-off aha moments * Thomson Reuters provides a template experience but it is too rigid to be successful. Might be useful to dig in here as a starting point for content
+    templatization. *Microsoft offers a ''preview audience'' function for their marketplace where an MSP can showcase an offering to a segment. This is offered in addition to a private marketplace concept.
+    * AWS has 402 partner success stories (in video or case study format) on their website.'
+  key_findings: null
+  product: [All, Builder 2.0, Marketplace (Builders/Partners)]
+  feature: ['Content Administration (Home, Files, landing page)', 'Org and Workspace Administration (Users, Roles)']
+  theme: [Self-sufficiency]
+  method: Competitive Analysis
+  participant_type: [N/A]
+  date_start: 2023-12
+  date_end: 2023-12
+  researcher: [Molly Rempe]
+  artifact_type: Visual Artifact
+  source_sheet: archive
+- title: 'Accelerate SSO Pilot: New Logos'
+  description: '**Project Background:** SSO [Required] delivers a more seamless Workiva customer experience. One key reason is that it removes the friction of username and password.Multiple teams (CPX,
+    Tech Team, Product Insights) are working together to improve SSO adoption. This group will pursue 3 pilots to inform longitudinal process and knowledge improvements aimed to increase SSO adoption across
+    our customer base. This report highlights learnings from Pilot 3: New Logos **Pilot 1 Objectives and Results** - Build Customer Empathy --\> Identified recs and hypotheses for future improvements -
+    Increase SSO Adoption --\> Pilot 3 adopted SSO 7% more than baseline - Increase Login Success Rate --\> Pilot 3 had 5% higher login success rate than baseline.'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Customer]
+  date_start: 2024-09
+  date_end: 2024-10
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Accelerate SSO: Internal Knowledge Synthesis'
+  description: 'Project Background: We have a strong hypothesis that Single Sign On (SSO, like Okta) delivers a more seamless customer experience. Historically, we have been reactive instead of proactive
+    towards customer adoption, but this year we''re making a concerted effort to increase adoption; this effort includes CPX, Tech Team, and Product Insights. Research Goal: Get a baseline understanding
+    of what we know about customer sentiment, knowledge, and adoption blockers via internal CPX SME interviews. This represents prework before 3 external-facing CPX-led pilots. So what: This quick internal
+    study helped the team build out hypotheses that may help us increase SSO adoption. These hypotheses fell into two categories: 1. Increase CSMs’ ability to speak knowledgeably about SSO on early engagement
+    calls. 2. Evolve process and product to better target unlikely adopters earlier.'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: [Low-touch user experience]
+  method: Discovery interview
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2024-05
+  date_end: 2024-06
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Access Control Comparison across Products
+  description: This is a comparator / competitive review of access control functionality across Salesforce, Microsoft Azure, GoogleDocs, AuditBoard, Caseware, Workday, GCP (Google Cloud Platform) and Workiva.
+    The matrix is linked to individual company vs. Workiva overviews for more details.
+  key_findings: null
+  product: [All]
+  feature: ['Org and Workspace Administration (Users, Roles)', Permissions]
+  theme: null
+  method: Competitive Analysis
+  participant_type: [N/A]
+  date_start: 2025-01
+  date_end: 2025-01
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Advanced Search Desk Research & Concept Test Summary
+  description: 'The goal of this research is to determine current user pains around finding content, as well as which search features will help users find their desired content with ease and efficiency.
+    This deck explains why advanced Search is important, what advanced Search will provide our customers and partners, as well as how we can make this happen. Highlights: -Current Search does not scale
+    with Workiva user needs, -There is a need to search within and across files, workspaces, and organizations & to specify the scope of each search, -Users want a cohesive feel across all experiences of
+    the platform, however, the global search concept was not clear, -Users want to find items by specifying conditions (e.g., filters) and want the preview of Search results to be clear and relevant'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: [Navigation]
+  method: Concept testing / validation interview, Discovery interview, Existing Evidence Review
+  participant_type: [External - Customer, External - Partner, Internal - Audit / Risk / Compliance, 'Internal - Sales (SEs, Sellers)']
+  date_start: 2023-06
+  date_end: 2023-08
+  researcher: [Summer Whillock]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: AI V2 Research
+  description: We conducted seven one-hour semi-structured customer calls with multiple external participants from the Financial Reporting, ESG, and GRC space. These interviews combined discovery and concept
+    testing to gather qualitative insights on user behaviors and preferences towards Workiva’s AI for the upcoming V2.
+  key_findings: null
+  product: [AI]
+  feature: [AI]
+  theme: null
+  method: Analytics, Concept testing / validation interview, Discovery interview, Survey
+  participant_type: [External - Customer]
+  date_start: 2024-06
+  date_end: 2024-06
+  researcher: [Max Wechsler-Azen]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Amplify 2022: UX Research Booth Findings'
+  description: The UXR Amplify booth had 4 research activities and collected over 160 individual responses. Research questions spanned across all of the Workiva experience. This deck encapsulates everything
+    we learned.
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Concept testing / validation interview, Concept testing / validation survey, Survey, Usability test, Workshop (activity based; e.g. co-design, mapping)
+  participant_type: [External - Customer, External - Partner, External - SME]
+  date_start: 2022-09
+  date_end: null
+  researcher: [Courtney Donnelly, Jillian Berger, Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Amplify 2023: UX Workshop'
+  description: UX hosts a research booth called “The Workshop” and plans number of activities to engage with customers and collect insights about how they use the platform.
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Customer]
+  date_start: 2023-09
+  date_end: null
+  researcher: [Benjamin Basseches, Marianne Conner, Max Wechsler-Azen]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Amplify 2024: Research Lab Findings'
+  description: The UXR Amplify booth had 7 research activities and collected over 127 individual responses. Research questions spanned across all of the Workiva experience. This deck encapsulates everything
+    we learned.
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2024-09
+  date_end: null
+  researcher: [Joseph Wong, Courtney Donnelly, Mackenzie Totten, Molly Rempe, Summer Whillock]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Audit forms feedback: Pendo survey'
+  description: Pendo survey with open text field gathering feedback on Audit forms. Set the start date to October 24, 2022 on the Pendo poll responses page. If you have an issue accessing the data, slack
+    \#support-pendo-guides.
+  key_findings: null
+  product: [Audit]
+  feature: [Issue management / Remediation]
+  theme: [User Interface / Look-and-feel]
+  method: Survey
+  participant_type: [External - Customer]
+  date_start: 2022-10
+  date_end: null
+  researcher: [Sarah Heilman]
+  artifact_type: Dashboard
+  source_sheet: archive
+- title: Audit Simplicity Benchmarking Usability Testing
+  description: 'Benchmarking usability study on creating new audits: - Audit creation - Opening the new audit and input basic information - Create a phase, procedure group, and procedure - Create a test
+    step for the audit'
+  key_findings: null
+  product: [Audit]
+  feature: null
+  theme: null
+  method: Usability test
+  participant_type: [External - Customer, External - SME]
+  date_start: 2019-12
+  date_end: 2020-02
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Automations Home, Phase 1 Opportunity based discovery - Central Administration
+  description: Discovery demonstrating use and understanding of automations and automation management.
+  key_findings: null
+  product: [GSR (Global Statutory Reporting), Management Reporting, SEC]
+  feature: ['Content Administration (Home, Files, landing page)']
+  theme: [Navigation, Self-sufficiency]
+  method: Concept testing / validation interview
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2022-09
+  date_end: 2022-09
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Better Together - SEC + ESG Preliminary Research Findings
+  description: 'Preliminary research via internal interviews about how SEC and ESG teams work together. Objective: identify customer challenges and product opportunities that, if invested in, will unlock
+    maximal customer and Workiva business impact.'
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)', SEC]
+  feature: null
+  theme: null
+  method: Discovery interview, Existing Evidence Review
+  participant_type: [Internal - Client Services (SAs), Internal - Finance]
+  date_start: 2023-01
+  date_end: 2023-02
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Better Together - SEC + ESG Research Findings
+  description: Better Together research is aimed at enhancing our customers’ ability for teams to collaborate and share information with one another across our ‘trifecta’ of financial reporting, ESG reporting,
+    and GRC. In Q1 2023, we learned about how SEC and ESG reporting teams work together and share information with each other.
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)', SEC]
+  feature: [Solution Density]
+  theme: ['Better Together (Connected FR, ESG, GRC)', Solution density / bundling]
+  method: Discovery interview
+  participant_type: [External - Customer, Internal - Client Services (SAs), Internal - Finance]
+  date_start: 2023-02
+  date_end: 2023-03
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Broken Queries Usability Testing Report
+  description: 'Six Workiva Solution Architects (SAs) were recruited to participate in a brief usability study to evaluate the new Broken Query experienced. Through User Zoom, SAs were given two tasks to
+    complete through an interactive Figma prototype while thinking out loud. After completing the task, they were asked the following questions: How difficult or easy was it to complete the task? Please
+    explain your rating. How confident did you feel that the selections you made would take you to the right place? Please explain your rating. Were there any places where you were not confident making
+    a selection? Is there anything that you would like to have changed to make this experience easier for you?'
+  key_findings: null
+  product: [Wdata]
+  feature: [Wdata - Queries]
+  theme: [Navigation, User Interface / Look-and-feel]
+  method: Usability test
+  participant_type: [Internal - Client Services (SAs)]
+  date_start: 2022-10
+  date_end: 2022-10
+  researcher: [Max Wechsler-Azen]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Builder 2.0 Internal Builders
+  description: Map current building workflows (e.g., steps, tools, pain points, time scales) and future building wants/needs. Create baseline builder journeys to show to external builders for continued
+    research.
+  key_findings: null
+  product: [All, 'GRC (Governance, Risk & Compliance) - General / All Solutions']
+  feature: null
+  theme: null
+  method: Workshop (activity based; e.g. co-design, mapping)
+  participant_type: [Internal - Client Services (SAs), Internal - Engineering, 'Internal - Sales (SEs, Sellers)']
+  date_start: 2022-02
+  date_end: 2022-04
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Builder 2.0 SE Journey Mapping
+  description: 1-hour long workshops with small groups of SEs across the company and representative of the varied industries/reporting needs of our customers. Map current building workflows (e.g., steps,
+    tools, pain points, time scales) and future building wants/needs.
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Workshop (activity based; e.g. co-design, mapping)
+  participant_type: ['Internal - Sales (SEs, Sellers)']
+  date_start: 2022-02
+  date_end: 2022-03
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Capital Markets thrv Jobs to be Done
+  description: 'Thrv interviewed attorneys & counsels working on the job "Execute successful IPO filings for your clients" Keywords: lawyer, counsel, IPO, private-to-public, printer, vdr, fp, law firms,
+    access control,P2P, legal, jtbd'
+  key_findings: null
+  product: [Capital Markets]
+  feature: null
+  theme: null
+  method: Jobs to be Done
+  participant_type: [External - SME]
+  date_start: 2023-01
+  date_end: 2023-04
+  researcher: [Aylin Selcukoglu, Ellen Connor]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: CDP Questionnaire - 2024 Feedback Survey Results
+  description: This survey aimed to understand what the process was like for responding to CDP this year, and understand how Workiva might help in 2025.
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Customer]
+  date_start: 2024-12
+  date_end: 2024-12
+  researcher: [Marianne Conner]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: CDP Questionnaire feature Validation Summary - March 2023
+  description: CDP Questionnaire features are on a tight timeline, and there is not much room to pivot, or add new functionality, that said, we wanted to ensure users didn’t see anything glaringly wrong
+    with the solution, and see if there were any areas where small lift changes (like copy updates) could improve the experience. This short summary documents high level learnings from 3 calls.
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: null
+  theme: null
+  method: Concept testing / validation interview
+  participant_type: [External - Customer]
+  date_start: 2023-02
+  date_end: 2023-03
+  researcher: [Marianne Conner]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Centri MSP Journey Mapping Call
+  description: 60-minute call with Centri - a capital markets partner/MSP in North America focused on past due filings. We spoke with one of their implementation team members about personas, actions, and
+    pain points associated with their MSP offering.
+  key_findings: null
+  product: [Capital Markets]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Partner]
+  date_start: 2023-03
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: Certifier Beta 1 Results
+  description: 'The team ran a small closed beta (11 orgs) to pilot basic Certifier functionality (1 signer, 1 approver, simple text). We tested 3 certification actions: create and run; sign; approve. The
+    goals were to: - Identify usability blockers - Evaluate satisfaction - Decide confidence before general availability.'
+  key_findings: null
+  product: [Certifications]
+  feature: [Certifier / Certifications]
+  theme: null
+  method: Concept testing / validation interview, Survey
+  participant_type: [External - Customer]
+  date_start: 2022-11
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Chains Navigation Usability Study
+  description: The current navigation model to Chains is difficult. It is a multi-click process, unlike the one click access from Wdata to Wdesk. With the addition of our slow loading page time, these multi-clicks
+    lead to nearly a minute-long navigation to a core piece of platform functionality. This research will help us evaluate the severity of this problem and determine if the new prototype design changes
+    are appropriate to address it.
+  key_findings: null
+  product: [Chains]
+  feature: null
+  theme: null
+  method: Usability test
+  participant_type: [External - Customer]
+  date_start: 2023-03
+  date_end: 2023-04
+  researcher: [Joseph Wong, Max Wechsler-Azen, Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Chart Properties Usability Testing
+  description: Assess the overall usability of the RHP/Chart Properties Panel in an unmoderated, remote usability session in UserTesting. Assess if users are able to create/modify a chart from scratch with
+    relative ease. Assess the amount of time it takes to create a chart from scratch and to modify an existing chart. Success to build a chart that portrays what they need it to portray Time spent on the
+    task. A success rate would be completion of the tasks in less than 1 minute. Determine if users can easily find the chart properties panel and features within it (e.g., adjusting legend, adjusting spacing
+    between labels, adding labels, etc.) Determine if users can easily locate and utilize the different functions within the chart properties panel Determine if users can edit chart features (e.g., font
+    size) utilizing the toolbar.
+  key_findings: null
+  product: [Spreadsheets]
+  feature: [Chart Properties]
+  theme: [Customization vs. Out-of-the-box, Navigation, Self-sufficiency]
+  method: Usability test
+  participant_type: [External - SME]
+  date_start: 2020-11
+  date_end: 2020-12
+  researcher: [Courtney Tintzman]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Chief Audit Executive Persona Kit
+  description: Persona kit for the Chief Audit Executive, primary buyer for our SOX, Audit, and maybe ERM solutions. Created by portfolio marketing team (Dana Williams), based on research with internal
+    SMEs, customers, and third party research
+  key_findings: null
+  product: [Audit, ERM (Enterprise Risk Management), SOX]
+  feature: null
+  theme: null
+  method: Personas
+  participant_type: [External - Customer, Internal - Audit / Risk / Compliance, Internal - Marketing]
+  date_start: 2023-01
+  date_end: null
+  researcher: [Benjamin Basseches, Dana Williams]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Cohen & Company MSP Journey Mapping Call
+  description: 60-minute call with Cohen & Company - a financial services partner/MSP in North America focused on private equity/funds management. We spoke with one of their implementation team members
+    about personas, actions, and pain points associated with their MSP offering.
+  key_findings: null
+  product: [Capital Markets]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Partner]
+  date_start: 2023-03
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: 'Collect evidence in a mobile app discovery: Pendo survey'
+  description: Pendo survey gathering input about the desire for collecting evidence via a mobile app. Set the start date to June 26, 2023 on the Pendo poll responses page. If you have an issue accessing
+    the data, slack \#support-pendo-guides.
+  key_findings: null
+  product: [Audit]
+  feature: [IR - Data, IR - Requests]
+  theme: [Self-sufficiency]
+  method: Survey
+  participant_type: [External - Customer]
+  date_start: 2023-06
+  date_end: null
+  researcher: [Benjamin Basseches, Paul Gentile]
+  artifact_type: Dashboard
+  source_sheet: archive
+- title: Comments Heuristic Evaluation
+  description: This report is an aggregation of the usability issues and recommendations from the following UX team members that performed individual evaluations on commenting in documents.
+  key_findings: null
+  product: [Documents]
+  feature: [Comments]
+  theme: null
+  method: Heuristic evaluation
+  participant_type: [Internal - Product (PM + UX)]
+  date_start: 2020-12
+  date_end: 2020-12
+  researcher: [Courtney Tintzman]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Compiled SOX & Audit qual satisfaction data - For 2023 roadmap input
+  description: A roll-up / meta-analysis of multiple sources of qualitative customer satisfaction and usability data (SolSat, CSAT, PURE). Data reviewed up until Q2 2023. It identifies the highest priority
+    areas for improvement in SOX & Audit based on customer satisfaction comments, intended to be used as an input to H2 2023 roadmap planning.
+  key_findings: null
+  product: [Audit, SOX]
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Customer]
+  date_start: 2023-05
+  date_end: 2023-05
+  researcher: [Benjamin Basseches, Kelsey Gobber]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ConfigUI View Builder Concept Validation Report
+  description: We tested ConfigUI View Builder prototypes with 10 SAs/SEs to inform design decisions for create, view builder, and view management experiences.
+  key_findings: null
+  product: [ConfigUI]
+  feature: null
+  theme: [Navigation, User Interface / Look-and-feel]
+  method: Concept testing / validation interview, Concept testing / validation survey
+  participant_type: [Internal - Client Services (SAs), 'Internal - Sales (SEs, Sellers)']
+  date_start: 2022-08
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ConfigUI- Assign to Home
+  description: ConfigUI has a new feature called Interfaces which will allow builders to configure a dashboard, with the goal of eventually designating it as Home for subsets of users. The overarching goal
+    of this concept test is to assess and improve our current MVP designs by understanding the unique needs and preferences of builders, partners, and end-users when engaging with Interfaces.
+  key_findings: null
+  product: [ConfigUI]
+  feature: null
+  theme: null
+  method: Concept testing / validation interview
+  participant_type: [External - Customer]
+  date_start: 2023-06
+  date_end: 2023-07
+  researcher: [Joseph Wong]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Connected Processes Usability Testing
+  description: 'Assess the overall usability of the initial release of Connected Processes, benchmark usability, and identify top usability pain points for improvement. High Level Takeaways: Classic Data
+    Collection Experience helped user understanding of a ‘Process’, however their mental models were in line with Tasks/Classic templates/Certs and did not have a significant impact on task pass rates.
+    Users were able to learn and recover from several aspects of the builder, and feel optimistic about the feature post-session. Identified usability issues include: creating a new process, renaming the
+    process, the initial call to action in the builder, and section/subsection understanding. Other field items were generally understood and had positive feedback.'
+  key_findings: null
+  product: [Next Gen]
+  feature: [Processes]
+  theme: null
+  method: Usability test
+  participant_type: [External - Customer]
+  date_start: 2020-08
+  date_end: 2020-08
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Connector Studio August Concept Testing with Internal Builders
+  description: 'Research Questions: * What are internal builders'' current perceptions of connectors and why? * What are internal builders’ initial reactions to the mocks (CS concept and connector editor)?
+    * If given the capability, would they want to manage their own set of connectors? Why or why not? Executive Summary: * The builders we spoke with for this study were enthusiastic about the Connector
+    Studio concept because it addresses current builder pain points and promises to get more connectors available to market faster than current-state. * It is important to note that Connector Studio will
+    only provide functionality for a small subset of builders because it requires a level of API proficiency that is not common within our implementation teams.'
+  key_findings: null
+  product: [Chains]
+  feature: [Connector Studio]
+  theme: null
+  method: Concept testing / validation interview
+  participant_type: [Internal - Client Services (SAs), Internal - Engineering]
+  date_start: 2022-08
+  date_end: 2022-08
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Connector Studio July Concept Testing with Consulting Partners
+  description: 'Research Questions: * When are consulting partners'' current perceptions of connectors and why? * What are consulting partners’ initial reactions to the mocks? * If given the capability,
+    would consulting partners want to manage their own set of connectors? Why or why not? Executive Summary: This study did not confirm a strong consulting partner value prop for Connector Studio.'
+  key_findings: null
+  product: [Chains]
+  feature: [Connector Studio]
+  theme: null
+  method: Concept testing / validation interview
+  participant_type: [External - Partner]
+  date_start: 2022-07
+  date_end: 2022-07
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Connector Studio: Consulting Partner Pain Survey'
+  description: In this small sample survey, our goal was to measure if there was significant appetite to externalize connector studio to consulting partners. Based on survey data, we recommend de-prioritizing
+    development work for GA-grade Connector Studio until we have enough evidence to suggest which partner type(s) would significantly benefit from this tool.
+  key_findings: null
+  product: [Chains]
+  feature: [Connector Studio]
+  theme: null
+  method: Survey
+  participant_type: [External - Partner]
+  date_start: 2022-12
+  date_end: 2023-01
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Consulting/Implementation Partners & Accelerators Internal Research
+  description: 'This was an internal discovery study across 8 consulting/implementation partner teams (PSMs and Account Owners): Deloitte NA, Embark, KPMG, Clearview, FHBlack, Clearsulting, PwC NA, and
+    Lionpoint. We learned about partner differentiation and motivators / detractors for partners to build accelerators with Workiva. The study yielded 3 recommendations: (1) Design and test experiences
+    that enable partners to showcase accelerators in a non-public way; (2) Empower accelerator marketing materials to highlight use cases, speedy deployment/time savings, and low costs; (3) Focus potential
+    accelerator build conversations around repetitive building use cases and partner-led building incentive.'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2023-03
+  date_end: 2023-05
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Controls Performance Monitoring (CPM) - Product Discovery and Concept Testing
+  description: This was a rapid research study with 4 current SOX/CM customers that combined a discovery interview approach to learn about current CPM processes and challenges along with a concept testing
+    approach to gauge resonance and reactions to a design concept. Recruiting was informed by users who had submitted feedback in the past about their CPM process and Workiva's CPM capabilities. This research
+    informed the design and development work for CPM in Q1.
+  key_findings: null
+  product: [SOX]
+  feature: null
+  theme: null
+  method: Concept testing / validation interview, Discovery interview
+  participant_type: [External - Customer]
+  date_start: 2024-12
+  date_end: 2024-12
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Create New Audit from Existing Audit Usability Testing
+  description: Overview Our goal is to test the usability of the proposed new user interface for creating a new audit from an existing audit in the database for Audit Management, referred to as the “Create
+    Audit from Existing” dialog. We will test with 5 CSMs who have expertise with the audit database and creating audits from existing audits. Currently, creating a new audit from an existing audit includes
+    the option to copy over permissions, PBC requests, and spreadsheets from the existing audit to the new audit. The new interface being evaluated will change the interactions for those options, and also
+    include the option to copy over Connected Files. Connected Files is a new feature that enables users to associate and access existing Wdesk documents directly on a field of a database form. Purpose
+    - Evaluate the usability of the Create New Audit from Existing dialog - Gather feedback on the interactions - Identify additional ways to enhance the Create New Audit from Existing experience
+  key_findings: null
+  product: [Audit]
+  feature: null
+  theme: null
+  method: Usability test
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2020-03
+  date_end: 2020-04
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Cross-Document Blacklines Usability Testing
+  description: 'Overview Cross-document blacklines will offer value for global statutory reporting customers as a way to visually see how each entity’s stat report differs from the master narrative. It
+    also has the potential to offer value across all of our solutions. We have high confidence in customer value across a range of customer types and solutions, due to it being the single most requested
+    Wdesk feature. The long history with this JIRA ticket (created in 2010 and has nearly 300 comments) captures many of these requests: https://jira.atl.workiva.net/browse/BH-698 Purpose The purpose of
+    this study is not to evaluate the value of cross-document blacklines, as we have high confidence in the value. Instead, the purpose of this study is to evaluate the proposed design’s discoverability
+    and usability via a basic usability test. The design has 3 paths to choose from in order to generate a cross-document blackline: a) Right-clicking a document in Wdesk Home and selecting blackline. b)
+    Selecting two documents in Home, and selecting blackline from a new Actions menu in the tabbed toolbar. c) Creating a blackline from the history panel from within a document.'
+  key_findings: null
+  product: [Documents, GSR (Global Statutory Reporting)]
+  feature: [Blacklines]
+  theme: null
+  method: Usability test
+  participant_type: [Internal - Client Services (SAs), 'Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2020-01
+  date_end: 2020-01
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: CSRD Readiness Discovery Summary
+  description: Companies who are subject to the CSRD will need to start preparing so they are ready to publish when the time comes. This preparation is very similar to current ESG reporting process, with
+    a few new steps, detailed in this summary.
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Customer]
+  date_start: 2022-12
+  date_end: 2023-04
+  researcher: [Marianne Conner]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Custom alerts and reminders: Pendo discovery survey \#1'
+  description: Discovery survey on Workiva's request notifications. Set start date to July 19, 2023. If you have an issue accessing the data, slack \#support-pendo-guides.
+  key_findings: null
+  product: ['GRC (Governance, Risk & Compliance) - General / All Solutions']
+  feature: [IR - Requests]
+  theme: [Self-sufficiency]
+  method: Survey
+  participant_type: [External - Customer]
+  date_start: 2023-07
+  date_end: null
+  researcher: [Tom Vance]
+  artifact_type: Dashboard
+  source_sheet: archive
+- title: 'Custom alerts and reminders: Pendo discovery survey \#2'
+  description: Discovery survey on Workiva's request notifications. Set start date to July 19, 2023. If you have an issue accessing the data, slack \#support-pendo-guides.
+  key_findings: null
+  product: ['GRC (Governance, Risk & Compliance) - General / All Solutions']
+  feature: [IR - Requests]
+  theme: [Customization vs. Out-of-the-box, Self-sufficiency]
+  method: Survey
+  participant_type: [External - Customer]
+  date_start: 2023-07
+  date_end: null
+  researcher: [Tom Vance]
+  artifact_type: Dashboard
+  source_sheet: archive
+- title: Custom Fields and Dashboards via Outline Labels
+  description: 'Research Questions: * How do customers use outline labels today? * What are current pain points? * What are participant reactions to the concept? * What did participants cite as adoption
+    risks? * What data would be most valuable to surface on this type of dashboard? Executive Summary: This research supports the continued investment in adding relevant metadata to feed into reports and
+    dashboards. Key risk: Some customers relied on commenting and/or tasking functionality to indicate status outside of outline labels. Does outline label functionality need to be better/easier than commenting
+    and/or tasking to support adoption?'
+  key_findings: null
+  product: [Documents, Presentations]
+  feature: null
+  theme: null
+  method: Concept testing / validation interview
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2022-07
+  date_end: 2022-08
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Designed Reporting Personas
+  description: This is an unfinished first draft of personas for designed reporting.
+  key_findings: null
+  product: [ESEF]
+  feature: null
+  theme: null
+  method: Discovery interview, Survey
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2020-09
+  date_end: 2020-09
+  researcher: [Alex Iselin]
+  artifact_type: Visual Artifact
+  source_sheet: archive
+- title: Doc Formatting Heuristic Evaluation Presentation
+  description: Heuristic evaluation to find the usability issue of importing and formatting documents
+  key_findings: null
+  product: [Documents, Next Gen]
+  feature: [Documents - Design]
+  theme: null
+  method: Heuristic evaluation
+  participant_type: [Internal - Product (PM + UX)]
+  date_start: 2021-12
+  date_end: 2021-12
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Email feedback Idea Ticket Analysis
+  description: 'We sourced idea tickets related to system generated emails on behalf of Workiva. We identified key themes relating to trust, navigation, volume and frequency of emails, styling, and customization.
+    Anyone can access an aggregated dashboard in LookerStudio to see relevant tickets by product and/or themes. We believe as a result of this analysis that: 1. Task emails should have a standard design
+    2. Current email styles are mistaken for phishing attempts or spam 3. Creators and managers want to be notified when things are completed, for managers who are not continually in Workiva they would
+    like additional email notifications at key completion points throughout the process 4. Creators are lacking understanding for when users are out-of-office. Using emails as a means of inciting action
+    in the platform are ineffective when they are delivered as a user is on PTO, so creators might want control to send reminders that are more receptive to the recipients schedule 5. Companies want to
+    replace Workiva branding with their own, especially when it comes to logos within emails and who the emails sends as to further trust within their own organizations about clicking on a Workiva email
+    6. Task update emails lack actionable context for users who want to understand how urgent their work is, if/when they should enter the platform, and what they will be directed to when they click on
+    a task email. Additionally, users want to reply to emails without needing to enter the platform to resolve comments 7. Emails need to support internationalization as they are currently only sent in
+    English'
+  key_findings: null
+  product: [All]
+  feature: [Comments, ESG - Program, GRC, IR - Requests, 'Org and Workspace Administration (Users, Roles)', Tasks]
+  theme: [Navigation, Self-sufficiency, User Interface / Look-and-feel]
+  method: Existing Evidence Review
+  participant_type: [N/A]
+  date_start: 2023-10
+  date_end: 2023-10
+  researcher: [Mackenzie Totten, Rosie Streit]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Embedded Tables Presentations Usability Testing
+  description: Assess the overall usability of tables in presentations in an unmoderated, remote usability session in UserTesting.
+  key_findings: null
+  product: [Presentations, Spreadsheets]
+  feature: [Spreadsheets - Embedded Tables]
+  theme: [Self-sufficiency, User Interface / Look-and-feel]
+  method: Usability test
+  participant_type: [External - SME]
+  date_start: 2019-02
+  date_end: 2021-02
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Embedded Tables Usability Testing
+  description: Assess the overall usability of the embedded tables in documents in an unmoderated, remote usability session in UserTesting.
+  key_findings: null
+  product: [Spreadsheets]
+  feature: [Spreadsheets - Embedded Tables]
+  theme: [Low-touch user experience, Self-sufficiency]
+  method: Usability test
+  participant_type: [External - SME]
+  date_start: 2021-01
+  date_end: 2021-01
+  researcher: [Courtney Tintzman]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ESEF Personas
+  description: Personas for ESEF / Annual Reporting in the EU
+  key_findings: null
+  product: [ESEF]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Customer]
+  date_start: 2020-01
+  date_end: 2020-01
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ESG Data collection research summary
+  description: Understand data collection process and deeply understand reported pain points in Workvia’s ESG Solution.
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: [ESG - Program, Tasks]
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Customer]
+  date_start: 2024-02
+  date_end: 2024-05
+  researcher: [Marianne Conner]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ESG Data needs for a centralized data store
+  description: During exploration for a new data platform, we interviewed ESG customers to ensure we stayed connected to user needs.
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Customer]
+  date_start: 2024-09
+  date_end: null
+  researcher: [Marianne Conner]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ESG foundational user research repository in Trello
+  description: 'Since the ESG product team''s formation in March 2021, we''ve held research calls with customers, prospects, partners, ESG rating agencies, internal SMEs, and professionals with no Workiva
+    affiliation. Recordings, notes, takeaways, and quotes from each call can be found on Confluence. Learnings on each Confluence wiki page are aggregated and organized in this Trello board as an "ESG research
+    repository." The associated deck summarizes learnings from 58 (nearly all) of those calls. Calls omitted from the analysis: additional calls with partners and rating agencies. Calls span from March
+    2021 through March 2022.'
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: [ESG - Explorer, ESG - Program]
+  theme: null
+  method: Concept testing / validation interview, Discovery interview, Usability test
+  participant_type: [External - Customer, 'Internal - Sales (SEs, Sellers)']
+  date_start: 2021-03
+  date_end: 2022-04
+  researcher: [Alex Iselin]
+  artifact_type: Dashboard
+  source_sheet: archive
+- title: ESG Performance Management - User Research Learnings Summary
+  description: 'This wave of product discovery research focused on ESG performance management. We sought to learn: - What ESG customers need to satisfy key stakeholders on ESG performance - How they define
+    and update goals - How they measure and report progress toward goals'
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)', Management Reporting]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Customer]
+  date_start: 2023-01
+  date_end: 2023-03
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ESG Personas
+  description: Personas for Environmental, Social, and Governance (ESG) Reporting
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: null
+  theme: null
+  method: Beta / early adopter feedback, Discovery interview
+  participant_type: [External - Customer, External - Partner, Internal - Partner services, 'Internal - Sales (SEs, Sellers)']
+  date_start: 2021-03
+  date_end: 2021-08
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ESG Product Satisfaction Survey (Solsat)
+  description: Quarterly solution satisfaction survey.
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: [ESG - Explorer, ESG - Program]
+  theme: null
+  method: Survey
+  participant_type: [External - Customer]
+  date_start: 2022-06
+  date_end: null
+  researcher: [Alex Iselin, Marianne Conner]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ESG Program - Beta Program
+  description: A beta program in which we enabled the ESG Program for 3 ESG customers using LaunchDarkly. We asked the 3 customers to start using it on their own, and also held 4 calls with each one.
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: [ESG - Program]
+  theme: null
+  method: Beta / early adopter feedback
+  participant_type: [External - Customer]
+  date_start: 2022-06
+  date_end: 2022-09
+  researcher: [Alex Iselin, Marianne Conner]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ESG Rating Agencies Discovery Summary
+  description: Understand the processes and interactions companies have with these agencies from gathering the data, submitting data, to receiving ratings, rebuttals, and any other interactions they have.
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Customer]
+  date_start: 2022-08
+  date_end: 2022-10
+  researcher: [Marianne Conner]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ESG Reporting - User Research Learnings Summary
+  description: 'Since the ESG product team''s formation in March 2021, we''ve held research calls with customers, prospects, partners, ESG rating agencies, internal SMEs, and professionals with no Workiva
+    affiliation. Recordings, notes, takeaways, and quotes from each call can be found on Confluence. Learnings on each Confluence wiki page are aggregated and organized in Trello as an "ESG research repository."
+    This deck summarizes learnings from 58 (nearly all) of those calls. Goals of this deck are: * Enable the ESG product team to reflect on and celebrate the breadth and depth of what we''ve learned * Reveal
+    themes, insights, and questions for the ESG product team to explain past investments and inform current and future investments * Educate people across Workiva about what we''ve learned * Promote deep
+    understanding of ESG reporting for all Workivans in a single reference artifact'
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)']
+  feature: [ESG - Explorer, ESG - Program]
+  theme: null
+  method: Concept testing / validation interview, Discovery interview
+  participant_type: [External - Customer, External - Partner, External - SME, Internal - Partner services]
+  date_start: 2021-03
+  date_end: 2022-04
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Existing Evidence Review Partners + Builders
+  description: 'The intention of this lit review was to codify what we know to-date regarding: * Builder-related personas * The behaviors, pain points, and motivations of Builders * What and how Partners
+    want to build on/add to the Workiva platform'
+  key_findings: null
+  product: [Builder 2.0]
+  feature: null
+  theme: null
+  method: Existing Evidence Review
+  participant_type: [External - Partner]
+  date_start: 2022-08
+  date_end: 2022-08
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Existing Evidence Review: Dashboards'
+  description: The intention of this lit review was to codify what we know to-date regarding (1) What dashboard pain points do we know exist today? (2) What actions do users expect to take on a dashboard?
+    (3) What insights / metrics are most relevant to each persona type? This report includes data from 13 studies.
+  key_findings: null
+  product: [All]
+  feature: ['Content Administration (Home, Files, landing page)']
+  theme: null
+  method: Existing Evidence Review
+  participant_type: [Internal - Product (PM + UX)]
+  date_start: 2023-01
+  date_end: 2023-02
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Extensions Installation Discovery
+  description: 'The goal of this research was to conduct discovery on the idea that Extensions can be packaged and made available for installation, with scripts and/or chains hosted and operated from a
+    centralized location (i.e., the partners account), but run by customers from their own accounts. Highlights: -Participants unanimously expressed that there are existing use cases for Extensions that
+    are common across customers. -Partners liked the idea of being able to bundle (e.g., package) a solution as an extension. -Consulting partners may not be the right type of partner because they don’t
+    build long term solutions. -Tooling around Extensions for the builder and consumer will be important. -Participants were mostly concerned with IP protection between partners.'
+  key_findings: null
+  product: [Automation, Chains]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Partner, Internal - Engineering]
+  date_start: 2023-06
+  date_end: 2023-09
+  researcher: [Summer Whillock]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: External Auditors in Phoenix SOX/CM GA release - Research Findings & Recommendation
+  description: 'The goal of this rapid research was to recommend a strategy for the GA release of Phoenix SOX / Controls Management to support new and existing customer collaboration with their external
+    auditors (EAs). The two methods used were a) analytics data to identify users who are currently assigned the EA role and their associated activity, and b) qualitative research over Slack with GRC solution
+    engineers, CS team managers, and industry principal. Highlights: - Usage data was not particularly useful in this context due to several factors, such as a) many users having more than one role assigned
+    and b) external auditors may be assigned roles other than the EA role. - We’re unable to quantify how many customers bring their external auditors into Workiva and how many customers export data to
+    share with their external auditors. In the qualitative research, there was a clear theme among SMEs that supporting external auditors in-app is a significant value proposition for SOX/CM customers,
+    due to our ability to eliminate the need to move information from Workiva elsewhere, reduce the time and effort to track what information has vs. hasn’t been shared with EA at a point in time, and limit
+    access to testing workpapers until they’re set to a particular status. - Several factors influence the extent to which that value proposition resonates with customers, and whether or not they will bring
+    external auditors into Workiva. These include 1) a customer''s relationship with their external audit firm, 2) the external auditor’s willingness / requirement of their clients to use their own tool,
+    and 3) a customer’s desire to keep external auditors out of their Workiva working environment despite robust access capabilities. Outcome: At a minimum, we recommend providing the ability to export
+    select workpapers, evidence files, process documentation, and other SOX data for customers to share with their EAs as part of GA release. We recommend supporting a fit-for-purpose EA experience in GA,
+    or if not then as soon as possible afterwards. We expect that export abilities will be sufficient for a subset of customers, but we’re unable to confidently estimate how many. For those who find this
+    insufficient, we run the risk of negatively impacting customer acquisition and migration. The next-best option is to create standardized content to guide customers on how we support EAs to use Workiva.
+    Specifically, indicate what role to use and what permissions to set as a starting point. We also recommend ensuring there’s a way for us to clearly distinguish EA users from non-EA users from a usage
+    data perspective.'
+  key_findings: null
+  product: ['GRC (Governance, Risk & Compliance) - General / All Solutions', SOX]
+  feature: null
+  theme: null
+  method: Analytics, Personas
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)', 'Internal - Sales (SEs, Sellers)']
+  date_start: 2025-02
+  date_end: 2025-02
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: External Release Strategy & Opt-In Discovery Research Summary
+  description: The overarching goal of this research is to 1) understand the challenges that customers and partners face when Workiva releases updates and new features, and 2) understand how, if at all,
+    opt-in may help solve existing challenges.
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2024-06
+  date_end: null
+  researcher: [Summer Whillock]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: External Usability Testing Results for SSO Configuration Screen Redesign
+  description: Admin Pillar invested in redesigning Workiva’s SSO configuration screens in Q4 2024. The expected impacts of this investment include increased usability, higher user satisfaction, higher
+    SSO adoption rates, and lower IAM Support costs relating to SSO configuration. After iterating designs based on 10 internal SME usability sessions, selected pieces of the SSO configuration workflow
+    were tested in an unmoderated, external usability test utilizing UserZoom. 10 participants with an IT background completed the study. No critical usability issues were identified during testing. Results
+    were reasonable and within an acceptable risk tolerance. We recommend continuing with engineering efforts based on the proposed designs.
+  key_findings: null
+  product: [All]
+  feature: [Onboarding, 'Org and Workspace Administration (Users, Roles)']
+  theme: [Self-sufficiency]
+  method: Usability test
+  participant_type: [External - SME]
+  date_start: 2024-12
+  date_end: 2024-12
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: FEA User-Set Screen Views Concept Test Research Report
+  description: The primary goal of this research project is to understand how users perceive the User Set Screen Views concept designs in terms of their effectiveness at improving screen real estate and
+    minimizing distractions. We aim to determine if the current designs meet users' most critical needs for screen space and focus, while also giving them access to the capabilities they need to complete
+    their work.
+  key_findings: null
+  product: [None / Other]
+  feature: null
+  theme: null
+  method: Concept testing / validation interview
+  participant_type: [External - Customer]
+  date_start: 2024-09
+  date_end: null
+  researcher: [Summer Whillock]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: FERC Personas
+  description: FERC Personas including Financial Reporting, Data Provider, Data Aggregator, & Controller
+  key_findings: null
+  product: [FERC]
+  feature: null
+  theme: null
+  method: Personas
+  participant_type: [External - Customer, External - SME]
+  date_start: 2021-07
+  date_end: 2021-07
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: File Movement Benchmark Usability Testing
+  description: 'Assess current customer understanding and usability/establish a baseline of content management features: file/folder move and copy, cross workspace copy, export/import.'
+  key_findings: null
+  product: [All]
+  feature: [Doc import/export, Folders]
+  theme: [Low-touch user experience]
+  method: Usability test
+  participant_type: [External - Customer]
+  date_start: 2020-09
+  date_end: 2020-09
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Filing Experience - Heuristic Evaluation
+  description: To align with the Financial Reporting Vision and to promote UX modernization through the new Unify Design System, this heuristic evaluation aims to gather valuable insights that will inform
+    data-driven design recommendations with the ultimate goal of enhancing the utility, usability, and ease of use of the 20-F Filing experience.
+  key_findings: null
+  product: [Financial Reporting]
+  feature: [Filing Wizard]
+  theme: null
+  method: null
+  participant_type: [N/A]
+  date_start: 2023-08
+  date_end: 2023-09
+  researcher: [Joseph Wong]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Filing Wizard
+  description: The goal of this usability study was to assess customers completing a 10-K test filing using the Next Gen Filing Wizard. 7 customers were selected who have filed in the Classic Filing Wizard,
+    but have not filed in the Next Gen Filing Wizard. Utilizing a moderated usability testing procedure, users attempted to prepare a testing filing for the 10-K by completing 6 different tasks. Critical
+    pass rates, SUS, and core usability questions on efficiency, effectiveness, and satisfaction were obtained.
+  key_findings: null
+  product: [Next Gen]
+  feature: [Filing Wizard]
+  theme: null
+  method: Usability test
+  participant_type: [External - Customer, 'Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2020-03
+  date_end: null
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Filing Wizard Follow Up
+  description: 'The goal of this follow-up usability study was to assess customers completing a 10-K test filing using the Next Gen Filing Wizard. 5 customers were selected who have not filed in the Next
+    Gen Filing Wizard or only had limited exposure. Utilizing a qualitative remote moderated usability testing procedure via Webex, users attempted to prepare a testing filing for the 10-K. Key findings
+    include: SUS Score: [ 86.5 ] 96-100 %ile SUS Grade: [ A + ] Efficiency: [8.4 ] / 10 Effectiveness: [ 8.6 ] / 10 Satisfaction: [9.0] / 10'
+  key_findings: null
+  product: [Next Gen]
+  feature: [Filing Wizard]
+  theme: null
+  method: Usability test
+  participant_type: [External - Customer, 'Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2021-03
+  date_end: null
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Frameworks and Compliance Generative Research
+  description: 'Summary: Following the Integrated Risk solution jam in Feb 2022, we identified compliance frameworks capabilities as an area of potential growth for IR. To pursue this, we conducted 7 interviews
+    with internal and external subject-matter-experts to understand the value of compliance framework mapping, and how it fits into the landscape of GRC (Governance, Risk, and Compliance) tools. Highlights:
+    - Framework mapping--both regulatory and best practice--is a valuable activity for demonstrating compliance and increasing confidence in an org''s internal control environment for regulators, customers,
+    and investors. - There are many different frameworks companies map to, but some are most common in certain domains (e.g. Financial, Privacy, IT Security). Getting content into your GRC system, keeping
+    it up-to-date, and maintaining mappings are a pain point. - Compliance mapping is an input to enterprise-level risk dashboards that are valuable to upper management. Mural for synthesis: https://app.mural.co/t/workiva3516/m/workiva3516/1655227048903/408d22c269fd0ca47263055c3cada7d73a379378?sender=u8c18e756d8635385f3515789'
+  key_findings: null
+  product: [ERM (Enterprise Risk Management), 'GRC (Governance, Risk & Compliance) - General / All Solutions', IT Risk & Compliance]
+  feature: [IR - Compliance Manager]
+  theme: null
+  method: null
+  participant_type: [External - Customer, External - SME, Internal - Audit / Risk / Compliance]
+  date_start: 2022-02
+  date_end: 2022-05
+  researcher: [Benjamin Basseches]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Frameworks Split View Survey Summary
+  description: 'GOAL: The overarching goal of this research project is to 1) understand the way in which customers are using Split View to complete their work, and 2) determine the perceived impact that
+    removing Split View may have on customers who utilize Split View to complete their work. RESULTS: At this point in time, there are too many reported issues with multiple browser windows (e.g., perceived
+    increased latency, challenges linking, syncing, and formatting, real-estate issues in single monitor viewing) for that option to replace Split View. Thus, we do not recommend removing Split View at
+    this time.'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Survey
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2024-12
+  date_end: null
+  researcher: [Summer Whillock]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Generative AI Amplify Survey Results
+  description: 'During the three generative AI sessions at Amplify Americas 2023 (Generative AI: Change the Way You Work) attendees completed a survey about Generative AI (virtual attendees were required
+    to complete the survey in order to earn continual professional education credits). The Generative AI session was packed with attendees who were eager to learn more about Generative AI and its potential
+    applications for their work. Four survey questions were triggered throughout the presentation (link to talk track), but virtual attendees only needed to complete three in order to earn their credits.
+    In addition, a sticker voting activity was set up at the Workiva Generative AI booth on a double sided whiteboard. Attendee’s had the opportunity to place sticky notes on a pre-selection of barriers
+    to AI use and top use cases. Combined, around 30 attendees completed the activity.'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Survey
+  participant_type: [External - Customer]
+  date_start: 2023-09
+  date_end: 2023-10
+  researcher: [Max Wechsler-Azen]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: German XML - External Beta Pendo + Debrief
+  description: 'The Workiva platform NOW empowers MSPs or end customers to create annual reports compliant with the German regulator. Both new and existing Workiva customers can seamlessly draft their annual
+    reports, generate, validate, and review their XML outputs all within a unified environment for submission to the regulator. We recently concluded the German XML Beta program, aiming to evaluate users''
+    ability to efficiently and confidently generate a valid XML output from their annual report in Workiva. The outcomes of this evaluation shed light on the latter phases of the EAP: Homework Design assessment
+    with Pendo In-app surveys and Follow-up Customer Debriefs.'
+  key_findings: null
+  product: [GSR (Global Statutory Reporting)]
+  feature: [XML - German]
+  theme: null
+  method: Analytics, Survey, Usability test
+  participant_type: [External - Customer]
+  date_start: 2024-02
+  date_end: 2024-04
+  researcher: [Joseph Wong]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: German XML - External Beta Usability Study
+  description: The Workiva platform does not currently enable MSPs or end customers to produce annual reports for the German regulator. New and existing Workiva customers want the ability to draft their
+    annual reports, generate, validate, and review their XML outputs all in one place to submit to the regulator. As such, we performed a usability test on a prototype, interviewing a total of 4 participants
+    (1 MSP + 3 customers). The primary objective of this research is to assess whether users can effectively and confidently generate a valid XML output from their annual report in Workiva.
+  key_findings: null
+  product: [GSR (Global Statutory Reporting)]
+  feature: [XML - German]
+  theme: null
+  method: Usability test
+  participant_type: [External - Customer]
+  date_start: 2023-10
+  date_end: 2024-01
+  researcher: [Joseph Wong]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Global Navigation (Shell) Early Adopter Program Research Results
+  description: The goal of this research was to understand the sentiment around the updates to the Global Navigation (Shell).
+  key_findings: null
+  product: [None / Other]
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2024-06
+  date_end: null
+  researcher: [Summer Whillock]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Global Navigation - Discovery + Concept Test Research Results
+  description: The objectives of this research are to 1) build an understanding of Split View, Wtab, and workspace usage, 2) determine user perceptions of the updated shell Navigation designs, and 3) identify
+    user navigation needs, so that we can create a modern, effective experience that allows our users to seamlessly navigate to their work.
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: [Navigation]
+  method: Concept testing / validation interview, Discovery interview
+  participant_type: [External - Customer, Internal - Client Services (SAs), 'Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2023-09
+  date_end: 2023-12
+  researcher: [Summer Whillock]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Global Search + Generative AI Research
+  description: Global Search will provide efficient and powerful platform-wide "discovery" and "assistance". This supports users to perform in-depth, comprehensive exploration of their content, directly
+    navigate to their work and take immediate action. This experience will be accessible by default to all users in an easy to find, always available global navigation location, helping users get to the
+    information they need faster.
+  key_findings: null
+  product: [AI]
+  feature: [AI, Global Search]
+  theme: null
+  method: null
+  participant_type: [External - Customer]
+  date_start: 2024-05
+  date_end: 2024-05
+  researcher: [Max Wechsler-Azen]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GRC + ESG (Better Together) - Europe Research Summary
+  description: '**Summary:** As demands and regulatory pressure on ESG reporting increase, there is a need for GRC functions and technology to support assurance-ready ESG data collection and reporting.
+    This research summarizes research since January 2023, including 2-weeks of immersive research in Europe in May. We present key opportunities for Workiva technology to support ESG and GRC collaboration,
+    including recommendations for Product Development, Solutioning, Marketing, and further research. Core Research question: "What is the greatest challenge companies are facing on their journey to assurance-ready
+    ESG reporting, and how can GRC functions + technology support them through this?" **Highlights:** 3 main Focus Areas: - Discover & define process: Simplify the perceived complexity of non-financial
+    reporting with clear process documentation that empowers the 1st line, and enables efficient risk and control definition. - Simplify audit evidence retrieval: Auditors can efficiently review and opine
+    on completeness and accuracy of reported disclosures with direct access to audit evidence - Risk-driven performance: Identify & monitor risks to drive performance and decision-making (strategic and
+    operational) **Outcome(s):** Customers and Prospects are inspired to leverage multiple Workiva solutions for assurance-ready ESG. Aligned product vision and messaging that profoundly resonates with
+    the market.'
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)', 'GRC (Governance, Risk & Compliance) - General / All Solutions']
+  feature: [GRC, Solution Density]
+  theme: ['Better Together (Connected FR, ESG, GRC)']
+  method: Discovery interview, Observations / contextual inquiry, Workshop (activity based; e.g. co-design, mapping)
+  participant_type: [External - Customer, External - Partner, External - SME]
+  date_start: 2022-03
+  date_end: 2023-06
+  researcher: [Benjamin Basseches]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GRC + ESG (Better Together) - Q3 Concept Testing
+  description: 'Summary: Following our [discovery research in Europe](https://sandbox.wdesk.com/a/QWNjb3VudB8yMTA0MzYxMjA2/focus/bb3c739d-20bb-487d-a9fc-03fd12d5bb93), we developed 2 low-fidelity concepts
+    and collected feedback from 9 participants (customers + internal). The goal was to validate the problems we were solving, refine the concepts, and compare them head-to-head to support prioritization.
+    The concepts and headline feedback were as follows: 1. Discover & Define Process. Headline result: We are solving the right problem and there is immediate need. We need to refine the solution to succeed
+    in a complex and challenging ESG environment. 2. Simplify Audit Evidence Retrieval. Headline result: The need is still immature, and workarounds exist, but we can move forward with a focused scope to
+    build upon Workiva''s strengths. When compared head-to-head using a split-the-dollar exercise, Discover & Define Process received about 2/3 of the investment, and Simplify Audit Evidenced received about
+    1/3. Overall there is greater pain and excitement related to the former, but it likely requires a greater lift to solution effectively.'
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)', 'GRC (Governance, Risk & Compliance) - General / All Solutions']
+  feature: [Attachments, ESG - Program, Graph Connections, GRC, Processes, Solution Density]
+  theme: ['Better Together (Connected FR, ESG, GRC)']
+  method: Concept testing / validation interview
+  participant_type: [External - Customer, External - SME]
+  date_start: 2023-06
+  date_end: 2023-07
+  researcher: [Benjamin Basseches]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GRC + ESG (Better Together) - UX Team summary
+  description: Summary of GRC+ESG better together initiative for the UX team. Provides context on what the synergy between these two solutions could be, describes discovery activities to-date, summarizes
+    learnings from recent concept testing with customers.
+  key_findings: null
+  product: ['GRC (Governance, Risk & Compliance) - General / All Solutions']
+  feature: [Solution Density]
+  theme: ['Better Together (Connected FR, ESG, GRC)']
+  method: Concept testing / validation interview, Discovery interview
+  participant_type: [External - Customer, Internal - Audit / Risk / Compliance]
+  date_start: 2022-02
+  date_end: 2023-02
+  researcher: [Alex Iselin, Benjamin Basseches]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'GRC Controls feedback: Pendo survey'
+  description: Pendo survey offering a user the opportunity to rate their satisfaction with Controls, explain their rating, and allow Workiva to contact them for further feedback. Set start date on poll
+    response page to December 14, 2022. If you have an issue accessing the data, slack \#support-pendo-guides.
+  key_findings: null
+  product: ['GRC (Governance, Risk & Compliance) - General / All Solutions']
+  feature: [IR - Data]
+  theme: ['Better Together (Connected FR, ESG, GRC)']
+  method: Survey
+  participant_type: [External - Customer]
+  date_start: 2022-12
+  date_end: null
+  researcher: [Andrew Baranak]
+  artifact_type: Dashboard
+  source_sheet: archive
+- title: GRC for ESG Discovery Deck (Initial Generative)
+  description: 'We conducted on-going discovery research throughout 2022 to understand how businesses are leveraging (or thinking about) governance, risk, and compliance processes related to their ESG programs.
+    The research has included several in-depth interviews, many conversations at Amplify, and conversations with Internal SME''s. This deck summarizes our learnings to-date, and provides foundational context
+    for teams who will be working on GRC + ESG solution synergies in 2023. Highlights: - As leaders in both the GRC and ESG markets, Workiva is uniquely positioned to build a connected product experience
+    that shapes how companies do GRC for ESG. - GRC for ESG is conceptually similar to the GRC use cases Workiva currently supports. A key difference is that audit and risk professionals need to collaborate
+    with nontechnical people who are new to GRC processes. - Workiva''s first design/development priorities in GRC for ESG are --\>Enabling relationships between risks, controls, and ESG metrics --\>Enabling
+    auditors to conduct audits on those ESG metrics'
+  key_findings: null
+  product: ['ESG (Environmental, Social, and Governance)', 'GRC (Governance, Risk & Compliance) - General / All Solutions']
+  feature: null
+  theme: ['Better Together (Connected FR, ESG, GRC)']
+  method: Discovery interview
+  participant_type: [External - Customer, External - SME, Internal - Audit / Risk / Compliance]
+  date_start: 2022-02
+  date_end: null
+  researcher: [Alex Iselin, Benjamin Basseches]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GRC JTBD Report (Total + Customer Segment)
+  description: Overview of the Jobs-to-be done effort (Focused on SOX and Audit roles). This research triangulates three data sources and contains the perspective of customers, internal subject matter experts,
+    and the broader market segment (i.e., non-customers & competitor view). Previous data/share-outs [Customer survey results deck](https://docs.google.com/presentation/d/1lg8MMoSqqY06cJT1xV8GlBPCwPlLUKG5mTImII70rXk/edit?usp=sharing)
+    [Customer survey results Recording](https://drive.google.com/file/d/1AQ8x5u5DAql4C7fNA-1DKTmf8fvYvD1V/view?userstoinvite=none) [Job steps and outcomes:](https://docs.google.com/spreadsheets/d/1Q1ozaurCSea4OZueq4maapPNvsCwjiEhjoRpERJBf48/edit?pli=1\#gid=42672812)
+    [Deck (Started by Jessica+Krista)](https://sandbox.wdesk.com/a/QWNjb3VudB8yMDAx/presentation/5c3ec21c4f7247b1a3a3e12fb7301232/r/-1/v/1/sec/5c3ec21c4f7247b1a3a3e12fb7301232\_12094627906496)
+  key_findings: null
+  product: [Audit, 'GRC (Governance, Risk & Compliance) - General / All Solutions', SOX]
+  feature: null
+  theme: null
+  method: Jobs to be Done
+  participant_type: [External - Customer, External - SME, Internal - Audit / Risk / Compliance, Internal - Client Services (SAs), 'Internal - Customer Success (CSMs/PSMs, Support)', Internal - Engineering,
+    Internal - Product (PM + UX), Internal - Professional Services, 'Internal - Sales (SEs, Sellers)']
+  date_start: 2022-03
+  date_end: 2023-01
+  researcher: [Benjamin Basseches, Kelsey Gobber]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GRC Meta Analysis
+  description: 'Overview: GRC Meta-Analysis\! Harnessing the power of the SolSat standardization process and data collected from CSAT, SolSat, Ideal Tickets, Pendo surveys, and NPS, we will unearth critical
+    opportunities for enhancing satisfaction. Our analysis will offer data-backed reasoning for Q1 2024 and future projects, reviewing both quantitative and qualitative insights. Prepare for a comprehensive
+    view of how we can make GRC more loveable in 2024 and beyond\! Findings: We uncovered 8 themes Managing & Tracking Work: Enhancements to overall workflow, including the review / approvals process, finding
+    to-dos, and tracking progress and status Consistent / Modern UX Patterns: Inconsistencies and subpar elements in UX, such as cut-off text, fixed column width, and lacking sorting or filtering. Users
+    seek modern, industry-standard features and improved functionality. Accuracy & Error Prevention: Users seek increased required fields, guardrails, and error recovery features across documents and forms
+    for improved data accuracy. Working with Attachments: Ability to share across workspaces, address upload/download issues, enhance organization, enable bulk actions, and modify without re-upload. Testing
+    & Markup: Issues with speed, reliability, or file size limitations when uploading or viewing files in the markup viewer Data & Content Reuse: Requests include creating a content "library," moving content
+    between locations, connecting requests to multiple forms, and enhanced copy-paste/export options. User Roles & Access: Managers expect good permissions defaults and efficient ways to update them. They
+    want more control over what 3rd party users can do. Auditability: The ability to trace or backtrack through changes, by providing more detailed historical data extracts and context around controls or
+    control changes, sampling reliability, and outcomes of suggestion mode. Data sources: CSAT, NPS, SolSat, Idea Tickets, Pendo surveys'
+  key_findings: null
+  product: [Audit, 'GRC (Governance, Risk & Compliance) - General / All Solutions', SOX]
+  feature: [Attachments, Comments, Formatting, IR - Assessments, IR - Compliance Manager, IR - Dashboards, IR - Data, IR - Planning, IR - Reports, IR - Requests, Issue management / Remediation, Linking,
+    'Org and Workspace Administration (Users, Roles)', Permissions, Tasks]
+  theme: null
+  method: PURE, Survey
+  participant_type: [External - Customer]
+  date_start: 2023-09
+  date_end: null
+  researcher: [Kelsey Gobber]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GRC Phoenix CME Beta Program
+  description: Summary of feedback from the GRC Phoenix CME Beta Program, starting with self-sufficient import of controls data.
+  key_findings: null
+  product: ['GRC (Governance, Risk & Compliance) - General / All Solutions', SOX]
+  feature: [Doc import/export]
+  theme: [Self-sufficiency]
+  method: Beta / early adopter feedback
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2024-10
+  date_end: null
+  researcher: [Alex Iselin, Kate Kiriakou, Michael Lerch]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GRC Project Phoenix - Controls Management Essentials -- Discovery Research Findings
+  description: We interviewed 2nd line teams (e.g., SOX/Controls) to understand their roles, needs, challenges, and use of Workiva. Topics included activities that precede control testing, such as managing
+    risks and controls, documenting processes with narratives and flowcharts, facilitating control self-assessments with Control and Process Owners, conducting walkthroughs, and reporting to the audit committee.
+  key_findings: null
+  product: [Audit, 'GRC (Governance, Risk & Compliance) - General / All Solutions', SOX]
+  feature: [GRC]
+  theme: null
+  method: null
+  participant_type: [External - Customer]
+  date_start: 2024-05
+  date_end: 2024-08
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GRC Solution Satisfaction Report Q4 2022
+  description: Overview of the results from Q4 2022 This report captures current customer's experiences, including satisfaction, learnability, advocacy for subscription, and recommendations for improvements
+    to the SOX and Audit products. This is a benchmarking effort that will continue every quarter. [Ongoing master deck (executive summaries) across solutions](https://sandbox.wdesk.com/a/QWNjb3VudB8yMDAx/presentation/3b858bebcf43406293cd60b2ada7891c)
+  key_findings: null
+  product: ['GRC (Governance, Risk & Compliance) - General / All Solutions']
+  feature: [IR - Assessments, IR - Dashboards, IR - Data, IR - Planning, IR - Reports, IR - Requests, Issue management / Remediation]
+  theme: [Navigation, Self-sufficiency]
+  method: Survey
+  participant_type: [External - SME]
+  date_start: 2022-09
+  date_end: 2022-12
+  researcher: [Courtney Tintzman, Kelsey Gobber]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GRC user roles
+  description: The goal of this usage data analysis was to inform conversations around GRC Phoenix and platform roles and permissions. The usage query analyzed all users in graph GRC workspaces, and broke
+    down by GRC solution, the number of users with each role, the number of organizations with each role, the number of custom roles, and the names of those custom roles.
+  key_findings: null
+  product: ['GRC (Governance, Risk & Compliance) - General / All Solutions', SOX]
+  feature: ['Org and Workspace Administration (Users, Roles)']
+  theme: null
+  method: Analytics
+  participant_type: [N/A]
+  date_start: 2025-02
+  date_end: 2025-03
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GSR (Global Statutory Reporting ) SolSat (Solution Satisfaction Survey)
+  description: These are results of an ongoing quarterly survey sent to GSR (Global Statutory Reporting) users to gauge their satisfaction with the product, ease of use, and likelihood to advocate for renewing
+    their subscription. The survey also collects open-ended product feedback and improvement suggestions. The Survey Results artifact (linked in this record) is updated on a quarterly basis.
+  key_findings: null
+  product: [GSR (Global Statutory Reporting)]
+  feature: null
+  theme: null
+  method: Survey
+  participant_type: [External - Customer]
+  date_start: 2023-04
+  date_end: null
+  researcher: [Aylin Selcukoglu]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GSR (multi-entity reporting) data journey
+  description: 'Through comprehensive research, we mapped the entire lifecycle of external data for the multi-entity solution (formerly GSR): from its origin before entering Workiva, its transformation
+    within Workiva, and its journey post-Workiva when applicable. By detailing each use case across our solutions from a data perspective, we help our teams design better solutions, develop effective strategies,
+    and align with customer-facing teams. This research gives you a deeper understanding of our customers’ goals, challenges, and the strategies needed to address them. It provides a strong knowledge foundation
+    for confidently shaping our long-term strategies and future discovery efforts.'
+  key_findings: null
+  product: [GSR (Global Statutory Reporting)]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [Internal - Client Services (SAs), Internal - Product (PM + UX), 'Internal - Sales (SEs, Sellers)']
+  date_start: 2024-10
+  date_end: null
+  researcher: [Brian Meyers, Yun Suk Choi]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GSR Entity Management Discovery Findings
+  description: This is a summary of learnings from interviews with 5 GSR customers and 8 internal Workiva SMEs. We outline key needs and the features we recommend to meet them.
+  key_findings: null
+  product: [GSR (Global Statutory Reporting)]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Customer, Internal - Client Services (SAs), 'Internal - Sales (SEs, Sellers)']
+  date_start: 2021-10
+  date_end: null
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: GSR Personas
+  description: This deck has user personas (as well as buyer personas created by the product marketing team) as part of a broader cross-functional GSR initiative.
+  key_findings: null
+  product: [GSR (Global Statutory Reporting)]
+  feature: null
+  theme: null
+  method: Beta / early adopter feedback, Concept testing / validation interview, Discovery interview
+  participant_type: [External - Customer]
+  date_start: 2019-12
+  date_end: 2020-09
+  researcher: [Alex Iselin]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Header/Footer Usability Testing
+  description: Assess the overall usability of the Headers/Footers in an unmoderated, remote usability session in UserTesting.
+  key_findings: null
+  product: [Presentations]
+  feature: [Header/Footer]
+  theme: [Customization vs. Out-of-the-box, User Interface / Look-and-feel]
+  method: Usability test
+  participant_type: [External - SME]
+  date_start: 2020-11
+  date_end: 2020-12
+  researcher: [Courtney Tintzman]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Heuristic Evaluation of Workiva AI Functionalities
+  description: Heuristic Evaluation of core Workiva AI functionalities and features. Highlighted issues in help page, consistency issues, and provided recommendations to ensure competitive parity.
+  key_findings: null
+  product: [AI]
+  feature: [AI]
+  theme: null
+  method: Heuristic evaluation
+  participant_type: [Internal - Engineering, Internal - Product (PM + UX)]
+  date_start: 2025-07
+  date_end: null
+  researcher: [Jessica Applegate]
+  artifact_type: Call
+  source_sheet: archive
+- title: 'Heuristic Evaluation: Blackline Viewer'
+  description: Identify, document, and prioritize usability issues with blackline viewer in documents.
+  key_findings: null
+  product: [All, Documents]
+  feature: [Blacklines]
+  theme: null
+  method: Heuristic evaluation
+  participant_type: [Internal - Product (PM + UX)]
+  date_start: 2020-12
+  date_end: 2020-12
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Heuristic Evaluation: Workiva Support Center'
+  description: The Workiva Support Center is a central self-service web hub serving customers, partners, and internal team members to learn, troubleshoot, and contact support. Currently, there is no UX
+    research on the Workiva Support Center. The overarching goal of this study is to conduct a heuristic evaluation to make informed design recommendations that aim to improve the utility, usability, and
+    user experience of the Support Center.
+  key_findings: null
+  product: [Support Center]
+  feature: [Support Center]
+  theme: null
+  method: Heuristic evaluation
+  participant_type: [Internal - Product (PM + UX)]
+  date_start: 2023-02
+  date_end: 2023-03
+  researcher: [Joseph Wong, Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Hierarchies
+  description: Currently, Workiva does support *cube data and hierarchies, but remapping hierachies is time consuming and difficult, making reporting off of this data structure significantly harder. This
+    causes problem for SA’s and Partners who create solutions for end-customers and have to implement complex workarounds to replicate hierarchies functionality in flat data structures. It currently takes
+    multiple weeks to months to implement. Additionally, it causes problems for business users who are not tech-savvy and have to rely on others to prepare their data sets. Improving this is important because
+    it will have real impact on performance for multiple solutions, in particular, Management Reporting and GSR. An improved solution will allows SA’s to deliver faster and increase the number of customers
+    they can onboard. An improved solution may also empower business users to interact with their data.
+  key_findings: null
+  product: [Wdata]
+  feature: [Wdata - Queries, Wdata - Tables]
+  theme: [Self-sufficiency]
+  method: Discovery interview
+  participant_type: [Internal - Client Services (SAs)]
+  date_start: 2022-10
+  date_end: 2022-11
+  researcher: [Max Wechsler-Azen]
+  artifact_type: Visual Artifact
+  source_sheet: archive
+- title: Hierarchy Research Validation
+  description: Bringing the technical ability to leverage multidimensional hierarchies in storing and querying data, will vastly improve the customer processes and experience during report building and
+    will decrease the complexity of Workiva’s solution designs.
+  key_findings: null
+  product: [Wdata]
+  feature: [Wdata - Queries, Wdata - Tables, Wdata - Views]
+  theme: [Self-sufficiency, User Interface / Look-and-feel]
+  method: Concept testing / validation interview
+  participant_type: [External - Customer, Internal - Client Services (SAs), 'Internal - Sales (SEs, Sellers)']
+  date_start: 2023-03
+  date_end: 2023-03
+  researcher: [Max Wechsler-Azen]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Instrumentation Discovery w/ Devs (PIPE Project)
+  description: '**Project Background:** Workiva has reached a point in its maturity and user base that has outpaced our ability to keep up with our current product analytics capabilities, processes, and
+    visibility. Impacts of this gap include instrumentation, storage, and meaning making. The first phase of the Workiva Product Analytics Initiative is to focus on effective instrumentation. **Research
+    Question:** Which parts of the instrumentation user journey represent frustration, inefficiency, or confusions for developers? **Quick Recap of Findings:** - Analytics are inflexible which causes rework
+    or workarounds. - Most Developers craved data about how existing analytics are being leveraged, if at all. - Analytics require specialized team knowledge that fades over time. - Many Developers said
+    that user analytics took a painful amount of time. - Many Developers reported that analytics negatively impact performance. - Most Developers said they create workarounds for user\_analytics/ AppIntel
+    to save time and effort. - Most Developers said that even with analytics, we are missing understanding of the full user experience.'
+  key_findings: null
+  product: [None / Other]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [Internal - Engineering]
+  date_start: 2024-07
+  date_end: 2024-08
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: IR PURE Benchmarking - Audit - Q4 2022
+  description: Overarching benchmarking study examining target user types and associated fundamental tasks in Audit. Completed using a PURE evaluation.
+  key_findings: null
+  product: [Audit]
+  feature: null
+  theme: null
+  method: PURE
+  participant_type: [Internal - Product (PM + UX)]
+  date_start: 2022-11
+  date_end: 2022-12
+  researcher: [Courtney Tintzman]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: ISV Partner Monetization Discovery
+  description: 'We interviewed 5 ISV partners about their end-client contracts, perceptions of marketplaces, and approach to growth and innovation. We had two core findings: (1) A Marketplace buy button
+    is unlikely to meet the current needs of our partners; (2) Workiva should consider how we want to exist within and among an ecosystem of partner marketplaces.'
+  key_findings: null
+  product: [Marketplace (Builders/Partners)]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Partner]
+  date_start: 2022-11
+  date_end: 2022-12
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: JSON Field Types
+  description: Evaluation of feature to allow ESG Frameworks to be queried in Wdata's builder.
+  key_findings: null
+  product: [Wdata]
+  feature: null
+  theme: null
+  method: Concept testing / validation interview, Usability test, Workshop (activity based; e.g. co-design, mapping)
+  participant_type: [Internal - Client Services (SAs)]
+  date_start: 2023-01
+  date_end: 2023-01
+  researcher: [Max Wechsler-Azen]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Link 2021 SEC Personas Jam
+  description: Development of SEC Personas
+  key_findings: null
+  product: [SEC]
+  feature: [XBRL]
+  theme: null
+  method: Personas, Workshop (activity based; e.g. co-design, mapping)
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2021-04
+  date_end: 2021-04
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Link 2025 Jam: Testing MVPs for File Access Requests and In-App Notifications'
+  description: 'Targeted in-person feedback sessions at Link confirmed high user value for upcoming MVPs. File Access Requests Conclusion: Current design is low-risk. Users appreciate staying in-platform
+    and expect justification fields and file owner info. File Access Requests Next Steps: Proceed with Request File Access MVP; skip justification field if \>2 weeks of engineering effort. Notification
+    Hub Conclusion: Real-time alerts are valuable, but scoping and filtering are essential to avoid overload. Notification Hub Next Steps: MVP to undergo additional UX iterations (1–2 months).'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Concept testing / validation interview
+  participant_type: [External - Customer]
+  date_start: 2025-03
+  date_end: 2025-04
+  researcher: [Mackenzie Totten, Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Link Flow Through Usability Report
+  description: Usability study of turning of 'link flow through a destination' and 'turning off formatting at source.' Participants were asked to accomplish both tasks and followed up with a SUS questionnaire.
+  key_findings: null
+  product: [All]
+  feature: [Linking]
+  theme: [Navigation]
+  method: Usability test
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2020-12
+  date_end: 2020-12
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: List View Filters (IR) Usability Testing
+  description: Assess the usability of the new list view filters UI being released in IR workspaces.
+  key_findings: null
+  product: [Filter]
+  feature: [UI / Design System]
+  theme: [Customization vs. Out-of-the-box, User Interface / Look-and-feel]
+  method: Usability test
+  participant_type: [External - SME]
+  date_start: 2021-01
+  date_end: 2021-02
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Locked Edits Heuristic Evaluation
+  description: Assess process with locked edits by prohibiting edits unless allowed by owner.
+  key_findings: null
+  product: null
+  feature: [Permissions]
+  theme: null
+  method: Heuristic evaluation
+  participant_type: [Internal - Product (PM + UX)]
+  date_start: 2021-12
+  date_end: 2021-12
+  researcher: [Courtney Tintzman]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Management Reporting Jobs to be Done
+  description: thrv jobs to be done study on management reporting job "facilitate data-driven financial and operational decisions"
+  key_findings: null
+  product: [Management Reporting]
+  feature: null
+  theme: null
+  method: Jobs to be Done
+  participant_type: [External - Layperson]
+  date_start: 2022-07
+  date_end: 2022-09
+  researcher: [Ellen Connor]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Management Reporting SolSat Share out - ongoing
+  description: 'This is the inaugural round of a short, quarterly survey to Management Reporting users to gauge their satisfaction with the product, ease of use, and likelihood to advocate for renewing
+    their subscription. The survey also collects open-ended product feedback and improvement suggestions. Highlights: We established a baseline for satisfaction, ease of use, and likelihood to renew which
+    we can compare to results from future quarters. Top three areas of feedback: - Similar to findings in GSR, comments indicated a strong need for features and functionality our platform lacks that customers
+    have become accustomed to using in Microsoft Products to get their work done more efficiently. - Painful tasks requiring high manual effort or requested more automation. Feedback emphasized the need
+    for improvements to presentations, processes and comments - Comments about comments: Developing new comment functionality and improving usability of existing functionality'
+  key_findings: null
+  product: [Management Reporting]
+  feature: [Comments, Formatting, Linking, Processes, Spreadsheets - Connected Sheets, Spreadsheets - Formulas, Tasks]
+  theme: null
+  method: Survey
+  participant_type: [External - Customer]
+  date_start: 2023-05
+  date_end: null
+  researcher: [Kelsey Gobber]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Managing Placeholders Discovery Research
+  description: Placeholder data connections are cumbersome and error prone. Mapping Placeholders to spreadsheet columns/rows is fragile and needs frequent re-mapping. Setting up data to map to Placeholders
+    takes a lot of work and maintenance today which impedes adoption.
+  key_findings: null
+  product: [Data Sharing]
+  feature: null
+  theme: null
+  method: Discovery interview, Survey
+  participant_type: [External - Customer]
+  date_start: 2023-02
+  date_end: 2023-02
+  researcher: [Max Wechsler-Azen]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Marketplace Discovery - Q4 2021
+  description: A "state-of-the-union" type report that details who we talked to, what is going well, what isn't going well, and ways in which we can grow Marketplace.
+  key_findings: null
+  product: [Marketplace (Builders/Partners)]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2021-09
+  date_end: 2021-11
+  researcher: [Courtney Tintzman]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Marketplace Heuristic Evaluation
+  description: Heuristic evaluation from 5 evaluators of Marketplace. Top issues included navigation and understanding of homepage, search workflow, and template workflow.
+  key_findings: null
+  product: [Marketplace (Builders/Partners)]
+  feature: null
+  theme: [Navigation, User Interface / Look-and-feel]
+  method: Heuristic evaluation
+  participant_type: [Internal - Product (PM + UX)]
+  date_start: 2021-12
+  date_end: 2021-12
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Morgan Franklin MSP Journey Mapping Call
+  description: 60-minute call with Morgan Franklin - a SOX partner/MSP in North America. We spoke with their managing director and an implementation team member about personas, actions, and pain points
+    associated with their MSP offering.
+  key_findings: null
+  product: [SOX]
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Partner]
+  date_start: 2023-03
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: MSP Bulk User Management Milestone 2
+  description: 'Bulk user management is a critical portion of the 2024 MSP self sufficiency story. While we know the fundamental actions required for a successful user management admin experience, we need
+    to evaluate if the proposed UX is sufficiently contextualized within the new Service Provider paradigm. Research Objectives: Assess UX mocks that represent the click through patterns of Milestone 2
+    for bulk user management. Identify met needs, usability risks, and potential adoption hurdles. Recognize unmet needs and categorize them into priority to understand which are tablestakes and which may
+    be included in future milestones. Participants: 6 MSPs Executive Summary: All MSPs not intending to use a third party app for user management reported that Milestone 2 provided significant value for
+    managing users across their MSP portfolio. Before dev handoff, we recommend considering 2 critical issues and 4 moderate issues. Additionally, prioritize the importance of user access export functionality
+    into the roadmap.'
+  key_findings: null
+  product: [All]
+  feature: ['Org and Workspace Administration (Users, Roles)']
+  theme: [Self-sufficiency]
+  method: Concept testing / validation interview
+  participant_type: [External - Partner]
+  date_start: 2024-01
+  date_end: 2024-02
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'MSP GSR Packages: Internal Discovery on Implementation Pain Points'
+  description: 'One of our MSP product priorities for 2024 is to better enable reuse across orgs and workspaces. We believe packages are a key part of that story. Paying specific attention to implementation
+    of GSR portfolios, the team intends to conduct research to inform the scope of the first iteration of MSP packages. **Research Objectives:** From a map of existing implementation steps with areas of
+    known pain highlighted, we intend to: 1. Build on our knowledge, watching out for gaps, and paying attention to what pain looks like (e.g., extra steps, time delays, cognitive load, etc.). 2. Quantify
+    pain in terms of effort and level of frustration. 3. Associate solution value in terms of repeatability of the process across clients. **Decisions this research will inform:** Findings from this research
+    will help shortlist a set of potential packages our teams pitch for short-term development, because we will be able to more accurately estimate MSP value, team scope, and technical feasibility. **Methodology:**
+    1. In-depth walkthroughs with GSR MSP implementation SME, Kerttu Salokannel to define granular implementation steps. 2. Assessment of pain and repeatability of each granular implementation step by MSP
+    implementation SMEs, Kerttu Salokannel and Matt Savit.'
+  key_findings: null
+  product: [GSR (Global Statutory Reporting)]
+  feature: null
+  theme: null
+  method: Discovery interview, Survey
+  participant_type: [Internal - Client Services (SAs), Internal - Partner services]
+  date_start: 2024-05
+  date_end: 2024-06
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: MSP Personas Workflows and Pain Points
+  description: The primary goal of this research was to codify MSP journey map(s) that encapsulate the current MSP experiences. We spoke spoke internally with the PwC UK implementation team and a variety
+    of solution SMEs (GRC, Financial Reporting, Transfer Pricing) to create a persona and job framework. We then took this framework and tested it with 4 small and midsize MSPs. We found that there are
+    4 core personas and 4 core action buckets for MSPs regardless of size, solution, or NA/EMEA region. We identified 3 core opportunities based on MSP feedback on areas of top pain/friction. And we identified
+    2 additional areas of research opportunities regarding new aha moments.
+  key_findings: null
+  product: [All]
+  feature: ['Content Administration (Home, Files, landing page)', Doc import/export, 'Org and Workspace Administration (Users, Roles)', Permissions]
+  theme: null
+  method: Discovery interview, Personas, Workshop (activity based; e.g. co-design, mapping)
+  participant_type: [External - Partner]
+  date_start: 2023-03
+  date_end: 2023-03
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Multi-Entity Reporting Concept Evaluation (Phase 2)
+  description: 'We conducted a concept evaluation to determine which features and capabilities are needed for a market-leading multi-entity global visibility and oversight experience. Participants included
+    external customers, implementation partners, and one MSP across both GSR and Investment Funds. Through our concepts, we imagined a future where our Workiva platform could capture, transform, and reuse
+    entity data. Our concepts explored how we could leverage this centralized entity data to empower customers to take control over high volume by centralizing status and progress information for action.
+    We evaluated concepts for workflow setup and entity oversight: - Project Plan: Template with Tasks and Milestones - Active Project Plan for current reporting period - Home Landing Page Dashboard The
+    workflow concepts became the basis for the checklist work that was part of the Time-Based Reporting Research Spike (event-driven workflow). This spike then lead to Project Aspirin (Integrated Process
+    Management Initiative).'
+  key_findings: null
+  product: [Financial Reporting, GSR (Global Statutory Reporting), Investment Funds Reporting (Financial Services)]
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2023-11
+  date_end: 2024-01
+  researcher: [Aylin Selcukoglu]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Multi-Entity Reporting Needs & Problem Space Definition (Phase 1)
+  description: 'A cross-functional team investigated the challenges and needs of Workiva’s multi-entity solution customers to identify similarities and differences. These solutions include Investment Funds
+    Reporting and Global Statutory Reporting (Insurance Statutory reporting is also key, but was not a focus for this phase). We created this Key Learnings Artifact to document our shared understanding
+    of multi-entity reporting, including: the problem space (challenges and needs), role-based personas, and the high-level reporting lifecycle (focused on Global Visibility & Oversight). We also outline
+    recommendations for a path to solve these challenges focused on Managing & Reusing Entity Data. This discovery is based on a review of previous research and conversations with external GSR and Investment
+    Funds customers and partners and a two-day jam with internal GSR and Investment Fund SMEs.'
+  key_findings: null
+  product: [Financial Reporting, GSR (Global Statutory Reporting), Investment Funds Reporting (Financial Services)]
+  feature: null
+  theme: null
+  method: null
+  participant_type: [External - Customer, External - Partner, Internal - Client Services (SAs), 'Internal - Customer Success (CSMs/PSMs, Support)', Internal - Product (PM + UX), 'Internal - Sales (SEs,
+      Sellers)']
+  date_start: 2023-06
+  date_end: 2023-10
+  researcher: [Aylin Selcukoglu]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Multiple IdP External Discovery
+  description: '**Project Background:** Workiva has committed to expanding to support multiple identity providers (IdPs). We are in discovery phase for what MVP looks like. **Research Objective: **Strengthen
+    our understanding of business needs around multiple IdPs, current user management and AuthN workflows, and compliance needs around multiple IdPs. **A Few Nuggets:** - Our primary targets will be companies
+    in growth phase (i.e., those with acquisitions) and complex organizational structures that need to support autonomous business units. - SCIM Integration is likely not an MVP requirement. - A core value
+    driver for Multiple IdPs is less reliance on SSO bypass which is friction-full for end-users and admins and heightens security risk.'
+  key_findings: null
+  product: [All]
+  feature: ['Org and Workspace Administration (Users, Roles)']
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Customer]
+  date_start: 2024-08
+  date_end: 2024-08
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Next Gen Comments
+  description: The goal of this usability study was to assess customers who have used Comments in Classics, but not yet in Next Gen docs. 5 current customers were selected to participate. Utilizing a moderated
+    usability testing procedure, users were told to imagine that they were reviewing comments made by their colleagues by their company on a 10-Q document. Post-session survey data, SUS, and user satisfaction
+    were recorded.
+  key_findings: null
+  product: [Next Gen]
+  feature: [Comments]
+  theme: null
+  method: null
+  participant_type: [External - Customer]
+  date_start: 2020-06
+  date_end: null
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Opt-In Internal Discovery Research Report
+  description: The overarching goal of this research was to 1) understand the challenges that our internal teams, customers, and partners face when Workiva releases updates and new features, and 2) learn
+    how internal teams imagine the opt-in process to function.
+  key_findings: null
+  product: [None / Other]
+  feature: null
+  theme: null
+  method: null
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)', Internal - Engineering, Internal - Product (PM + UX)]
+  date_start: 2024-04
+  date_end: null
+  researcher: [Summer Whillock]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Org Level Nav Workshop
+  description: We hosted a 3-day UX workshop focusing on workspace navigation. Our persona focus was on 'doers' (people who need to easily access different workspaces to do work), admins (people who need
+    to manage users, settings, and content across orgs), and people who need to discover content they care about (includes both doers and admins). This report captures feedback from 7 SMEs on our design
+    concepts.
+  key_findings: null
+  product: [All]
+  feature: ['Org and Workspace Administration (Users, Roles)']
+  theme: [Navigation, Self-sufficiency]
+  method: Concept testing / validation interview
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)', Internal - Partner services, Internal - Product (PM + UX)]
+  date_start: 2023-08
+  date_end: 2023-08
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Partner Call: Persefoni + Partner Builder Appetite'
+  description: We interviewed Persefoni about their end-client contracts, perceptions of marketplaces, and approach to growth and innovation.
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: [External - Partner]
+  date_start: 2022-11
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: 'Partner Overview Call: Clearview'
+  description: 'Call with Clearview PSM / Account Owner to understand partner history with Workiva, differentiation strategies, and motivations / detractors to build their own accelerators on Workiva. Call
+    findings rolled up to final report: Consulting/Implementation Partners & Accelerators Internal Research'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2023-03
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: 'Partner Overview Call: Deloitte NA'
+  description: 'Call with Deloitte NA PSM / Account Owner to understand partner history with Workiva, differentiation strategies, and motivations / detractors to build their own accelerators on Workiva.
+    Call findings rolled up to final report: Consulting/Implementation Partners & Accelerators Internal Research'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2023-03
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: 'Partner Overview Call: Embark'
+  description: 'Call with Embark PSM / Account Owner to understand partner history with Workiva, differentiation strategies, and motivations / detractors to build their own accelerators on Workiva. Call
+    findings rolled up to final report: Consulting/Implementation Partners & Accelerators Internal Research'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2023-03
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: 'Partner Overview Call: FH Black'
+  description: 'Call with FH Black PSM / Account Owner to understand partner history with Workiva, differentiation strategies, and motivations / detractors to build their own accelerators on Workiva. Call
+    findings rolled up to final report: Consulting/Implementation Partners & Accelerators Internal Research'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2023-03
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: 'Partner Overview Call: KPMG'
+  description: 'Call with KPMG PSM / Account Owner to understand partner history with Workiva, differentiation strategies, and motivations / detractors to build their own accelerators on Workiva. Call findings
+    rolled up to final report: Consulting/Implementation Partners & Accelerators Internal Research'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2023-03
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: 'Partner Overview Call: Lionpoint'
+  description: 'Call with PwC US PSM / Account Owner to understand partner history with Workiva, differentiation strategies, and motivations / detractors to build their own accelerators on Workiva. Call
+    findings rolled up to final report: Consulting/Implementation Partners & Accelerators Internal Research'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2023-03
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: 'Partner Overview Call: PwC US'
+  description: 'Call with PwC US PSM / Account Owner to understand partner history with Workiva, differentiation strategies, and motivations / detractors to build their own accelerators on Workiva. Call
+    findings rolled up to final report: Consulting/Implementation Partners & Accelerators Internal Research'
+  key_findings: null
+  product: [All]
+  feature: null
+  theme: null
+  method: Discovery interview
+  participant_type: ['Internal - Customer Success (CSMs/PSMs, Support)']
+  date_start: 2023-03
+  date_end: null
+  researcher: [Molly Rempe]
+  artifact_type: Call
+  source_sheet: archive
+- title: Peer Benchmarking for Susatinability
+  description: null
+  key_findings: null
+  product: null
+  feature: null
+  theme: null
+  method: null
+  participant_type: null
+  date_start: null
+  date_end: null
+  researcher: null
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: Permission Sets - Heuristic Evaluation
+  description: Heuristic evaluation to find the usability issue of permission sets, exposing feature to new admin experience
+  key_findings: null
+  product: [All]
+  feature: [Permissions]
+  theme: null
+  method: Heuristic evaluation
+  participant_type: [Internal - Product (PM + UX)]
+  date_start: 2021-12
+  date_end: 2021-12
+  researcher: [Courtney Donnelly]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Permissions and Roles: A Connected Insights Synthesis'
+  description: Synthesis of 339 qualitative customer data points to identify areas of high complaint frequency. There are 9 common role/permission friction areas across 3 themes.
+  key_findings: null
+  product: [All]
+  feature: [Permissions]
+  theme: null
+  method: Existing Evidence Review
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2024-10
+  date_end: 2024-10
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive
+- title: 'Permissions and Roles: Existing Evidence Review'
+  description: Workiva’s approach to roles (functionality) and permissions (access) has myriad opportunities for improvement to provide stronger usability, platform consistency, and security posture. To
+    inform highest value areas for product to focus on, we have conducted this existing evidence review. It provides a comprehensive list of documented UX friction associated to permissions and roles over
+    the last \~3 years.
+  key_findings: null
+  product: [All]
+  feature: [Permissions]
+  theme: null
+  method: Existing Evidence Review
+  participant_type: [External - Customer, External - Partner]
+  date_start: 2024-10
+  date_end: 2024-10
+  researcher: [Molly Rempe]
+  artifact_type: Report/Summary
+  source_sheet: archive

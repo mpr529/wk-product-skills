@@ -1,0 +1,475 @@
+---
+name: evidence-review-workiva
+description: >
+  Runs an evidence review (existing evidence review) for a problem area by
+  searching Workiva's UXR Research Repository and any other prior research the
+  user provides. Surfaces study metadata, key findings, and (when Drive access
+  is available) full research artifacts. Works in any repo -- standalone or
+  integrated with the PDLC project lifecycle. Trigger phrases: "evidence review",
+  "existing evidence review", "check prior research", "check for prior research",
+  "search UXR", "what research exists", "prior research", "UXR research",
+  "research repository", "has UXR studied this", "existing research",
+  "check the research repo", "what do we know about", "review existing evidence".
+---
+
+# evidence-review-workiva
+
+Run an existing evidence review for a problem area. This is the UX research
+methodology of reviewing what's already known before planning primary research.
+
+The skill searches two categories of prior evidence:
+
+1. **Workiva's UXR Research Repository** -- a shared Drive folder with 150+
+   studies from the UX research team (2019-present). Searched automatically via
+   a local index and (when available) Google Drive.
+2. **Other prior research** -- anything the user or team has from past work:
+   customer interviews, competitor analyses, internal reports, third-party
+   studies. Pulled in manually or via references.
+
+---
+
+## Portability
+
+This skill works in any repo. Behavior adapts to context:
+
+**When run from the PDLC repo** (detected by `wk-ai-product-lifecycle` in the
+git remote origin URL, or `.active-project`/`.active-launch` + `lifecycle/`
+folder as fallback):
+- Resolves the active project/launch entity
+- Reads existing artifacts for search context (`problem-discovery.md`,
+  `prior-work.md`, `state.yaml`)
+- Writes output to `<entity-folder>/artifacts/evidence-review.md`
+- Records studies as references on the target step in `state.yaml`
+- Follows the save routine in `lifecycle/CONTEXT-GIT.md` (present in that repo)
+
+**When run outside the PDLC repo (standalone / plugin):**
+- Asks the user to describe the problem area directly
+- Presents findings in chat (no artifact written to disk)
+- Offers to save a summary to a file if the user wants one
+
+---
+
+## Data handling
+
+When writing any output that includes content from research artifacts, Drive
+files, Jira, Gong, or any source with customer data, follow these rules:
+
+- Never store customer or prospect names. Use industry + size: "a large
+  financial services company"
+- Never store individual contact names. Use role: "an accounting manager"
+- Never store support ticket contents. Describe the issue pattern only.
+- Never store financial figures tied to customers. Summarize directionally.
+- Anonymized quotes are OK: "They need X" -- CSM, large insurance customer
+- If restricted data appears (customer platform documents, credentials, SSNs),
+  stop and tell the user.
+- When unsure whether something is safe to include, ask the user before writing.
+
+These rules apply regardless of whether output goes to the repo, to chat, or
+to a user-requested file.
+
+---
+
+## Data sources
+
+### Workiva UXR Research Repository
+
+| Asset | ID | Purpose |
+|---|---|---|
+| Drive root folder | `0ABT1UQ-yRA78Uk9PVA` | Year-organized research folders |
+| Local YAML index | `references/research-index.yaml` (this skill's folder) | Primary search target |
+
+The local YAML index is the primary data store, bootstrapped from the UXR team's
+spreadsheet and now repo-owned.
+
+### Other prior research
+
+The user may have additional sources: past discovery work, competitor analyses,
+industry reports, internal explorations. The skill asks about these and can pull
+them in if the user provides links or content.
+
+---
+
+## Step 0 -- Detect environment and resolve context
+
+### Check for PDLC repo
+
+Check the git remote origin URL for `wk-ai-product-lifecycle` (e.g.,
+`git remote get-url origin` contains `wk-ai-product-lifecycle`). This is the
+most reliable signal since it identifies the repo itself, not files that could
+move. As a fallback (detached worktrees, forks), check for `.active-project` or
+`.active-launch` AND a `lifecycle/` folder in the repo root.
+
+If either check matches, this is a PDLC session.
+
+**PDLC session:**
+
+- **If invoked via hand-off** from another skill: reuse the entity and target
+  step already resolved. Skip sync.
+- **Otherwise**: check `.active-project` and `.active-launch`. If both absent,
+  tell the user to run `project-open` or `launch-open` first. If both set, ask
+  which entity this evidence review belongs to.
+- Per `lifecycle/CONTEXT-GIT.md` (in that repo): redirect only if on `master`;
+  otherwise fetch and merge `origin/context-branch`. Show the standard sync
+  announcement.
+- Determine the target step (named by user, else `current_step`; ask if
+  ambiguous).
+
+**Non-PDLC session (standalone / plugin):**
+
+- Skip project/entity resolution. The skill runs standalone.
+
+## Step 1 -- Check Google Drive access
+
+This step determines what level of UXR repository access is available.
+
+### 1a. Check for Drive MCP connector
+
+Probe for Google Drive MCP tools (`search_files`, `read_file_content`). If the
+tools are not available:
+
+> You don't have a Google Drive connector in this session. I can still search the
+> local research index (150+ UXR studies), but I won't be able to fetch full
+> research artifacts or find un-indexed studies.
+>
+> To add the connector: add the Google Drive MCP server to your AI tool's
+> settings. This gives you direct access to research artifacts.
+
+Continue with local-index-only mode.
+
+### 1b. Check folder access (only when Drive MCP is available)
+
+Attempt to read the research folder metadata using `search_files` with
+`parentId = '0ABT1UQ-yRA78Uk9PVA'` (limit 1 result). If the call succeeds, the
+user has access.
+
+If the call fails or returns an error indicating no access:
+
+> You have Google Drive connected but don't have access to the UXR Research
+> Repository folder. Request access here:
+> https://drive.google.com/drive/folders/0ABT1UQ-yRA78Uk9PVA
+>
+> I'll continue with the local index (150+ studies already cached). Once you have
+> folder access, re-run for deeper artifact retrieval.
+
+Continue with local-index-only mode.
+
+Record the access level for later steps:
+- `full` -- Drive MCP available AND folder access confirmed
+- `index-only` -- Drive MCP unavailable or folder access denied
+- `manual` -- no index and no Drive MCP
+
+## Step 2 -- Understand the problem area
+
+**PDLC session:** read the current project's `state.yaml` to build context.
+Specifically check:
+
+1. **Project summary** (`summary` field) -- the high-level description of what
+   the project is about.
+2. **Prior Work step** (`steps.prior-work`) -- check `references` and
+   `documents` for anything already captured (opportunity proposals, prior
+   explorations, existing research links).
+3. **Problem Discovery step** (`steps.problem-discovery`) -- check `references`,
+   `documents`, and any existing `artifacts/problem-discovery.md` for a problem
+   statement, customer segments, or evidence already gathered.
+
+Use whatever exists to derive search terms. If the project is early (prior-work
+or problem-discovery hasn't started), the summary alone is enough.
+
+**Non-PDLC session:** ask the user to describe the problem area directly.
+
+From all sources, derive **search terms**:
+
+- **Product/solution area** (e.g., "GRC", "Audit", "ESG", "Documents", "AI",
+  "Financial Reporting")
+- **Topic keywords** (e.g., "permissions", "custom roles", "onboarding")
+- **Optional filters**: method type, date range, participant type
+
+Propose the search terms and let the user confirm or adjust.
+
+## Step 3 -- Ask about other prior research
+
+Before searching the UXR index, ask:
+
+> Beyond the UXR Research Repository, do you have other prior research to include
+> in this evidence review? This could be:
+> - Past discovery work or interview notes
+> - Competitor analyses
+> - Industry reports or third-party studies
+> - Internal explorations or prototypes
+> - Relevant Jira tickets, Confluence pages, or Google Docs
+>
+> You can share links, paste content, or skip this if you only want to search
+> the UXR repository.
+
+If the user provides additional sources:
+- If Drive MCP is available and they share a Drive link: read via
+  `read_file_content`
+- If Atlassian MCP is available and they share Confluence/Jira links: read via
+  the Atlassian tools
+- Otherwise: accept pasted content
+- Apply the data handling rules from this skill (see above)
+
+Hold these additional sources for inclusion in the output alongside UXR results.
+
+## Step 4 -- Search the UXR index
+
+Read `references/research-index.yaml` (relative to this skill's folder).
+
+**If the index file exists:**
+
+Match search terms against these fields (in priority order):
+
+1. `title` -- substring match (highest weight)
+2. `key_findings` -- substring match
+3. `description` -- substring match
+4. `product` -- list membership match
+5. `theme` -- substring match
+6. `feature` -- substring match
+
+Rank by number of matching fields, then by recency (`date_end` or `date_start`).
+
+**If the index file is missing** and access level is `full`: bootstrap it by
+reading the legacy spreadsheet (ID `1oEsY6tfYhXhA4B-eF0gLEQ7AICEPki0fn3pkbVF4-IY`)
+via `read_file_content`, parsing both sheets, and writing the YAML index. Then
+search it.
+
+**If the index file is missing** and access level is `manual`:
+
+> I don't have the local research index or Google Drive access. Here's the
+> Research Repository to search manually:
+> https://drive.google.com/drive/folders/0ABT1UQ-yRA78Uk9PVA
+>
+> You can paste anything relevant you find, or add the Google Drive connector
+> and re-run.
+
+Skip to Step 7 with whatever the user provides.
+
+### Step 4a -- Stale-index exploration
+
+If access level is `full` **and** the index's `last_refreshed` date is more than
+90 days ago:
+
+1. Search Drive for recent research files using **unscoped** `fullText contains`
+   queries (do NOT use `parentId` -- it only matches direct children, not nested
+   folders, and the research repo is organized into year/quarter/project
+   subfolders). Combine keyword searches with date filters to find files modified
+   since `last_refreshed`.
+2. Compare titles against existing index entries.
+3. Surface new ones: "I found N research files in Drive not in the index yet.
+   Want me to add them?"
+4. For confirmed additions: extract metadata via `read_file_content` or ask the
+   user. Append to index.
+5. Update `last_refreshed`.
+
+### Step 4b -- Complementary Drive search
+
+When access level is `full`, always run a Drive search as a second pass after
+the index search. Do not ask whether to run it; just do it. Drive surfaces
+content the index cannot: non-UXR artifacts (business cases, design reviews,
+competitor analyses, JTBD analyses, customer debriefs), recently added research
+not yet indexed, and adjacent project documents. The search is fast and the
+results are always additive, so there is no reason to skip it.
+
+**Important -- do NOT use `parentId` for Drive searches.** The `parentId`
+parameter only matches direct children of a folder, not nested contents. The
+research repository uses a `year/quarter/project` folder hierarchy, so scoped
+searches return almost nothing. Use unscoped `fullText contains '<keywords>'`
+queries instead.
+
+Search approach:
+1. Use `search_files` with `fullText contains '<keywords>'` (no `parentId`)
+2. Run 3-5 keyword queries covering the core topic terms
+3. Deduplicate results by file ID
+4. Filter to Google Docs, Slides, PDFs, and folders
+5. Present with a note that results may include non-research docs
+6. For research docs not in the index, offer to add them
+
+## Step 5 -- Present results with depth choice
+
+Show a compact results table combining UXR index matches and any user-provided
+prior research:
+
+```
+Found N studies in the UXR Research Repository + M additional sources:
+
+| # | Source | Title | Method | Date | Product | Key findings (excerpt) |
+|---|--------|-------|--------|------|---------|------------------------|
+| 1 | UXR    | ...   | ...    | ...  | ...     | ...                    |
+| 2 | User   | ...   | ...    | ...  | ...     | ...                    |
+```
+
+If zero total results, say so and skip to Step 8.
+
+Offer three depth levels:
+
+| Level | What it includes | Needs full access? |
+|---|---|---|
+| **Summary** | The table + a 2-3 sentence synthesis | No |
+| **Key findings** (default) | Above + full key findings per study + themed synthesis | No |
+| **Full context** | Above + read actual research artifacts from Drive | Yes |
+
+Default to **Key findings**.
+
+## Step 6 -- Resolve artifacts (Full context only)
+
+Only available when access level is `full`.
+
+For each study the user wants to explore deeper:
+
+1. Use `search_files` with the study title as a `fullText contains` query
+   (do NOT use `parentId` -- it only matches direct children, not nested folders)
+2. If found: `read_file_content` to read it
+3. If multiple results: prefer Google Docs/Slides over other formats, and prefer
+   files in known research year folders
+4. If not found: note it and fall back to index metadata
+
+**Data handling:** Apply this skill's data handling rules (see above). Extract
+only thematic findings and method summaries. Never copy participant names,
+company names, or raw customer quotes into the repo or output. When in doubt,
+classify as sensitive and distill only.
+
+## Step 7 -- Write output
+
+### PDLC session
+
+**If 3+ total sources found** (UXR + user-provided), write
+`<entity-folder>/artifacts/evidence-review.md`:
+
+```markdown
+# Evidence Review -- <problem area>
+
+> **Content class:** safe
+> **Last reviewed:** <today>
+
+## Search context
+
+- Problem area: <from Step 2>
+- Search terms: <product, theme, keywords>
+- UXR studies found: N of <total> indexed
+- Additional sources: M
+
+## UXR Research Repository
+
+### <Study 1 title> (<method>, <date>)
+
+- **Product area:** <product>
+- **Participant type:** <participant type>
+- **Key findings:** <from index or Drive artifact>
+- **Relevance:** <1-2 sentences on why this matters>
+
+### <Study 2 title> ...
+
+## Additional prior research
+
+### <Source title>
+
+- **Source:** <where it came from>
+- **Key findings:** <summary>
+- **Relevance:** <1-2 sentences>
+
+## Synthesis
+
+<What do we already know about this problem area? What patterns emerge across
+the evidence? What gaps remain? What should the team investigate next?>
+
+## Recommended next steps
+
+- <specific action items based on the evidence>
+```
+
+**If 1-2 total sources**, skip the artifact. Add as references on the target
+step (lighter touch).
+
+**If 0 sources**, report in chat. Suggest the team is breaking new ground.
+
+### Non-PDLC session (standalone / plugin)
+
+Present the same content structure in chat. Offer to save to a file if the user
+wants one.
+
+## Step 8 -- Record in state.yaml + save (PDLC only)
+
+_This step only runs when the PDLC repo is detected. Skip entirely in
+standalone / plugin mode._
+
+**If an artifact was written**: append to the target step's `documents:` list:
+
+```yaml
+{ label: "Evidence review -- <problem area>",
+  path: artifacts/evidence-review.md,
+  type: research, added: <today> }
+```
+
+**For each study surfaced**, offer to add a reference:
+
+```yaml
+{ label: "<study title>",
+  url: "<drive-url or source-url>",
+  type: research, added: <today>,
+  source_type: google-doc, content_class: sensitive,
+  summary: "<2-3 sentence summary>" }
+```
+
+Append to `log`:
+
+```yaml
+{ date: <today>, actor: evidence-review,
+  event: "Evidence review for '<problem area>'.
+          Found N UXR studies + M additional sources.
+          Recorded K references on <step label>." }
+```
+
+Update `updated: <today>`.
+
+Run the Save routine from `lifecycle/CONTEXT-GIT.md` (present in the PDLC repo).
+Commit message: `project(<slug>): evidence review -- <problem area>`.
+
+## Step 9 -- Orient
+
+Tell the user:
+
+- How many studies/sources were found and recorded
+- Where the artifact landed (if written)
+- What the synthesis suggests for their work
+- Suggest next steps, e.g.:
+  - "Feed these findings into `product-discovery-workiva` to ground your
+    interview plan in what's already known"
+  - "Prior research covers the admin persona but not end-users; plan interviews
+    for that segment"
+  - "No prior research found. This is new ground. Consider reaching out to the
+    UXR team to discuss a study."
+  - _(PDLC only)_ "Add any additional prior work to the project with
+    `project-add-file` or `project-add-reference`"
+
+---
+
+## Adding new research to the index
+
+When a user wants to register a new UXR study (not search for one):
+
+1. Ask for the study details: title, description, product area, method,
+   participant type, date range, researcher(s), and key findings.
+2. If Drive MCP is available and the user provides a Drive link, use
+   `read_file_content` to extract/confirm metadata.
+3. Append the entry to `references/research-index.yaml`.
+4. Commit: `evidence-review: add <study title> to research index`.
+
+Triggers on: "add this research to the index", "register a new study",
+"I have new research to add".
+
+---
+
+## Related skills
+
+**Works anywhere:**
+- `product-discovery-workiva` -- framework for running discovery (this skill
+  feeds evidence context into discovery planning)
+
+**Available in the PDLC repo:**
+- `process-customer-feedback` -- processes raw transcripts/feedback into insights
+  (use when you have a transcript to process, not a study to find)
+- `project-add-reference` -- add a reference link to the project
+- `project-add-file` -- add a file to the project (for additional research
+  artifacts the user wants to include beyond what this skill finds)
+- `project-prior-work` -- capture prior work context (evidence-review is a
+  natural first step before broader prior-work capture)

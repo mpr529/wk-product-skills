@@ -20,6 +20,7 @@ A quick reference for all skills in this library. Each skill is a structured fil
 | W11 | **[data-classification-workiva](data-classification-workiva/SKILL.md)** | A PM describes data concepts that need classifying into Catalog, Activity, or Data Hub — or a data idea mixes concerns across categories and needs decomposition | Decision tree and decomposition framework for Workiva's three structured data categories; helps PMs split mixed concepts and classify each part within the Evergreen architecture |
 | W12 | **[wk-amplitude-planning](wk-amplitude-planning/SKILL.md)** *(draft)* | Drafting or reviewing Amplitude analytics plans, turning GSM and business questions into events/properties, preparing PM/Engineering/COE instrumentation review | Produces a PM-owned `ANALYTICS-PLAN.md`; emphasizes GSM first, smallest valuable signal set, Workiva-safe taxonomy, and Amplitude branch/handoff |
 | W13 | **[wk-amplitude-analysis](wk-amplitude-analysis/SKILL.md)** *(draft)* | Interpreting Amplitude data, reviewing dashboards, comparing live results against an `ANALYTICS-PLAN.md`, or deciding what product action to take from analytics | Downstream companion to W12; uses the analytics plan as the contract for post-instrumentation interpretation and launch learning |
+| W14 | **[evidence-review-workiva](evidence-review-workiva/SKILL.md)** | Searching Workiva's UXR Research Repository for prior research before planning primary research, or checking what's already known about a problem area | Searches a local 150+ study YAML index, with optional Google Drive deep-dive for full artifacts and non-UXR documents; integrates with the PDLC repo when detected |
 
 ---
 
@@ -61,6 +62,7 @@ Discovery  →  Opportunity Proposal  →  Product Brief  →  Launch
 - **W11 (Data Classification)** helps PMs classify new data concepts into Catalog, Activity, or Data Hub — used during W4 discovery, W3 opportunity scoping, and W2 brief writing when structured data is introduced
 - **W12 (Amplitude Planning)** turns GSM and business questions into the smallest valuable analytics plan before instrumentation
 - **W13 (Amplitude Analysis)** interprets Amplitude results against the approved `ANALYTICS-PLAN.md` after events and dashboards exist
+- **W14 (Evidence Review)** searches the UXR Research Repository for prior research on a problem area; feeds into W4 (Discovery) and W3 (Opportunity Proposal) by surfacing what's already known
 
 ---
 
