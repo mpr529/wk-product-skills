@@ -16,17 +16,24 @@ jobs:
     name: Package and Publish NPM
     runs-on: small-al2023
     steps:
-      - uses: Workiva/gha-setup-credentials@v2.1.19
+      - uses: Workiva/gha-setup-credentials/javascript@v3.0.5
+        with:
+          package-manager: pnpm
 
       - uses: actions/checkout@v7
 
-      - uses: Workiva/gha-ts/setup-node@v1.0.3
+      - name: Set up Node
+        uses: actions/setup-node@v7
         with:
-          package-path: ./ts
-          run-install: true
+          node-version: 24
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
 
       # Pack produces workiva-wk-product-skills-<version>.tgz.
-      - name: Package for NPM
+      - name: Pack NPM tarball
         run: pnpm pack
 
       # Upload to Workiva Build / Artifactory — same pattern as intl_tools and
