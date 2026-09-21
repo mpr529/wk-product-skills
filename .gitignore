@@ -1,0 +1,4 @@
+node_modules/
+*.tgz
+skill-scan-report.md
+__pycache__/

@@ -1,0 +1,10 @@
+version: 1
+
+plugins:
+  # product-skills:
+  #   name: Workiva Product Skills
+  #   description: Product management, discovery, analytics, accessibility, and prototyping workflows for Workiva product teams.
+
+  #   skills:
+  #    - skills/ai-quality-workiva
+
