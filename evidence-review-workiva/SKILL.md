@@ -1,13 +1,13 @@
 ---
 name: evidence-review-workiva
 description: >
-  Runs an evidence review (existing evidence review) for a problem area by
-  searching Workiva's UXR Research Repository and any other prior research the
-  user provides. Reads the UXR tracker spreadsheet live via Google Drive MCP,
-  then runs a complementary Drive search for non-tracked content. Surfaces study
-  metadata, key findings, and full research artifacts. Works in any repo --
-  standalone or integrated with the PDLC project lifecycle. Trigger phrases:
-  "evidence review", "existing evidence review", "check prior research",
+  Use when someone needs to know what Workiva already knows about a problem
+  area before planning new research or exploring solutions. Covers the UXR
+  Research Repository (Google Drive) plus any prior research the user brings.
+  Works standalone or inside the PDLC project lifecycle (prior-work and
+  problem-discovery steps). Not for processing raw interview transcripts or
+  planning new studies. Trigger phrases: "evidence review",
+  "existing evidence review", "check prior research",
   "check for prior research", "search UXR", "what research exists",
   "prior research", "UXR research", "research repository",
   "has UXR studied this", "existing research", "check the research repo",
@@ -38,8 +38,6 @@ to learn next.
 
 ## Portability
 
-This skill works in any repo. Behavior adapts to context:
-
 **When run from the PDLC repo** (detected by `wk-ai-product-lifecycle` in the
 git remote origin URL, or `.active-project`/`.active-launch` + `lifecycle/`
 folder as fallback):
@@ -64,7 +62,11 @@ files, Jira, Gong, or any source with customer data, follow these rules:
 
 - Never store customer or prospect names. Use industry + size: "a large
   financial services company"
-- Never store individual contact names. Use role: "an accounting manager"
+- Never store names of customer/prospect contacts or study participants. Use
+  role: "an accounting manager"
+- Workiva employees (researchers, PMs, designers, study owners, doc authors)
+  are not customer data. Name them — especially in **People worth talking to**
+  — so the reader knows who to contact.
 - Never store support ticket contents. Describe the issue pattern only.
 - Never store financial figures tied to customers. Summarize directionally.
 - Anonymized quotes are OK: "They need X" -- CSM, large insurance customer
@@ -396,8 +398,8 @@ classify as sensitive and distill only.
 Classify every important claim. Do not collapse hypotheses into findings.
 Do not average contradictions into a single pattern. Certainty and Priority
 are High / Medium / Low. Every High-priority row must be actionable. Put
-undocumented SME knowledge in the learning plan as "talk to <role>" rather
-than ignoring it.
+undocumented SME knowledge in the learning plan as "talk to <Workiva employee
+name>" (or role, if no name is known) rather than ignoring it.
 
 ```markdown
 # Evidence Review -- <problem area>
@@ -464,10 +466,13 @@ than ignoring it.
 
 ## People worth talking to
 
-| Person / role | Why they likely know this | Questions to ask |
+| Person (Workiva employee) | Why they likely know this | Questions to ask |
 |---|---|---|
 | ... | ... | ... |
 ```
+
+Pull names from the spreadsheet's researcher columns and Drive doc owners.
+Skip the requesting user; they already know what they know.
 
 **If 1-2 total sources**, skip the PDLC artifact. Still present the evidence
 map and learning plan in chat (lighter touch). Add matching sources as
