@@ -348,10 +348,15 @@ Found N studies in the UXR Research Repository + M additional sources:
 
 | # | Source | Title | Method | Date | Product | Key findings (excerpt) |
 |---|--------|-------|--------|------|---------|------------------------|
-| 1 | UXR    | ...   | ...    | ...  | ...     | ...                    |
-| 2 | Drive  | ...   | ...    | ...  | ...     | ...                    |
-| 3 | User   | ...   | ...    | ...  | ...     | ...                    |
+| 1 | UXR    | [Title](url) | ...    | ...  | ...     | ...                    |
+| 2 | Drive  | [Title](url) | ...    | ...  | ...     | ...                    |
+| 3 | User   | [Title](url) | ...    | ...  | ...     | ...                    |
 ```
+
+Every source gets a link so users can go straight to the research. Capture
+it when searching: `Link to Research Folder` (recent tab), `Artifact Link`
+(archive tab), `viewUrl` from Drive search, or the URL the user shared. If
+none exists, write "(no link)" rather than dropping the source.
 
 If zero total results, say so and continue to Step 7 (evidence-gap path).
 Still offer depth choice only if there is something to expand; otherwise
@@ -399,7 +404,10 @@ Classify every important claim. Do not collapse hypotheses into findings.
 Do not average contradictions into a single pattern. Certainty and Priority
 are High / Medium / Low. Every High-priority row must be actionable. Put
 undocumented SME knowledge in the learning plan as "talk to <Workiva employee
-name>" (or role, if no name is known) rather than ignoring it.
+name>" (or role, if no name is known) rather than ignoring it. Link every
+source a claim cites. Keep the per-source list with links even when the user
+skips the depth choice -- the evidence map summarizes, the links let people
+dig in.
 
 ```markdown
 # Evidence Review -- <problem area>
@@ -419,6 +427,7 @@ name>" (or role, if no name is known) rather than ignoring it.
 
 ### <Study 1 title> (<method>, <date>)
 
+- **Link:** <research folder / artifact / Drive URL>
 - **Product area:** <product>
 - **Participant type:** <participant type>
 - **Key findings:** <from spreadsheet or Drive artifact>
@@ -431,13 +440,14 @@ name>" (or role, if no name is known) rather than ignoring it.
 ### <Source title>
 
 - **Source:** <where it came from>
+- **Link:** <URL, if any>
 - **Key findings:** <summary>
 - **Relevance:** <1-2 sentences>
 
 ## Evidence map
 
 ### Supported findings
-- <claim> -- <source(s)>
+- <claim> -- [<source title>](<url>), [<source title>](<url>)
 
 ### Working hypotheses
 - <claim> -- <what evidence exists, why it is incomplete>
