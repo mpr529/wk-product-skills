@@ -29,6 +29,11 @@ The skill searches two categories of prior evidence:
    customer interviews, competitor analyses, internal reports, third-party
    studies. Pulled in manually or via references.
 
+The deliverable is an **evidence map** (supported findings, working
+hypotheses, assumptions, contradictions) and a **prioritized learning
+plan** -- not a bibliography of studies. Use uncertainty to decide what
+to learn next.
+
 ---
 
 ## Portability
