@@ -391,7 +391,13 @@ classify as sensitive and distill only.
 ### PDLC session
 
 **If 3+ total sources found** (UXR + user-provided), write
-`<entity-folder>/artifacts/evidence-review.md`:
+`<entity-folder>/artifacts/evidence-review.md`.
+
+Classify every important claim. Do not collapse hypotheses into findings.
+Do not average contradictions into a single pattern. Certainty and Priority
+are High / Medium / Low. Every High-priority row must be actionable. Put
+undocumented SME knowledge in the learning plan as "talk to <role>" rather
+than ignoring it.
 
 ```markdown
 # Evidence Review -- <problem area>
@@ -426,20 +432,60 @@ classify as sensitive and distill only.
 - **Key findings:** <summary>
 - **Relevance:** <1-2 sentences>
 
-## Synthesis
+## Evidence map
 
-<What do we already know about this problem area? What patterns emerge across
-the evidence? What gaps remain? What should the team investigate next?>
+### Supported findings
+- <claim> -- <source(s)>
 
-## Recommended next steps
+### Working hypotheses
+- <claim> -- <what evidence exists, why it is incomplete>
 
-- <specific action items based on the evidence>
+### Assumptions / guesses
+- <belief the team or sources treat as true> -- <little or no evidence>
+
+### Tensions and contradictions
+- Study A suggests ... / Study B suggests ...
+- Possible explanation: different roles / markets / maturity / date
+- What we need to learn to reconcile this
+
+## Coverage
+
+- **Internal:** UXR, other Workiva docs, stakeholder/SME knowledge
+- **External / market:** competitors, industry reports, non-customers
+- Call out imbalance, e.g. "substantial internal evidence about current
+  customers, little evidence about alternative approaches or non-customers."
+
+## Prioritized learning plan
+
+| Learning question | Why it matters | Current evidence | Certainty | Priority | Suggested method |
+|---|---|---|---|---|---|
+| How do controllers currently reconcile X? | Core workflow assumption | 1 older study | Low | High | Customer interviews |
+| Is this primarily an enterprise issue? | Affects target segment | Sales anecdotes | Low | Medium | Analytics + interviews |
+
+## People worth talking to
+
+| Person / role | Why they likely know this | Questions to ask |
+|---|---|---|
+| ... | ... | ... |
 ```
 
-**If 1-2 total sources**, skip the artifact. Add as references on the target
-step (lighter touch).
+**If 1-2 total sources**, skip the PDLC artifact. Still present the evidence
+map and learning plan in chat (lighter touch). Add matching sources as
+references on the target step.
 
-**If 0 sources**, report in chat. Suggest the team is breaking new ground.
+**If 0 sources**, still present this same structure in chat (skip the
+PDLC artifact unless the user asks for a file). Do **not** say the team
+is breaking new ground.
+
+> No directly relevant prior evidence was found in the sources searched.
+> Treat this as a knowledge gap rather than evidence that the problem is
+> new. Other explanations include different terminology, undocumented
+> research, knowledge owned by another team, evidence in Gong / Jira /
+> Support / analytics, studies that predate the repository, or the issue
+> appearing only in adjacent research.
+
+Put the team's current beliefs under Working hypotheses or Assumptions.
+Build the learning plan from those gaps.
 
 ### Non-PDLC session (standalone / plugin)
 
