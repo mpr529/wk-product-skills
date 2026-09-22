@@ -535,14 +535,16 @@ Tell the user:
 
 - How many studies/sources were found and recorded
 - Where the artifact landed (if written)
-- What the synthesis suggests for their work
+- The evidence map: what is supported vs hypothesized vs assumed, and any tensions
+- The top learning-plan rows and who to talk to next
 - Suggest next steps, e.g.:
   - "Feed these findings into `product-discovery-workiva` to ground your
     interview plan in what's already known"
   - "Prior research covers the admin persona but not end-users; plan interviews
     for that segment"
-  - "No prior research found. This is new ground. Consider reaching out to the
-    UXR team to discuss a study."
+  - "No directly relevant prior evidence was found in the sources searched.
+    Treat that as a knowledge gap, not proof the problem is new -- consider
+    SMEs, adjacent research, and a first round of interviews."
   - _(PDLC only)_ "Add any additional prior work to the project with
     `project-add-file` or `project-add-reference`"
 
