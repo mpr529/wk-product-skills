@@ -242,30 +242,37 @@ From all sources, derive **search terms**:
 
 Propose the search terms and let the user confirm or adjust.
 
-## Step 3 -- Ask about other prior research
+## Step 3 -- Ask about other prior research and knowledge
 
-Before searching the UXR repository, ask:
+Before searching the UXR repository, ask about written research *and*
+undocumented knowledge:
 
-> Beyond the UXR Research Repository, do you have other prior research to include
-> in this evidence review? This could be:
-> - Past discovery work or interview notes
-> - Competitor analyses
-> - Industry reports or third-party studies
-> - Internal explorations or prototypes
-> - Relevant Jira tickets, Confluence pages, or Google Docs
+> Foundational research includes more than published UXR studies.
 >
-> You can share links, paste content, or skip this if you only want to search
-> the UXR repository.
+> **Internal**
+> - Past discovery work, interview notes, prototypes
+> - Jira, Confluence, Gong, Google Docs
+> - Who internally is likely to know a lot about this problem?
+>   UXR, PMM, CSM, Support, Sales, Solutions Consulting, Engineering,
+>   or domain SMEs?
+>
+> **External / market**
+> - Competitor analyses, industry reports, market research, articles
+>
+> Share links, paste content, name people, or skip. If you skip, I will
+> still treat missing stakeholder and market evidence as coverage gaps
+> in the learning plan -- not as proof they don't exist.
 
-If the user provides additional sources:
-- If Drive MCP is available and they share a Drive link: read via
-  `read_file_content`
-- If Atlassian MCP is available and they share Confluence/Jira links: read via
-  the Atlassian tools
+If the user provides sources:
+- Drive link + Drive MCP: `read_file_content`
+- Confluence/Jira + Atlassian MCP: those tools
 - Otherwise: accept pasted content
 - Apply the data handling rules from this skill (see above)
 
-Hold these additional sources for inclusion in the output alongside UXR results.
+If they name people rather than documents: record them for **People worth
+talking to**. Do not interview them unless the user asks.
+
+Hold additional sources and named SMEs for the output.
 
 ## Step 4 -- Search the UXR tracker spreadsheet
 
