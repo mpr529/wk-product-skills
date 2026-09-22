@@ -351,14 +351,16 @@ Found N studies in the UXR Research Repository + M additional sources:
 | 3 | User   | ...   | ...    | ...  | ...     | ...                    |
 ```
 
-If zero total results, say so and skip to Step 8.
+If zero total results, say so and continue to Step 7 (evidence-gap path).
+Still offer depth choice only if there is something to expand; otherwise
+go straight to the evidence map and learning plan.
 
 Offer three depth levels:
 
 | Level | What it includes | Needs full access? |
 |---|---|---|
-| **Summary** | The table + a 2-3 sentence synthesis | No |
-| **Key findings** (default) | Above + full key findings per study + themed synthesis | No |
+| **Summary** | The table + evidence map (findings / hypotheses / assumptions / tensions) | No |
+| **Key findings** (default) | Above + full key findings per study + prioritized learning plan | No |
 | **Full context** | Above + read actual research artifacts from Drive | Yes (`full` access) |
 
 Default to **Key findings**.
