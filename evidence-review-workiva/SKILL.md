@@ -353,10 +353,20 @@ Found N studies in the UXR Research Repository + M additional sources:
 | 3 | User   | [Title](url) | ...    | ...  | ...     | ...                    |
 ```
 
-Every source gets a link so users can go straight to the research. Capture
-it when searching: `Link to Research Folder` (recent tab), `Artifact Link`
-(archive tab), `viewUrl` from Drive search, or the URL the user shared. If
-none exists, write "(no link)" rather than dropping the source.
+Every source gets a link so users can go straight to the research.
+
+- **Drive results / user-provided:** use `viewUrl` or the shared URL.
+- **Tracker studies:** `read_file_content` strips the spreadsheet's
+  hyperlinks -- the link columns come back as display text ("Project
+  Folder", "Report"). Find the artifact with `search_files` by title
+  (`title contains '<distinctive phrase>'`). UXR files often follow
+  `ExecutiveSummary_<Study>_<Qn><yyyy>`, `Report_<Study>_...`, or
+  `DRAFT_...`. Match researcher and date before trusting a hit.
+- **Not found:** link the tracker spreadsheet and mark "(artifact not
+  found -- see tracker row)". Never drop the source.
+
+For more than ~5 tracker studies, run the title lookups in a subagent to
+keep search results out of the main context.
 
 If zero total results, say so and continue to Step 7 (evidence-gap path).
 Still offer depth choice only if there is something to expand; otherwise
@@ -378,12 +388,12 @@ Only available when access level is `full`.
 
 For each study the user wants to explore deeper:
 
-1. Check if the spreadsheet entry has an artifact link (`Link to Research
-   Folder` on recent tab, `Artifact Link` on archive tab). If so, use
-   `read_file_content` with that file ID.
-2. If no link in the spreadsheet: use `search_files` with the study title as a
-   `fullText contains` query (do NOT use `parentId` -- it only matches direct
-   children, not nested folders)
+1. Reuse the artifact link found in Step 5, if any, and `read_file_content`
+   with that file ID. (The spreadsheet's own link columns are not readable
+   via MCP -- see Step 5.)
+2. Otherwise: use `search_files` with `title contains`, then the study title
+   as a `fullText contains` query (do NOT use `parentId` -- it only matches
+   direct children, not nested folders)
 3. If multiple results: prefer Google Docs/Slides over other formats, and prefer
    files in known research year folders
 4. If not found: note it and fall back to spreadsheet metadata
