@@ -46,7 +46,7 @@ A skill should not:
 
 ## Skill template
 
-Each skill lives in its own folder: `skill-name/SKILL.md`
+Each skill lives in its own folder under `skills/`: `skills/skill-name/SKILL.md`
 
 ```markdown
 ---

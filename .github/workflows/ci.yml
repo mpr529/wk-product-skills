@@ -1,30 +1,27 @@
 name: CI
 
 on:
-  push:
-    branches: 
-      - "master"
-      - "experiments/**/*"
-      - "_integration/**/*"
-    tags:
-      - "*"
   pull_request:
-    branches: 
-      - "*"
+  push:
+    branches:
+      - master
+    tags:
+      - "**"
 
 permissions:
   contents: read
   id-token: write
 
 jobs:
-  build-and-test:
+  validate:
+    name: Validate Product Skills
+    uses: ./.github/workflows/validate.yaml
+  package:
+    name: Package Product Skills
+    uses: ./.github/workflows/package.yaml
+
+  tests:
     runs-on: small-al2023
     steps:
-      - uses: Workiva/gha-setup-credentials@v3.0.5
-      - uses: actions/checkout@v7
-
-      - name: Store Build Artifacts
-        uses: Workiva/gha-store-artifacts@v2.0.64
-
       - name: Upload Test Artifacts
         uses: Workiva/gha-upload-test-reports@v2.0.50

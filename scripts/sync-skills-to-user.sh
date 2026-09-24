@@ -72,7 +72,7 @@ sync_repo_skills_to() {
 
   mkdir -p "$dest"
 
-  for dir in "$REPO_ROOT"/*/; do
+  for dir in "$REPO_ROOT/skills"/*/; do
     [ -d "$dir" ] || continue
     copy_skill_maybe "$dest" "$dir"
   done
