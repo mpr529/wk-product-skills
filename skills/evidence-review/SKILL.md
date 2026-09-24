@@ -1,5 +1,5 @@
 ---
-name: evidence-review-workiva
+name: evidence-review
 description: >
   Use when someone needs to know what Workiva already knows about a problem
   area before planning new research or exploring solutions. Covers the UXR
@@ -14,7 +14,7 @@ description: >
   "what do we know about", "review existing evidence".
 ---
 
-# evidence-review-workiva
+# evidence-review
 
 Run an existing evidence review for a problem area. This is the UX research
 methodology of reviewing what's already known before planning primary research.
