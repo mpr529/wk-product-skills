@@ -1,5 +1,5 @@
 ---
-name: product-adoption-workiva
+name: product-adoption
 description: "Measures and improves product adoption at Workiva using five behavioral dimensions: Activation, Engagement, Usage, Revenue Attribution, and Retention/Decay. Use when defining adoption success criteria in Opportunity Proposals or Product Briefs, reviewing at-risk accounts with CPX, instrumenting new module launches, or reporting adoption health to leadership. This framework is the product behavior layer that feeds into CPX's account health score — not a replacement for it."
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: jtbd-workiva
+name: jtbd
 description: "Guides PMs through applying Strategyn's Outcome-Driven Innovation (ODI) methodology at Workiva — from defining a market around a core functional job through desired outcome statements, quantitative need prioritization, outcome-based segmentation, and innovation strategy. Use when defining or reviewing a market definition, building a job map, writing or pressure-testing desired outcome statements, analyzing Importance/Satisfaction survey data, performing outcome-based segmentation, or formulating growth strategy. Underpins the JTBD problem framing used in Opportunity Proposals, Product Briefs, and Discovery."
 ---
 
@@ -464,10 +464,10 @@ A job map describes what the customer is trying to accomplish, not how they curr
 
 ## Related Skills
 
-- **product-discovery-workiva (W4)** — Discovery produces the qualitative research (interviews, observation) that feeds outcome capture. The JTBD problem statement in W4 uses the market definition and desired outcomes from this skill. Start with W4 for research practice, use this skill (W10) for the ODI methodology that structures what you capture.
-- **opportunity-proposal-workiva (W3)** — The OP's Problem Statement uses the JTBD format. The market definition and key unmet outcomes from this skill strengthen the OP's evidence case and Confidence Assessment.
-- **product-brief-workiva (W2)** — The Product Brief's Problem Statement and Solution Summary are the committed, narrowed versions of what this skill produces at the strategy level. GSM metrics in the brief should trace back to the desired outcomes prioritized here.
-- **product-adoption-workiva (W1)** — Adoption metrics (Activation, Engagement, Retention) can serve as lagging indicators that validate whether the targeted unmet outcomes were actually addressed in production.
+- **product-discovery (W4)** — Discovery produces the qualitative research (interviews, observation) that feeds outcome capture. The JTBD problem statement in W4 uses the market definition and desired outcomes from this skill. Start with W4 for research practice, use this skill (W10) for the ODI methodology that structures what you capture.
+- **opportunity-proposal (W3)** — The OP's Problem Statement uses the JTBD format. The market definition and key unmet outcomes from this skill strengthen the OP's evidence case and Confidence Assessment.
+- **product-brief (W2)** — The Product Brief's Problem Statement and Solution Summary are the committed, narrowed versions of what this skill produces at the strategy level. GSM metrics in the brief should trace back to the desired outcomes prioritized here.
+- **product-adoption (W1)** — Adoption metrics (Activation, Engagement, Retention) can serve as lagging indicators that validate whether the targeted unmet outcomes were actually addressed in production.
 
 ---
 

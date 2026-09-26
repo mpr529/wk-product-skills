@@ -1,5 +1,5 @@
 ---
-name: wk-prototype-usability-evaluation
+name: prototype-usability-evaluation
 description: >-
   Evaluates prototypes and product UI against Nielsen usability heuristics, NN/g
   complex-app guidelines, Dieter Rams principles, Workiva GRC UX principles, and
@@ -7,7 +7,7 @@ description: >-
   designs or implementations (especially prototypes), when the user asks for
   usability or accessibility feedback, in plan mode to compare design options, or
   when improving flows for clarity, efficiency, and inclusivity. For
-  criterion-by-criterion WCAG audits, use wcag-accessibility-review-workiva.
+  criterion-by-criterion WCAG audits, use wcag-accessibility-review.
   Produces stakeholder-ready findings with tradeoffs (user behavior, business
   value, engineering complexity, deviation from Unify / GRC Shared Library).
 ---
@@ -31,7 +31,7 @@ This evaluation operates at the **UI and design-decision layer**. Focus on what 
 
 - **In scope:** interaction flows, information architecture, visual hierarchy, affordances, feedback, error handling UX, mental model alignment, and design-level accessibility decisions (e.g. “there is no keyboard alternative to a drag interaction”).
 - **Out of scope for main findings:** code-level quality issues such as missing `aria-label` props, hardcoded color values instead of design tokens, or ephemeral React state that should be persisted. These belong in the **Code quality notes** section of the output (see Action Templates) with a suggestion that an AI agent could fix them in a follow-up pass.
-- **WCAG in this skill** applies at the **design-decision level**—e.g. “no keyboard equivalent for drag-and-drop” (2.5.7), “no visible focus indicator on this custom control” (2.4.7), or “color is the only differentiator” (1.4.1). Implementation-level WCAG items (missing ARIA attributes, incorrect roles, contrast measurements) are better handled by **`wcag-accessibility-review-workiva`** on draft PRs or real features.
+- **WCAG in this skill** applies at the **design-decision level**—e.g. “no keyboard equivalent for drag-and-drop” (2.5.7), “no visible focus indicator on this custom control” (2.4.7), or “color is the only differentiator” (1.4.1). Implementation-level WCAG items (missing ARIA attributes, incorrect roles, contrast measurements) are better handled by **`wcag-accessibility-review`** on draft PRs or real features.
 
 ### 2. Prototype tolerance
 
@@ -101,7 +101,7 @@ When reviewing branches or features that are **explicitly prototypes** (e.g. bra
 
 **Scope in this skill:** Design-level decisions—interactions that lack keyboard or pointer alternative (2.5.7, 2.1.1), information conveyed by color alone (1.4.1), missing visible focus as a design choice (2.4.7), flows that trap users (2.1.2).
 
-**Defer:** Implementation-level items belong in **Code quality notes** or a **`wcag-accessibility-review-workiva`** pass. For **criterion-by-criterion** audits (pass/fail per SC), use **`wcag-accessibility-review-workiva`** (AI-limitation disclosure and tooling follow-ups required).
+**Defer:** Implementation-level items belong in **Code quality notes** or a **`wcag-accessibility-review`** pass. For **criterion-by-criterion** audits (pass/fail per SC), use **`wcag-accessibility-review`** (AI-limitation disclosure and tooling follow-ups required).
 
 In reviews here: pair findings with SC **numbers and names** where possible; never imply legal compliance without human/tool verification.
 
@@ -128,7 +128,7 @@ Run frameworks in this order unless the user narrows scope: **Nielsen 10 → NN/
 
 Use when checks are **non-deterministic** (e.g. side quests, mental-model fit) and static inspection is insufficient.
 
-**When to hand off to `wcag-accessibility-review-workiva`**
+**When to hand off to `wcag-accessibility-review`**
 
 Use when the user needs **SC-by-SC** pass/fail, conformance claims, VPAT-style structure, or implementation-level WCAG evidence—not design-layer commentary alone.
 
@@ -191,12 +191,12 @@ follow-up pass:
 
 ## Common Pitfalls
 
-- **Treating implementation bugs as primary UX findings**—park in Code quality notes or route to **`wcag-accessibility-review-workiva`**.
+- **Treating implementation bugs as primary UX findings**—park in Code quality notes or route to **`wcag-accessibility-review`**.
 - **Flagging expected prototype placeholders** (demo data, copy) as production defects when prototype intent is clear.
 - **Skipping triage**—every violation should map to persona impact and business value at a headline level.
-- **Using this skill for SC-by-SC conformance output**—wrong tool; use **`wcag-accessibility-review-workiva`**.
+- **Using this skill for SC-by-SC conformance output**—wrong tool; use **`wcag-accessibility-review`**.
 - **Implying legal accessibility compliance** from heuristic review alone.
 
 ## Related Skills
 
-- **wcag-accessibility-review-workiva** — Point-by-point WCAG reviews, pass/fail per success criterion, mandatory limitations section; use when conformance-style output is required.
+- **wcag-accessibility-review** — Point-by-point WCAG reviews, pass/fail per success criterion, mandatory limitations section; use when conformance-style output is required.

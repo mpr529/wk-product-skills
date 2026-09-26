@@ -1,11 +1,11 @@
 ---
-name: wk-local-prototyping-workspace
-description: Sets up a local prototyping workspace for Workiva web apps—correct repo root, environment sanity checks, Cursor context, git and dev-server alignment, and systematic troubleshooting when something blocks local runs. Use when starting a prototype session, fixing a broken local environment, or pairing product work with a running app. Prefer set-up-dev-server-workiva for the detailed git branch and Vite-only flow when that alone is enough.
+name: local-prototyping-workspace
+description: Sets up a local prototyping workspace for Workiva web apps—correct repo root, environment sanity checks, Cursor context, git and dev-server alignment, and systematic troubleshooting when something blocks local runs. Use when starting a prototype session, fixing a broken local environment, or pairing product work with a running app. Prefer set-up-dev-server for the detailed git branch and Vite-only flow when that alone is enough.
 ---
 
 # Local Prototyping Workspace (Workiva)
 
-> **Draft** — Intended for review and iteration. For the step-by-step **git stash → branch choice → pnpm start → Vite** sequence, use **set-up-dev-server-workiva** in parallel; this skill adds workspace-wide context and a broader troubleshooting playbook.
+> **Draft** — Intended for review and iteration. For the step-by-step **git stash → branch choice → pnpm start → Vite** sequence, use **set-up-dev-server** in parallel; this skill adds workspace-wide context and a broader troubleshooting playbook.
 
 ## When This Skill Activates
 
@@ -40,11 +40,11 @@ Document findings briefly so the user knows what was verified.
 
 - **Sandbox / permissions**: If `git` mutations fail with permission errors, or hooks cannot run, re-run with **git_write** (and **network** for install) as required—do not silently skip steps.
 - **Long-running server**: Start `pnpm start` in the background when appropriate; confirm the port is listening before declaring success.
-- **Simple Browser**: Prefer **Cursor Simple Browser** with `http://localhost:8080/?wkdev=true` when using the Workiva shell pattern; do not use `open` for that preference. See **set-up-dev-server-workiva** for exact user steps.
+- **Simple Browser**: Prefer **Cursor Simple Browser** with `http://localhost:8080/?wkdev=true` when using the Workiva shell pattern; do not use `open` for that preference. See **set-up-dev-server** for exact user steps.
 
 ### 4. Git and branch posture (summary)
 
-Align with **set-up-dev-server-workiva**: stash before disruptive checkouts, let the user choose continue / PR-branch / start over, pop stash when lockfiles or `package.json` are involved, and branch off when checking out another author's work.
+Align with **set-up-dev-server**: stash before disruptive checkouts, let the user choose continue / PR-branch / start over, pop stash when lockfiles or `package.json` are involved, and branch off when checking out another author's work.
 
 ### 5. Dev server and app URL
 
@@ -53,7 +53,7 @@ Align with **set-up-dev-server-workiva**: stash before disruptive checkouts, let
 
 ### 6. Troubleshooting ladder (beyond Vite)
 
-Use **set-up-dev-server-workiva** for the **stash → port → `.vite` → install → lockfile → overlay** chain first. If those do not apply or do not fix:
+Use **set-up-dev-server** for the **stash → port → `.vite` → install → lockfile → overlay** chain first. If those do not apply or do not fix:
 
 | Symptom | Likely causes | Actions |
 |---------|---------------|---------|
@@ -77,13 +77,13 @@ When the environment is healthy:
 
 **Is this a "won't start" or "won't load" problem?**
 
-- **Won't start** (CLI error) → prerequisites → correct root → scripts from `package.json` → set-up-dev-server-workiva Vite chain → extended table above.
+- **Won't start** (CLI error) → prerequisites → correct root → scripts from `package.json` → set-up-dev-server Vite chain → extended table above.
 - **Won't load** (server up, browser empty/error) → URL flags → console/network in devtools → env-specific local config → backend dependency if applicable.
 
-**Should I use this skill or set-up-dev-server-workiva alone?**
+**Should I use this skill or set-up-dev-server alone?**
 
-- **Only** git branch + server + Vite → **set-up-dev-server-workiva**.
-- **Environment / Cursor / unclear failures** → this skill **and** set-up-dev-server-workiva.
+- **Only** git branch + server + Vite → **set-up-dev-server**.
+- **Environment / Cursor / unclear failures** → this skill **and** set-up-dev-server.
 
 ## Action Templates
 
@@ -119,7 +119,7 @@ rm -rf node_modules/.vite
 - [ ] Monorepo root identified and used for pnpm/git.
 - [ ] Node and pnpm versions sanity-checked.
 - [ ] Permissions appropriate for git/install/network.
-- [ ] User chose branch strategy if git alignment is in scope (delegate detail to set-up-dev-server-workiva).
+- [ ] User chose branch strategy if git alignment is in scope (delegate detail to set-up-dev-server).
 - [ ] Port and URL confirmed; Simple Browser instructions given when requested.
 - [ ] Troubleshooting: Vite chain first, then extended ladder; one change at a time where possible.
 - [ ] Handoff: branch, stash, URL, next question for prototype scope.
@@ -133,5 +133,5 @@ rm -rf node_modules/.vite
 
 ## Related Skills
 
-- **set-up-dev-server-workiva** — Canonical stash/branch/start/Vite troubleshooting flow for pnpm monorepos.
-- **product-brief-workiva** / **product-discovery-workiva** — Once the app runs, for structuring product thinking around the prototype.
+- **set-up-dev-server** — Canonical stash/branch/start/Vite troubleshooting flow for pnpm monorepos.
+- **product-brief** / **product-discovery** — Once the app runs, for structuring product thinking around the prototype.

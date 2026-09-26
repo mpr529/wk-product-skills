@@ -1,5 +1,5 @@
 ---
-name: product-discovery-workiva
+name: product-discovery
 description: Guides PMs through structured product discovery at Workiva — from understanding customers through problem distillation to solution discovery. Use when planning or running discovery activities, interviewing customers, synthesizing research, facilitating brainstorming sessions, or deciding when discovery is strong enough to write a Problem Statement or Solution Hypothesis in an Opportunity Proposal. Covers customer models, interviewing, problem distillation, solution discovery, facilitation, and discovery cadence.
 ---
 
@@ -519,9 +519,9 @@ Discovery feeds two documents at two different levels of maturity. The problem s
 
 ## Related Skills
 
-- **opportunity-proposal-workiva** — The downstream document; discovery feeds the Problem Statement, Solution Hypothesis, and Confidence Assessment
-- **product-brief-workiva** — The execution document; the Problem Statement and Solution Summary in the brief are the refined, committed versions of what discovery produced
-- **jtbd-workiva** — For going deeper on the Jobs-to-be-Done framing and Strategyn's ODI methodology used in problem statements — market definition, job mapping, desired outcome statements, quantitative prioritization, and strategy
+- **opportunity-proposal** — The downstream document; discovery feeds the Problem Statement, Solution Hypothesis, and Confidence Assessment
+- **product-brief** — The execution document; the Problem Statement and Solution Summary in the brief are the refined, committed versions of what discovery produced
+- **jtbd** — For going deeper on the Jobs-to-be-Done framing and Strategyn's ODI methodology used in problem statements — market definition, job mapping, desired outcome statements, quantitative prioritization, and strategy
 - **exp-driven-dev** — For testing solution assumptions with data after discovery
 - **stakeholder-craft** — For sharing discovery findings with stakeholders and getting alignment before the Opportunity Proposal
 

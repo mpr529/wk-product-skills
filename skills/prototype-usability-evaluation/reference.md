@@ -195,7 +195,7 @@ Per NN/g: credit Jakob Nielsen and link [nngroup.com/articles/ten-usability-heur
 
 - [WCAG, but in language I can understand](https://www.tempertemper.net/blog/wcag-but-in-language-i-can-understand) — informal AA-oriented summaries (author simplified 2.1-era text; cross-check numbers and requirements against WCAG 2.2 TR when they differ).
 
-**Point-by-point WCAG audits:** use **`wcag-accessibility-review-workiva`** in this skills library for SC-by-SC reviews, mandatory AI-limitation disclosure, and tooling suggestions.
+**Point-by-point WCAG audits:** use **`wcag-accessibility-review`** in this skills library for SC-by-SC reviews, mandatory AI-limitation disclosure, and tooling suggestions.
 
 ### When a newer *complete* WCAG supersedes 2.2
 
