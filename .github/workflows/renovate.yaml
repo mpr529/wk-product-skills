@@ -11,4 +11,4 @@ permissions:
 
 jobs:
   run:
-    uses: Workiva/gha-renovate/.github/workflows/renovate.yaml@v1.1.3
+    uses: Workiva/gha-renovate/.github/workflows/renovate.yaml@v1.2.1
