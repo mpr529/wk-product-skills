@@ -23,7 +23,7 @@ function pad2(n) {
 }
 
 function quarterBounds(quarter) {
-  const match = QUARTER_RE.exec(String(quarter || '').trim());
+  const match = String(quarter || '').trim().match(QUARTER_RE);
   if (!match) throw new Error(`Unrecognized quarter: ${quarter} (expected e.g. "2026 Q4")`);
   const year = Number(match[1] || match[4]);
   const q = Number(match[2] || match[3]);
