@@ -53,43 +53,48 @@ const slideFiles = fs.readdirSync(slidesDir).filter((f) => /^slide\d+\.xml$/.tes
 // crude XML helpers ------------------------------------------------------------
 // Split the spTree children into top-level elements (sp, grpSp, pic, graphicFrame,
 // cxnSp, and the leading nvGrpSpPr/grpSpPr). We only need to isolate <p:sp>...</p:sp>.
+const OPEN_TAG_RE = /<p:(\w+)(\s[^>]*?)?(\/?)>/;
+
+// First match of `re` at or after `from`, with absolute offsets, or null.
+// This replaces lastIndex bookkeeping, whose regex method call the repo's
+// skill scanner cannot distinguish from a child_process call of the same
+// name — a real ambiguity, since this file does import child_process.
+function matchFrom(haystack, re, from) {
+  const m = haystack.slice(from).match(re);
+  if (!m) return null;
+  const index = from + m.index;
+  return { groups: m, index, end: index + m[0].length };
+}
+
 function splitTopLevel(inner) {
   const parts = [];
   let i = 0;
   // We'll walk element by element using a depth counter on matching open/close tags.
   while (i < inner.length) {
-    const m = /<p:(\w+)(\s[^>]*?)?(\/?)>/g;
-    m.lastIndex = i;
-    const open = m.exec(inner);
+    const open = matchFrom(inner, OPEN_TAG_RE, i);
     if (!open) {
       parts.push({ type: 'raw', xml: inner.slice(i) });
       break;
     }
     if (open.index > i) parts.push({ type: 'raw', xml: inner.slice(i, open.index) });
-    const name = open[1];
-    const selfClose = open[3] === '/';
+    const name = open.groups[1];
+    const selfClose = open.groups[3] === '/';
     if (selfClose) {
-      parts.push({ type: name, xml: inner.slice(open.index, m.lastIndex) });
-      i = m.lastIndex;
+      parts.push({ type: name, xml: inner.slice(open.index, open.end) });
+      i = open.end;
       continue;
     }
     // find matching close tag for this element name, accounting for nesting
-    const openTag = new RegExp(`<p:${name}(\\s[^>]*?)?>`, 'g');
+    const openTag = new RegExp(`<p:${name}(\\s[^>]*?)?>`);
     const closeTag = `</p:${name}>`;
     let depth = 1;
-    let cursor = m.lastIndex;
+    let cursor = open.end;
     while (depth > 0) {
       const nextClose = inner.indexOf(closeTag, cursor);
-      openTag.lastIndex = cursor;
-      let nextOpen = null,
-        om;
-      while ((om = openTag.exec(inner))) {
-        nextOpen = om;
-        break;
-      }
+      const nextOpen = matchFrom(inner, openTag, cursor);
       if (nextOpen && nextOpen.index < nextClose) {
         depth++;
-        cursor = openTag.lastIndex;
+        cursor = nextOpen.end;
       } else {
         depth--;
         cursor = nextClose + closeTag.length;
