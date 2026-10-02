@@ -66,6 +66,29 @@ function matchFrom(haystack, re, from) {
   return { groups: m, index, end: index + m[0].length };
 }
 
+// Finds the next `<p:NAME>` or `<p:NAME ...>` open tag at or after `from`.
+// Scans with indexOf rather than building a RegExp from `name`: the tag name
+// is read out of the document being parsed, and a dynamically built regex is
+// both a ReDoS footgun and flagged by Semgrep's detect-non-literal-regexp.
+// Skips prefix collisions the same way the old `<p:NAME(\s[^>]*?)?>` pattern
+// did — `<p:spPr` must not satisfy a search for `<p:sp`.
+function findOpenTag(haystack, name, from) {
+  const prefix = `<p:${name}`;
+  let at = from;
+  for (;;) {
+    const start = haystack.indexOf(prefix, at);
+    if (start === -1) return null;
+    const after = haystack[start + prefix.length];
+    if (after === '>') return { index: start, end: start + prefix.length + 1 };
+    if (after !== undefined && /\s/.test(after)) {
+      const close = haystack.indexOf('>', start + prefix.length);
+      if (close === -1) return null;
+      return { index: start, end: close + 1 };
+    }
+    at = start + prefix.length;
+  }
+}
+
 function splitTopLevel(inner) {
   const parts = [];
   let i = 0;
@@ -85,13 +108,12 @@ function splitTopLevel(inner) {
       continue;
     }
     // find matching close tag for this element name, accounting for nesting
-    const openTag = new RegExp(`<p:${name}(\\s[^>]*?)?>`);
     const closeTag = `</p:${name}>`;
     let depth = 1;
     let cursor = open.end;
     while (depth > 0) {
       const nextClose = inner.indexOf(closeTag, cursor);
-      const nextOpen = matchFrom(inner, openTag, cursor);
+      const nextOpen = findOpenTag(inner, name, cursor);
       if (nextOpen && nextOpen.index < nextClose) {
         depth++;
         cursor = nextOpen.end;
