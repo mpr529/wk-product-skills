@@ -1,0 +1,1297 @@
+const path = require('node:path');
+const fs = require('node:fs');
+const lib = require('./generate-lib.js');
+
+let pptxgen;
+try {
+  pptxgen = require('pptxgenjs');
+} catch {
+  console.error(
+    'generate.js: pptxgenjs not found. Install it and set NODE_PATH, e.g.\n' +
+      '  npm install -g pptxgenjs\n' +
+      '  export NODE_PATH="$(npm root -g)"'
+  );
+  process.exit(1);
+}
+
+const ASSETS_DIR =
+  process.env.PQP_ASSETS_DIR ||
+  path.join(
+    require('node:os').homedir(),
+    '.cache',
+    'wk-product-skills',
+    'wk-pillar-quarterly-plan',
+    'assets'
+  );
+const deck = new pptxgen();
+const SHAPE_TYPE = deck.ShapeType;
+
+deck.layout = 'LAYOUT_WIDE';
+deck.author = 'Workiva Creative';
+
+// Deck font. Roboto for Google Slides compatibility (native Google font).
+const FONT = 'Roboto';
+
+// Global counter to tag each plan item's shapes with a shared group id.
+let ITEM_SEQ = 0;
+
+const SW = 13.33,
+  SH = 7.5;
+const CONTENT_PAD = 0.54;
+const MX = CONTENT_PAD;
+const TITLE_H = 0.55,
+  TITLE_GAP = 0.32;
+const CONTENT_Y = CONTENT_PAD + TITLE_H + TITLE_GAP; // 1.41
+
+const C = {
+  warmLight: 'FCF4E8',
+  paper: 'FFFFFF',
+  steel: '333333',
+  darkMatter: '232323',
+  zesty: '66CC66',
+  blue: '0074E8',
+  orange: 'FBAD17',
+  purple: '8C4CBD',
+  foggy: 'C4E2FF',
+  morningDew: 'C0F3A7',
+  lavender: 'D5B1EB',
+  plasticCheese: 'F9CB76',
+};
+
+function textOn(bg) {
+  const dark = ['0074E8', '8C4CBD', '333333', '232323', '0E0E0E'];
+  return dark.includes(bg.replace('#', '')) ? 'FFFFFF' : '333333';
+}
+
+const LOGO_H = 0.42;
+const LOGO_W = +(LOGO_H * (1697 / 743)).toFixed(3);
+const LOGO_STD = { x: SW - LOGO_W - 0.35, y: SH - 0.6, w: LOGO_W, h: LOGO_H };
+
+function assetIsReal(filename, minBytes) {
+  const threshold = minBytes !== undefined ? minBytes : 10000;
+  const assetPath = path.join(ASSETS_DIR, filename);
+  return fs.existsSync(assetPath) && fs.statSync(assetPath).size >= threshold;
+}
+
+function addChrome(slide, dark = true, isCover = false) {
+  const flagFile = dark ? 'triangle-white.png' : 'triangle-steel.png';
+  if (assetIsReal(flagFile, 200)) {
+    slide.addImage({ path: path.join(ASSETS_DIR, flagFile), x: 0.4, y: 0.25, w: 0.29, h: 0.24 });
+  }
+  if (!isCover) {
+    const logoFilename = dark ? 'workiva-logo-white.png' : 'workiva-logo-steel.png';
+    if (assetIsReal(logoFilename, 10000)) {
+      slide.addImage({ path: path.join(ASSETS_DIR, logoFilename), ...LOGO_STD });
+    }
+  }
+}
+
+// ---------- COVER ----------
+function buildCover(pres, { title, subtitle, date, dark = true, variant = 1 }) {
+  const slide = pres.addSlide();
+  const bg = dark ? C.darkMatter : C.warmLight;
+  slide.background = { color: bg };
+  const bgFile = dark ? `cover_dark_${variant}.png` : `cover_light_${variant}.png`;
+  if (assetIsReal(bgFile, 10000)) {
+    slide.addImage({ path: path.join(ASSETS_DIR, bgFile), x: -0.01, y: -0.01, w: 13.35, h: 7.52 });
+  }
+  addChrome(slide, dark, true);
+  const COVER_MX = 0.82;
+  const COVER_LOGO_H = 1.0;
+  const COVER_LOGO_W = +(COVER_LOGO_H * (1697 / 743)).toFixed(3);
+  const logoFile = dark ? 'workiva-logo-white.png' : 'workiva-logo-steel.png';
+  if (assetIsReal(logoFile))
+    slide.addImage({
+      path: path.join(ASSETS_DIR, logoFile),
+      x: COVER_MX,
+      y: 0.72,
+      w: COVER_LOGO_W,
+      h: COVER_LOGO_H,
+    });
+  slide.addText(title, {
+    x: COVER_MX,
+    y: 2.1,
+    w: 9.5,
+    h: 1.4,
+    fontFace: FONT,
+    fontSize: 34,
+    bold: true,
+    color: textOn(bg),
+    align: 'left',
+    valign: 'top',
+  });
+  if (subtitle)
+    slide.addText(subtitle, {
+      x: COVER_MX,
+      y: 3.7,
+      w: 8.5,
+      h: 0.45,
+      fontFace: FONT,
+      fontSize: 16,
+      bold: false,
+      italic: false,
+      color: textOn(bg),
+      align: 'left',
+      wrap: false,
+    });
+  if (date)
+    slide.addText(date, {
+      x: COVER_MX,
+      y: 6.5,
+      w: 6,
+      h: 0.4,
+      fontFace: FONT,
+      fontSize: 12,
+      color: textOn(bg),
+      align: 'left',
+    });
+}
+
+// ---------- PLAN MATRIX ----------
+// Line-count and width estimates come from lib.estLines / lib.wrapEstimate. There
+// is deliberately no copy of that heuristic here: the measuring pass below, the
+// per-bar fitter (lib.fitBarLabel) and the regression tests must all use one
+// implementation, or a bar gets sized by one formula and drawn by another.
+
+// All plan-slide geometry that depends only on the month columns, not on the
+// initiatives. Shared by the measurement pass and the drawing pass so the two can
+// never disagree about where the grid starts and ends.
+function planGeometry(months, labelWArg) {
+  const labelW = labelWArg !== undefined ? labelWArg : 2.35;
+  const gridX = MX + labelW + 0.1;
+  const gridW = SW - MX - gridX;
+  const nMonths = months.length;
+  const colW = gridW / nMonths;
+  const headerY = CONTENT_PAD + TITLE_H + 0.14;
+  const headerH = 0.4;
+  const gridTop = headerY + headerH + 0.08;
+  const legendH = 0.4;
+  const gridBottom = 6.95 - legendH; // leave room for the legend
+  const stripeW = 0.11;
+  return {
+    labelW,
+    gridX,
+    gridW,
+    nMonths,
+    colW,
+    headerY,
+    headerH,
+    gridTop,
+    gridBottom,
+    gridH: gridBottom - gridTop,
+    rowGap: 0.1,
+    barGap: 0.09,
+    stripeW,
+    // Each bar is confined to a SINGLE month column so it reads as that delivery month.
+    barW: colW - 0.18,
+    textPadL: stripeW + 0.1,
+    V_PAD: 0.09,
+  };
+}
+
+// An inline badge eats into the label's width. Below this much usable width the
+// label is unreadable (with five columns and the fixed 0.384" chip the inline
+// layout leaves 1.01"; at six columns it left 0.68"), so the badge moves to a strip
+// ABOVE the label and the label takes the full inner bar width instead — 1.47" at
+// five columns.
+const PLAN_MIN_INLINE_LABEL_W = 0.9;
+
+// The EAP/GA chip is one fixed size everywhere — see lib.PLAN_BADGE_H. It no
+// longer scales with the bar's font, and it is no longer clamped per layout, so a
+// milestone chip looks identical on every bar of the slide.
+const BADGE_H = lib.PLAN_BADGE_H;
+const BADGE_W = lib.PLAN_BADGE_W;
+const BADGE_FS = lib.PLAN_BADGE_FONT;
+
+// The LEGEND key is a separate, larger size. It is not drawn on a bar, so it costs
+// no label width, and it is the one chip a reader has to decode.
+const LEGEND_BADGE_W = 0.5;
+const LEGEND_BADGE_H = 0.24;
+const LEGEND_BADGE_FS = 8.5;
+
+// The two candidate label boxes for a bar of height `barH`, matching EXACTLY the
+// boxes the draw loop below hands to addText().
+//
+// The strip box keeps its `Math.max(0, ...)`: on a bar too short to hold the fixed
+// chip plus any label the strip box collapses to zero height, fitBarLabel() then
+// returns empty text for it, and betterBarLabelFit() picks the inline layout — so
+// a full-size strip badge is never drawn on a bar that cannot contain it.
+function planLabelBoxes(nBadges, g, barH) {
+  return {
+    inline: {
+      w: Math.max(0.05, g.barW - g.textPadL - 0.18 - (nBadges ? BADGE_W : 0)),
+      h: Math.max(0, barH - 0.06),
+    },
+    strip: {
+      w: Math.max(0.05, g.barW - g.textPadL - 0.1),
+      h: Math.max(0, barH - 0.13 - BADGE_H),
+    },
+  };
+}
+
+// Which of the two bar layouts a given item uses, and the usable label box that
+// layout leaves. Called by BOTH the measuring pass and the draw loop so the
+// predicted line count is the line count that actually gets drawn.
+function planLabelLayout(milestones, g) {
+  const nBadges = (milestones || []).length;
+  const inlineW = g.barW - g.textPadL - 0.18 - (nBadges ? BADGE_W : 0);
+  const stripW = g.barW - g.textPadL - 0.1;
+  const twoUp = nBadges >= 2 || (nBadges === 1 && inlineW < PLAN_MIN_INLINE_LABEL_W);
+  return {
+    twoUp,
+    nBadges,
+    usableW: Math.max(0.05, twoUp ? stripW : inlineW),
+    strip: twoUp && nBadges ? BADGE_H + 0.08 : 0,
+  };
+}
+
+// Text metrics and per-item natural heights at a given font size.
+function planMetricsAt(fontSize, initiatives, g) {
+  const lineH = (fontSize * 1.2) / 72;
+  const badgeH = BADGE_H; // fixed: the chip does NOT scale with the font
+  const badgeW = BADGE_W;
+  const heights = initiatives.map((init) =>
+    (init.items || []).map((it) => {
+      const ms = it.milestones || (it.badge ? [{ month: it.startMonth, kind: it.badge }] : []);
+      // usable text width must match the DRAW layout so predicted line-count is
+      // accurate — hence the shared planLabelLayout().
+      const layout = planLabelLayout(ms, g);
+      const lines = lib.estLines(it.label, layout.usableW, fontSize);
+      return Math.max(badgeH + 0.04, lines * lineH + g.V_PAD + layout.strip);
+    })
+  );
+  return { fs: fontSize, lineH, badgeH, badgeW, heights, slot2Line: 2 * lineH + g.V_PAD };
+}
+
+// Measure one plan slide's worth of initiatives.
+//
+// The slot counts come from lib.assignPlanSlots — the SAME assignment the draw
+// loop uses — so a row is always sized for the number of bars that will actually
+// be stacked in it. Sizing from column depth instead is what let a row-pinned
+// EAP/GA pair push a later item into a slot the row had no height for.
+//
+// Returns the largest font size whose layout fits, or (when nothing fits, even at
+// the smallest legible size) the 6.5pt attempt with `plan.fits === false`.
+function measurePlanPage(initiatives, g) {
+  const slots = initiatives.map((init) => lib.assignPlanSlots(init.items, g.nMonths));
+  const slotsByRow = slots.map((s) => s.nSlots);
+  let best = null;
+  for (let fontSize = 10; fontSize >= 6.5; fontSize -= 0.5) {
+    const M = planMetricsAt(fontSize, initiatives, g);
+    const naturalSlotH = initiatives.map((init, ri) =>
+      // row slot height = that row's tallest item (+ breathing room), capped so a
+      // single very long label can't dominate the whole slide
+      Math.min(Math.max(0.1, ...M.heights[ri]) + 0.05, M.slot2Line + 0.16)
+    );
+    const plan = lib.planRowLayout(slotsByRow, naturalSlotH, {
+      gridTop: g.gridTop,
+      gridBottom: g.gridBottom,
+      rowGap: g.rowGap,
+      barGap: g.barGap,
+    });
+    best = { initiatives, M, plan, slots };
+    if (plan.fits) return best;
+  }
+  return best;
+}
+
+// Split the initiatives across as many plan slides as it takes for every bar to
+// land inside the grid. Greedy longest-prefix-that-fits, mirroring how
+// detailSlidesFor() spills capability cards onto a "(cont.)" slide.
+//
+function paginatePlanInitiatives(initiatives, g) {
+  const pages = [];
+  let remaining = (initiatives || []).slice();
+  while (remaining.length) {
+    let fitted = null;
+    for (let n = remaining.length; n >= 1; n--) {
+      const measured = measurePlanPage(remaining.slice(0, n), g);
+      if (measured.plan.fits) {
+        fitted = measured;
+        break;
+      }
+    }
+    if (!fitted) {
+      const chunks = lib.splitPlanInitiative(
+        remaining[0],
+        (items) => measurePlanPage([{ ...remaining[0], items }], g).plan.fits
+      );
+      pages.push(...chunks.map((chunk) => measurePlanPage([chunk], g)));
+      remaining = remaining.slice(1);
+      continue;
+    }
+    pages.push(fitted);
+    remaining = remaining.slice(fitted.initiatives.length);
+  }
+  return pages;
+}
+
+function buildPlan(pres, { title, months, initiatives, labelW: labelWArg }) {
+  const g = planGeometry(months, labelWArg);
+  const pages = paginatePlanInitiatives(initiatives || [], g);
+  if (pages.length === 0) {
+    renderPlanSlide(pres, { title, months, g, page: measurePlanPage([], g), indexOffset: 0 });
+    return;
+  }
+  let offset = 0;
+  pages.forEach((page, i) => {
+    renderPlanSlide(pres, {
+      title: i === 0 ? title : `${title} (cont.)`,
+      months,
+      g,
+      page,
+      indexOffset: offset,
+    });
+    offset += page.initiatives.length;
+  });
+}
+
+function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
+  const initiatives = page.initiatives || [];
+  const M = page.M;
+  const plan = page.plan;
+  const slotsByRow = page.slots;
+
+  const slide = pres.addSlide();
+  const bg = C.darkMatter;
+  slide.background = { color: bg };
+  addChrome(slide, true, false);
+
+  // Title
+  slide.addText(title, {
+    x: MX,
+    y: CONTENT_PAD,
+    w: SW - 2 * MX,
+    h: TITLE_H,
+    fontFace: FONT,
+    fontSize: 28,
+    bold: true,
+    color: textOn(bg),
+    align: 'left',
+    valign: 'middle',
+  });
+
+  const {
+    labelW,
+    gridX,
+    gridW,
+    nMonths,
+    colW,
+    headerY,
+    headerH,
+    gridTop,
+    gridBottom,
+    gridH,
+    barGap,
+    stripeW,
+    barW,
+    textPadL,
+  } = g;
+  const FS_EFF = M.fs;
+  const effBarGap = barGap;
+
+  // Month header pills
+  months.forEach((m, i) => {
+    const hx = gridX + i * colW;
+    slide.addShape(pres.ShapeType.roundRect, {
+      x: hx + 0.04,
+      y: headerY,
+      w: colW - 0.08,
+      h: headerH,
+      fill: { color: C.steel },
+      line: { color: C.steel },
+      rectRadius: 0.06,
+    });
+    slide.addText(m, {
+      x: hx + 0.04,
+      y: headerY,
+      w: colW - 0.08,
+      h: headerH,
+      fontFace: FONT,
+      fontSize: 13,
+      bold: true,
+      color: 'FFFFFF',
+      align: 'center',
+      valign: 'middle',
+    });
+  });
+
+  // month vertical divider lines (subtle)
+  for (let i = 1; i < nMonths; i++) {
+    const lx = gridX + i * colW;
+    slide.addShape(pres.ShapeType.line, {
+      x: lx,
+      y: gridTop,
+      w: 0,
+      h: gridH,
+      line: { color: C.steel, width: 1 },
+    });
+  }
+
+  // Rows (one per initiative)
+  initiatives.forEach((init, ri) => {
+    const row = plan.rows[ri];
+    const rowH = row.h;
+    const ry = row.y;
+
+    // Initiative color (shared by its plan items).
+    // `init.color` is the palette index parse_jira.py assigned to this initiative;
+    // honour it so the swimlane colour is a property of the DATA, not of the
+    // render order. Reordering initiatives in pillar_data.json therefore moves
+    // each initiative's colour with it. Fall back to the row index only when the
+    // data has no colour (e.g. a hand-written file).
+    const initColor = A4label(
+      init.color !== undefined && init.color !== null ? init.color : indexOffset + ri
+    );
+
+    // Initiative label chip (left)
+    slide.addShape(pres.ShapeType.roundRect, {
+      x: MX,
+      y: ry,
+      w: labelW,
+      h: rowH,
+      fill: { color: initColor },
+      line: { color: initColor },
+      rectRadius: 0.08,
+    });
+    slide.addText(init.name, {
+      x: MX + 0.12,
+      y: ry,
+      w: labelW - 0.24,
+      h: rowH,
+      fontFace: FONT,
+      fontSize: 12,
+      bold: true,
+      color: textOn(initColor),
+      align: 'left',
+      valign: 'middle',
+    });
+
+    // Row track background
+    slide.addShape(pres.ShapeType.roundRect, {
+      x: gridX + 0.02,
+      y: ry,
+      w: gridW - 0.04,
+      h: rowH,
+      fill: { color: '2E2E2E' },
+      line: { color: '2E2E2E' },
+      rectRadius: 0.06,
+    });
+
+    // Items as bars — each fits WITHIN its delivery-month column, colored by initiative.
+    // Layout: every month COLUMN fills top-down independently from the top of the row
+    // (not a diagonal Gantt cascade). An item's vertical slot = its order within its column.
+    // Items sharing a `row` index are pinned to the SAME slot across columns so a split
+    // EAP/GA capability stays on one horizontal line.
+    const items = init.items;
+
+    // Slot assignment and bar geometry come from the SAME measurement pass that
+    // sized this row (lib.assignPlanSlots + lib.planRowLayout). Recomputing
+    // either here would reopen the gap between "how tall the row was made" and
+    // "how many bars get stacked in it".
+    const { colOfItem, slotOfItem } = slotsByRow[ri];
+    const barHRow = row.slotH;
+    const stackTop = row.stackTop;
+
+    items.forEach((it, i) => {
+      const barH = barHRow;
+      const by = stackTop + slotOfItem[i] * (barH + effBarGap);
+      const deliveryMonth = colOfItem[i];
+      const milestones =
+        it.milestones || (it.badge ? [{ month: it.startMonth, kind: it.badge }] : []);
+
+      // Bar confined to and centered within its single delivery-month column
+      const bx = gridX + deliveryMonth * colW + (colW - barW) / 2;
+
+      const gid = `IT_${ITEM_SEQ++}`; // shared tag for all shapes of this plan item
+
+      // Bar filled with the initiative color
+      slide.addShape(pres.ShapeType.roundRect, {
+        x: bx,
+        y: by,
+        w: barW,
+        h: barH,
+        objectName: gid,
+        fill: { color: initColor },
+        line: { color: initColor },
+        rectRadius: 0.06,
+      });
+
+      // Left status stripe
+      const stripe = lib.statusStripe(it.status);
+      slide.addShape(pres.ShapeType.roundRect, {
+        x: bx,
+        y: by,
+        w: stripeW,
+        h: barH,
+        objectName: gid,
+        fill: { color: stripe },
+        line: { color: stripe },
+        rectRadius: 0.06,
+      });
+      slide.addShape(pres.ShapeType.rect, {
+        x: bx + stripeW / 2,
+        y: by,
+        w: stripeW / 2,
+        h: barH,
+        objectName: gid,
+        fill: { color: stripe },
+        line: { color: stripe },
+      });
+      // thin dark divider separating the stripe from the bar fill (extra contrast)
+      slide.addShape(pres.ShapeType.rect, {
+        x: bx + stripeW,
+        y: by,
+        w: 0.018,
+        h: barH,
+        objectName: gid,
+        fill: { color: C.darkMatter },
+        line: { color: C.darkMatter },
+      });
+
+      const hasBadge = milestones.length > 0;
+      const sortedMs = milestones.slice().sort((a, b) => a.month - b.month);
+
+      // PER-BAR label fit. The slide-level font search sized the ROW; it never
+      // checked whether a given label fits the bar it lands in. With six columns
+      // a 45-character label at the slide font wanted eight lines in a 0.6" bar,
+      // and pptxgenjs does not clip — that is how label text ended up in the
+      // gutter and above the grid. Both layouts are measured and the one that
+      // keeps more of the label wins: the top strip is wider (1.47" vs 1.01" at
+      // five columns) but costs vertical room, so neither is always best.
+      const boxes = planLabelBoxes(sortedMs.length, g, barH);
+      const inlineFit = lib.fitBarLabel(it.label, boxes.inline.w, boxes.inline.h, {
+        maxFontSize: FS_EFF,
+      });
+      const stripFit = lib.fitBarLabel(it.label, boxes.strip.w, boxes.strip.h, {
+        maxFontSize: FS_EFF,
+      });
+      const twoUp = hasBadge && lib.betterBarLabelFit(stripFit, inlineFit);
+      const labelBox = twoUp ? boxes.strip : boxes.inline;
+      const labelFit = twoUp ? stripFit : inlineFit;
+      // One fixed chip size on every bar, in both layouts. 0.16" is below
+      // lib.PLAN_MIN_SLOT_H (0.17"), so the inline chip — which is centred on the
+      // bar — can never hang out of the bar it sits in, and the strip box above
+      // collapses before a strip chip could run past a short bar.
+      const bH = BADGE_H;
+      const bW = BADGE_W;
+      const badgeFS = BADGE_FS;
+
+      if (twoUp) {
+        // Badges in a compact top strip (left-aligned); label fills full width below
+        let bxCur = bx + textPadL;
+        const mby = by + 0.05;
+        sortedMs.forEach((ms) => {
+          const badgeColor = ms.kind === 'GA' ? C.paper : '9AA0A6';
+          slide.addShape(pres.ShapeType.roundRect, {
+            x: bxCur,
+            y: mby,
+            w: bW,
+            h: bH,
+            objectName: gid,
+            fill: { color: badgeColor },
+            line: { color: badgeColor },
+            rectRadius: 0.04,
+          });
+          slide.addText(ms.kind, {
+            x: bxCur - 0.08,
+            y: mby,
+            w: bW + 0.16,
+            h: bH,
+            objectName: gid,
+            fontFace: FONT,
+            fontSize: badgeFS,
+            bold: true,
+            color: '333333',
+            align: 'center',
+            valign: 'middle',
+            wrap: false,
+          });
+          bxCur += bW + 0.06;
+        });
+        const textTop = mby + bH + 0.04;
+        slide.addText(labelFit.text, {
+          x: bx + textPadL,
+          y: textTop,
+          objectName: gid,
+          w: labelBox.w,
+          h: labelBox.h,
+          fontFace: FONT,
+          fontSize: labelFit.fontSize,
+          bold: false,
+          color: textOn(initColor),
+          align: 'left',
+          valign: 'top',
+          wrap: true,
+        });
+      } else {
+        // Single (or no) badge inline at the left, label to its right, vertically centered
+        let labelX = bx + textPadL;
+        if (hasBadge) {
+          const ms = sortedMs[0];
+          const badgeColor = ms.kind === 'GA' ? C.paper : '9AA0A6';
+          const mby = by + (barH - bH) / 2;
+          const mbx = bx + textPadL;
+          slide.addShape(pres.ShapeType.roundRect, {
+            x: mbx,
+            y: mby,
+            w: bW,
+            h: bH,
+            objectName: gid,
+            fill: { color: badgeColor },
+            line: { color: badgeColor },
+            rectRadius: 0.04,
+          });
+          slide.addText(ms.kind, {
+            x: mbx - 0.08,
+            y: mby,
+            w: bW + 0.16,
+            h: bH,
+            objectName: gid,
+            fontFace: FONT,
+            fontSize: badgeFS,
+            bold: true,
+            color: '333333',
+            align: 'center',
+            valign: 'middle',
+            wrap: false,
+          });
+          labelX = mbx + bW + 0.1;
+        }
+        slide.addText(labelFit.text, {
+          x: labelX,
+          y: by + 0.03,
+          objectName: gid,
+          w: labelBox.w,
+          h: labelBox.h,
+          fontFace: FONT,
+          fontSize: labelFit.fontSize,
+          bold: false,
+          color: textOn(initColor),
+          align: 'left',
+          valign: 'middle',
+          wrap: true,
+        });
+      }
+    });
+  });
+
+  // Legend
+  const legendY = gridBottom + 0.14;
+  let lx = MX;
+  // Status stripe legend
+  const statusLegend = [
+    { c: lib.statusStripe('In Progress'), t: 'In Progress' },
+    { c: lib.statusStripe('Scoping'), t: 'Scoping / Discovery' },
+    { c: lib.statusStripe('Prioritized To Do'), t: 'Prioritized' },
+  ];
+  statusLegend.forEach((li) => {
+    slide.addShape(pres.ShapeType.rect, {
+      x: lx,
+      y: legendY + 0.02,
+      w: 0.14,
+      h: 0.24,
+      fill: { color: li.c },
+      line: { color: li.c },
+    });
+    lx += 0.18;
+    slide.addText(li.t, {
+      x: lx,
+      y: legendY - 0.02,
+      w: 1.2,
+      h: 0.3,
+      fontFace: FONT,
+      fontSize: 11,
+      color: 'FFFFFF',
+      align: 'left',
+      valign: 'middle',
+    });
+    lx += 1.15;
+  });
+  // Milestone badge legend
+  const badgeLegend = [
+    { c: '9AA0A6', t: 'Early Access', swatch: 'EAP' },
+    { c: C.paper, t: 'Generally Available', swatch: 'GA' },
+  ];
+  // The legend key is DELIBERATELY larger than the chips on the bars: 0.5" x 0.24"
+  // at 8.5pt. The bar chips were shrunk to a uniform 0.384" x 0.16" because badges
+  // were crowding label text out of the bars; the legend sits in open space below
+  // the grid and has no such competition, so shrinking it only made the key that
+  // explains the deck harder to read. Two sizes here is correct — one is a key, the
+  // other is data. test/plan-render.test.js asserts both, separately.
+  badgeLegend.forEach((li) => {
+    slide.addShape(pres.ShapeType.roundRect, {
+      x: lx,
+      y: legendY,
+      w: LEGEND_BADGE_W,
+      h: LEGEND_BADGE_H,
+      fill: { color: li.c },
+      line: { color: li.c },
+      rectRadius: 0.05,
+    });
+    slide.addText(li.swatch, {
+      x: lx,
+      y: legendY,
+      w: LEGEND_BADGE_W,
+      h: LEGEND_BADGE_H,
+      fontFace: FONT,
+      fontSize: LEGEND_BADGE_FS,
+      bold: true,
+      color: '333333',
+      align: 'center',
+      valign: 'middle',
+    });
+    lx += 0.6;
+    slide.addText(li.t, {
+      x: lx,
+      y: legendY - 0.02,
+      w: 2.0,
+      h: 0.3,
+      fontFace: FONT,
+      fontSize: 11,
+      color: 'FFFFFF',
+      align: 'left',
+      valign: 'middle',
+    });
+    lx += 2.0;
+  });
+}
+
+// ---------- INITIATIVE DETAIL ----------
+const CARD_GAP = 0.16;
+const CARD_X = MX;
+const CARD_W = SW - 2 * MX;
+
+function addStatusChip(slide, { x, y, status }) {
+  const color = lib.statusStripe(status);
+  const text = lib.statusLabel(status);
+  const w = Math.max(0.9, 0.09 * text.length + 0.3);
+  slide.addShape(SHAPE_TYPE.roundRect, {
+    x,
+    y,
+    w,
+    h: 0.24,
+    fill: { color },
+    line: { color },
+    rectRadius: 0.05,
+  });
+  slide.addText(text, {
+    x,
+    y,
+    w,
+    h: 0.24,
+    fontFace: FONT,
+    fontSize: 9,
+    bold: true,
+    color: 'FFFFFF',
+    align: 'center',
+    valign: 'middle',
+    wrap: false,
+  });
+  return w;
+}
+
+// A chip renders as the literal word "Brief" / "Demo" / "Prototype" inside
+// Workiva-branded chrome, so the destination is invisible until hover. The chip's
+// label comes from a Jira description, which is untrusted user content: anyone who
+// can edit a description can point a trusted-looking chip at an arbitrary external
+// site. The tooltip must therefore lead with the URL's HOSTNAME, which the reader
+// can actually judge, rather than with the attacker-supplied label. The label is
+// kept after the hostname because it is still useful context — but it can never be
+// the only thing shown.
+function linkTooltip(link) {
+  const url = String((link && link.url) || '');
+  let host = '';
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    host = '';
+  }
+  if (!host) host = 'unknown host';
+  const label = String((link && link.label) || '').trim();
+  const suffix = label ? ` — ${lib.truncate(label, LINK_TOOLTIP_LABEL_MAX_CHARS)}` : '';
+  return `${host}${suffix}`;
+}
+
+// Cap the untrusted label so it cannot push the hostname out of a tooltip that
+// the viewer application truncates.
+const LINK_TOOLTIP_LABEL_MAX_CHARS = 60;
+
+function addLinkChips(slide, { x, y, links }) {
+  const order = [
+    ['brief', 'Brief'],
+    ['demo', 'Demo'],
+    ['prototype', 'Prototype'],
+  ];
+  let cx = x;
+  order.forEach(([key, label]) => {
+    const link = links && links[key];
+    if (!link) return;
+    const w = 0.09 * label.length + 0.34;
+    slide.addShape(SHAPE_TYPE.roundRect, {
+      x: cx,
+      y,
+      w,
+      h: 0.22,
+      fill: { color: '3A3A3A' },
+      line: { color: '5A5A5A' },
+      rectRadius: 0.05,
+    });
+    slide.addText(label, {
+      x: cx,
+      y,
+      w,
+      h: 0.22,
+      fontFace: FONT,
+      fontSize: 9,
+      bold: true,
+      color: C.foggy,
+      align: 'center',
+      valign: 'middle',
+      wrap: false,
+      hyperlink: { url: link.url, tooltip: linkTooltip(link) },
+    });
+    cx += w + 0.1;
+  });
+}
+
+// Cap per the length of each date slot's display text. parse_jira.py's
+// normalize_date() can emit up to ~23 raw characters for an unparseable date
+// (e.g. "TBD, waiting on legal t"); with four slots plus labels/separators
+// that can run past 120 characters and straight through the link chips. This
+// line renders wrap:false (unbounded), so each slot must be capped here —
+// the full untruncated date still lives in the underlying data.
+const MILESTONE_SLOT_MAX_CHARS = 12;
+// Minimum horizontal gap between the milestone-date line and where the link
+// chips begin, so a long (but capped) milestone line can never touch them.
+const MILESTONE_CHIP_GAP = 0.15;
+
+function milestoneLine(milestones) {
+  const m = milestones || {};
+  const part = (label, slot) =>
+    `${label} ${lib.truncate((slot && slot.display) || '—', MILESTONE_SLOT_MAX_CHARS)}`;
+  return [part('C0', m.c0), part('EAP', m.eap), part('Beta', m.beta), part('GA', m.ga)].join(
+    '   ·   '
+  );
+}
+
+// Defensive caps for text that renders in a fixed-width, wrap:false box next
+// to other elements (key link / status chip). These are raw Jira strings
+// (slide title, capability summary) with no inherent length limit.
+const SLIDE_TITLE_MAX_CHARS = 70;
+const CAPABILITY_NAME_MAX_CHARS = 60;
+
+function buildDetail(pres, { initiative, page }) {
+  const slide = pres.addSlide();
+  const bg = C.darkMatter;
+  slide.background = { color: bg };
+  addChrome(slide, true, false);
+
+  slide.addText(lib.truncate(page.title, SLIDE_TITLE_MAX_CHARS), {
+    x: MX,
+    y: CONTENT_PAD,
+    w: SW - 2 * MX - 2.2,
+    h: TITLE_H,
+    fontFace: FONT,
+    fontSize: 26,
+    bold: true,
+    color: 'FFFFFF',
+    align: 'left',
+    valign: 'middle',
+    wrap: false,
+    shrinkText: true,
+  });
+  slide.addText(initiative.key, {
+    x: SW - MX - 2.1,
+    y: CONTENT_PAD + 0.06,
+    w: 1.2,
+    h: 0.34,
+    fontFace: FONT,
+    fontSize: 11,
+    color: C.foggy,
+    align: 'right',
+    valign: 'middle',
+    hyperlink: { url: initiative.url, tooltip: initiative.key },
+  });
+  addStatusChip(slide, {
+    x: SW - MX - 0.85,
+    y: CONTENT_PAD + 0.11,
+    status: initiative.status,
+  });
+
+  let y = CONTENT_Y - 0.12;
+
+  if (page.showHeader) {
+    const headerH = 1.28;
+    // The header holds ONE text block — the initiative's Vision, the single
+    // narrative an L1 carries. Its box is derived from the card height (not
+    // hard-coded offsets) so it stays inside the card, and it now takes the
+    // full inner height the old vision + scope pair shared.
+    const headerBox = lib.singleBox(headerH, { topPad: 0.1, bottomPad: 0.1 });
+    // Raw Jira text is unbounded; truncate it to what the box can actually hold
+    // instead of letting it draw past the card. reserveChars covers the inline
+    // bold "Vision  " prefix sharing the same box.
+    const headerTextW = CARD_W - 0.32;
+    const vision = lib.fitTextToBox(page.headerVision || '', headerTextW, headerBox.h, 11, {
+      reserveChars: 8,
+    });
+    slide.addShape(pres.ShapeType.roundRect, {
+      x: CARD_X,
+      y,
+      w: CARD_W,
+      h: headerH,
+      fill: { color: '2E2E2E' },
+      line: { color: '2E2E2E' },
+      rectRadius: 0.07,
+    });
+    slide.addText(
+      [
+        { text: 'Vision  ', options: { bold: true, color: C.foggy, fontSize: 10 } },
+        { text: vision, options: { color: 'FFFFFF', fontSize: 11 } },
+      ],
+      {
+        x: CARD_X + 0.16,
+        y: y + headerBox.y,
+        w: CARD_W - 0.32,
+        h: headerBox.h,
+        fontFace: FONT,
+        align: 'left',
+        valign: 'top',
+        wrap: true,
+        shrinkText: true,
+      }
+    );
+    y += headerH + CARD_GAP;
+  }
+
+  const cardH = lib.computeDetailCardHeight(y, page.capabilities.length, {
+    bottom: 6.95,
+    gap: CARD_GAP,
+    maxH: 1.55,
+  });
+  // Internal bands (title / body / footer) are derived from cardH so they can
+  // never overlap, regardless of how many cards share the page. The body band
+  // holds the card's ONE text block (its Scope). When that band is too small to
+  // read, fontScale drops below 1 and the text shrinks instead.
+  const bands = lib.detailCardBands(cardH);
+  const bodyFontSize = Math.round(10 * bands.fontScale * 10) / 10;
+  const bodyTextW = CARD_W - 0.5;
+
+  page.capabilities.forEach((capability) => {
+    slide.addShape(pres.ShapeType.roundRect, {
+      x: CARD_X,
+      y,
+      w: CARD_W,
+      h: cardH,
+      fill: { color: '2E2E2E' },
+      line: { color: '3F3F3F' },
+      rectRadius: 0.07,
+    });
+    slide.addShape(pres.ShapeType.rect, {
+      x: CARD_X,
+      y,
+      w: 0.09,
+      h: cardH,
+      fill: { color: lib.statusStripe(capability.status) },
+      line: { color: lib.statusStripe(capability.status) },
+    });
+    slide.addText(lib.truncate(capability.name, CAPABILITY_NAME_MAX_CHARS), {
+      x: CARD_X + 0.24,
+      y: y + bands.titleY + 0.06,
+      w: CARD_W - 3.0,
+      h: bands.titleH - 0.06,
+      fontFace: FONT,
+      fontSize: 13,
+      bold: true,
+      color: 'FFFFFF',
+      align: 'left',
+      valign: 'middle',
+      wrap: false,
+      shrinkText: true,
+    });
+    slide.addText(capability.key, {
+      x: CARD_X + CARD_W - 2.6,
+      y: y + bands.titleY + 0.06,
+      w: 1.1,
+      h: bands.titleH - 0.06,
+      fontFace: FONT,
+      fontSize: 10,
+      color: C.foggy,
+      align: 'right',
+      valign: 'middle',
+      hyperlink: { url: capability.url, tooltip: capability.key },
+    });
+    addStatusChip(slide, {
+      x: CARD_X + CARD_W - 1.4,
+      y: y + bands.titleY + 0.09,
+      status: capability.status,
+    });
+    slide.addText(
+      [
+        {
+          text: 'Scope  ',
+          options: { bold: true, color: C.foggy, fontSize: bodyFontSize },
+        },
+        {
+          text: lib.fitTextToBox(capability.detailScope, bodyTextW, bands.bodyH, bodyFontSize, {
+            reserveChars: 7,
+          }),
+          options: { color: 'E6E6E6', fontSize: bodyFontSize },
+        },
+      ],
+      {
+        x: CARD_X + 0.24,
+        y: y + bands.bodyY,
+        w: CARD_W - 0.5,
+        h: bands.bodyH,
+        fontFace: FONT,
+        fontSize: bodyFontSize,
+        align: 'left',
+        valign: 'top',
+        wrap: true,
+        shrinkText: true,
+      }
+    );
+    // Milestone line and link chips share the footer band; the milestone box
+    // stops MILESTONE_CHIP_GAP short of where the chips start so an
+    // over-long (but now per-slot-truncated) line can't run into them.
+    const chipsX = CARD_X + CARD_W - 3.1;
+    const milestoneW = chipsX - MILESTONE_CHIP_GAP - (CARD_X + 0.24);
+    slide.addText(milestoneLine(capability.milestones), {
+      x: CARD_X + 0.24,
+      y: y + bands.footerY,
+      w: milestoneW,
+      h: bands.footerH,
+      fontFace: FONT,
+      fontSize: 10,
+      bold: true,
+      color: C.foggy,
+      align: 'left',
+      valign: 'middle',
+      wrap: false,
+      shrinkText: true,
+    });
+    addLinkChips(slide, {
+      x: chipsX,
+      y: y + bands.footerY + (bands.footerH - 0.22) / 2,
+      links: capability.links,
+    });
+    y += cardH + CARD_GAP;
+  });
+
+  if (page.capabilities.length === 0) {
+    slide.addText('No capabilities in an eligible status.', {
+      x: CARD_X,
+      y,
+      w: CARD_W,
+      h: 0.4,
+      fontFace: FONT,
+      fontSize: 12,
+      color: 'B9B9B9',
+      align: 'left',
+      valign: 'middle',
+    });
+  }
+}
+
+// ---------- COVERAGE ----------
+// `excluded` is the parse-time record from pillar_data.json; `noBar` is computed
+// at render time by lib.capabilitiesWithoutBars() from the SAME bucketing that
+// places the bars, because whether a capability draws a bar depends on the
+// quarter's bounds and is therefore the renderer's question, not the parser's.
+function coverageBlocksFor(excluded, noBar) {
+  return [
+    {
+      heading: 'Initiatives excluded by status',
+      lines: (excluded.initiatives_by_status || []).map(
+        (e) => `${e.key} — ${e.name} (${e.status})`
+      ),
+    },
+    {
+      heading: 'Initiatives with no eligible capabilities',
+      lines: (excluded.initiatives_no_capabilities || []).map((e) => `${e.key} — ${e.name}`),
+    },
+    {
+      heading: 'Capabilities excluded by status',
+      lines: (excluded.capabilities_by_status || []).map(
+        (e) => `${e.initiative} › ${e.key} — ${e.name} (${e.status})`
+      ),
+    },
+    {
+      heading: 'Active capabilities under an excluded initiative',
+      lines: (excluded.capabilities_under_excluded_initiatives || []).map(
+        (e) =>
+          `${e.key} — ${e.name} (${e.status}) · parent ${e.initiative} is ${e.initiative_status}`
+      ),
+    },
+    // THE one place a reader looks for "an eligible capability that has no bar".
+    // It covers every reason a capability can end up with none — no EAP or GA date
+    // at all, or every date it has falling before the quarter — and each line
+    // states which, so the omission is explained rather than merely recorded.
+    //
+    // These capabilities ARE in the deck: each keeps its own detail card. They are
+    // listed here because they draw no plan bar, and the promise this slide
+    // keeps is that every issue is either on a slide or on this list. Without this
+    // block such a capability would be invisible on the plan and unaccounted for
+    // anywhere else.
+    {
+      heading: 'Capabilities with no plan bar',
+      lines: (noBar || []).map(
+        (e) => `${e.initiative} › ${e.key} — ${e.name} (${e.status}) · ${e.reason}`
+      ),
+    },
+  ];
+}
+
+// Renders the coverage slide(s).
+//
+// Blocks are sized to the number of lines they actually hold and spill onto a
+// "(cont.)" slide when they do not all fit, so EVERY excluded issue key is
+// reachable in the deck. The old even-quarter split showed at most four keys per
+// category before collapsing the rest into "+N more" — on a real pillar quarter
+// that routinely hid most of the exclusions this slide exists to report, while
+// empty categories each burned a full quarter of the slide rendering "None".
+function buildCoverage(pres, { excluded, noBar }) {
+  const blocks = coverageBlocksFor(excluded, noBar);
+  const top = CONTENT_Y - 0.12;
+  const pages = lib.planCoverageBlocks(blocks, {
+    y: top,
+    bottom: 6.95,
+    gap: CARD_GAP,
+  });
+
+  pages.forEach((pageBlocks, pageIndex) => {
+    const slide = pres.addSlide();
+    slide.background = { color: C.darkMatter };
+    addChrome(slide, true, false);
+
+    slide.addText(
+      pageIndex === 0
+        ? 'Coverage — what this deck leaves out'
+        : 'Coverage — what this deck leaves out (cont.)',
+      {
+        x: MX,
+        y: CONTENT_PAD,
+        w: SW - 2 * MX,
+        h: TITLE_H,
+        fontFace: FONT,
+        fontSize: 26,
+        bold: true,
+        color: 'FFFFFF',
+        align: 'left',
+        valign: 'middle',
+      }
+    );
+
+    pageBlocks.forEach((block) => {
+      slide.addShape(pres.ShapeType.roundRect, {
+        x: MX,
+        y: block.y,
+        w: CARD_W,
+        h: block.h,
+        fill: { color: '2E2E2E' },
+        line: { color: '3F3F3F' },
+        rectRadius: 0.07,
+      });
+      // The heading always carries the category's TRUE total, even on a
+      // continuation block, so a reader never has to add the pieces up.
+      const headingText = block.isContinuation
+        ? `${block.heading} (${block.totalLines}, cont.)`
+        : `${block.heading} (${block.totalLines})`;
+      slide.addText(headingText, {
+        x: MX + 0.16,
+        y: block.y + 0.06,
+        w: CARD_W - 0.32,
+        h: 0.28,
+        fontFace: FONT,
+        fontSize: 12,
+        bold: true,
+        color: C.foggy,
+        align: 'left',
+        valign: 'middle',
+      });
+      slide.addText(block.lines.join('\n'), {
+        x: MX + 0.16,
+        y: block.y + 0.36,
+        w: CARD_W - 0.32,
+        h: block.h - 0.44,
+        fontFace: FONT,
+        fontSize: 10,
+        color: 'E6E6E6',
+        align: 'left',
+        valign: 'top',
+        wrap: true,
+        shrinkText: true,
+      });
+    });
+
+    slide.addText('Only In Progress, Scoping, Discovery, and Prioritized To Do are included.', {
+      x: MX,
+      y: 7.0,
+      w: CARD_W,
+      h: 0.26,
+      fontFace: FONT,
+      fontSize: 9,
+      color: '9AA0A6',
+      align: 'left',
+      valign: 'middle',
+    });
+  });
+}
+
+const A4 = [C.zesty, C.blue, C.orange, C.purple];
+function A4label(i) {
+  return A4[i % A4.length];
+}
+
+// Resolve against the current working directory so the path printed at the end is
+// unambiguous — the agent hands that path to the user.
+const DATA_PATH = path.resolve(process.cwd(), process.env.PQP_DATA || 'pillar_data.json');
+const OUT_PATH = path.resolve(process.cwd(), process.env.PQP_OUT || 'pillar_plan.pptx');
+const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'));
+const bounds = lib.quarterBounds(data.quarter);
+// `data.months` is written by parse_jira.py from the same quarter string. The
+// columns are derived here from `data.quarter`, so the two must agree; if they
+// do not, the file has been hand-edited inconsistently and the deck would render
+// month columns that contradict its own data. Fail loud rather than pick one.
+lib.assertMonthsMatch(data.months, bounds);
+const columns = lib.resolveColumns(data.initiatives, bounds);
+
+buildCover(deck, {
+  title: `${data.pillar} Quarterly Plan`,
+  subtitle: data.quarter,
+  date: data.generated,
+  dark: true,
+  variant: 1,
+});
+
+buildPlan(deck, {
+  title: `${data.pillar} — ${data.quarter}`,
+  months: columns.labels,
+  initiatives: data.initiatives.map((init) => ({
+    name: init.name,
+    color: init.color,
+    items: init.capabilities.flatMap((capability) =>
+      lib.planItemsFor(capability, columns, bounds).map((item) => ({
+        label: item.label,
+        status: item.status,
+        row: item.row,
+        deliveryMonth: item.column,
+        milestones: item.milestones.map((m) => ({ month: m.column, kind: m.kind })),
+      }))
+    ),
+  })),
+});
+
+data.initiatives.forEach((initiative) => {
+  lib.detailSlidesFor(initiative).forEach((page) => {
+    buildDetail(deck, { initiative, page });
+  });
+});
+
+buildCoverage(deck, {
+  excluded: data.excluded || {},
+  noBar: lib.capabilitiesWithoutBars(data.initiatives, bounds),
+});
+
+deck.writeFile({ fileName: OUT_PATH }).then(() => console.log('done:', OUT_PATH));

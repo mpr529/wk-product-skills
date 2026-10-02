@@ -1,0 +1,710 @@
+{
+  "pillar": "Sustainability",
+  "quarter": "2026 Q4",
+  "months": ["Oct", "Nov", "Dec"],
+  "generated": "2026-09-30",
+  "initiatives": [
+    {
+      "key": "TPMO-29",
+      "url": "https://jira.atl.workiva.net/browse/TPMO-29",
+      "name": "Agentic Sustainability",
+      "status": "In Progress",
+      "color": 0,
+      "vision": "Sustainability teams draft and validate framework-compliant disclosures in hours instead of days, using AI content grounded in regulatory requirements and reviewed by subject matter experts before submission.",
+      "vision_raw": "Sustainability teams using Workiva can draft and validate framework compliant disclosures in hours instead of days, with AI-generated content grounded in regulatory requirements and reviewed by subject matter experts before submission.",
+      "capabilities": [
+        {
+          "key": "TPMO-237",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-237",
+          "name": "UK SRS Framework Intelligence and Disclosure Agent",
+          "status": "In Progress",
+          "scope": "Framework Intelligence for UK SRS adds prompt-based research and paragraph-level mapping of Program metrics. The Disclosure Agent drafts inside Workiva Documents from customer data, with a Compliance Scorecard and a Suggest function. Out of scope: TBD.",
+          "scope_raw": "*Framework Intelligence for UK SRS*\n\nFramework Intelligence provides a prompt-based experience via Workiva AI chat for researching sustainability framework standards and disclosure requirements. The system delivers content highly tailored to specific frameworks to help users navigate complex language and practical application. It integrates the UK SRS framework standards into a knowledge base for direct framework querying. Sustainability teams can generate easy-to-digest synopses of specific Disclosure Requirements (DRs), receive step-by-step guidance on data collection, and identify criteria to determine standard materiality. Additionally, the feature maps Sustainability Program metrics directly to relevant standards down to exact paragraph numbers, links to source content in the Sustainability Explorer, and provides tools to refine response tone or length before inserting content into Workiva Documents.\n\n*Sustainability Disclosure Agent* *for UK SRS*\n\nThe Sustainability Disclosure Agent operates directly within Workiva Documents as an automated drafting and compliance-validation tool. Designed to rapidly generate initial drafts compliant with framework requirements, it grounds AI narratives on the customer’s collected values and data points from the Sustainability Program. This capability assists teams with limited prior reporting experience by guiding them through complex obligations. The agent features an automated Compliance Scorecard to evaluate draft report sections against mandatory Disclosure Requirements, generating actionable steps to highlight and resolve missing data or context. It also includes a \"Suggest\" function to help identify applicable requirements for selected text, streamlining the end-to-end drafting workflow.\n\n*Out of scope*\n\nTBD.",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-10-08",
+              "display": "Oct 8, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://sandbox.wdesk.com/a/QWNjb3VudB8yMDAx/doc/6e5ee37c5aa7470d95614645802baf94/r/-1/v/1/sec/6e5ee37c5aa7470d95614645802baf94_1"
+            },
+            "demo": {
+              "label": "Demo",
+              "url": "https://fast.wistia.net/embed/iframe/pgievl69ir"
+            },
+            "prototype": null
+          }
+        },
+        {
+          "key": "TPMO-574",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-574",
+          "name": "Carbon Analysis Agent (Studio Template)",
+          "status": "In Progress",
+          "scope": "Move agent factory workflows to higher environments in time for Amplify, with hardened tools. Carbon data in Cube in prod. Cube lineage is open to discussion.",
+          "scope_raw": "- Pushing agent factory workflows to higher environments in time for Amplify (with hardened tools)\n- Carbon data in Cube in prod\n- Cube lineage (?) open to discussion, [wk-dev testing|https://wk-dev.wdesk.org/fews/v1/serve/wdesk+cdn-dev:bi-ui@8812229/a/w_5fca2149112845279e37c2799c7031e7/visuals_catalog/ai-analytics?ld.bi-poc-experience=true]",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": "2026-08-31",
+              "display": "Aug 31, 2026",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-12-31",
+              "display": "Dec 31, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://pdlc.workiva.dev/#project/carbon-analysis-agent/problem-brief/problem-brief"
+            },
+            "demo": {
+              "label": "Updated Recording",
+              "url": "https://drive.google.com/file/d/1dHJkrbkG60EKcqzVFMzNaw8u3pIrTuFV/view?usp=sharing"
+            },
+            "prototype": {
+              "label": "Agent factory",
+              "url": "https://wk-dev.wdesk.org/s/ml/agent-factory/?wkdev=true&dev=true#/agents/hg-carbon-analysis-charts"
+            }
+          }
+        },
+        {
+          "key": "TPMO-612",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-612",
+          "name": "Sustainability Tasking Agent (Platform Agent)",
+          "status": "In Progress",
+          "scope": "Move agent factory workflows to higher environments in time for Amplify, with hardened tools. Tasking tools exist and the agent can interact with SusMan tasks.",
+          "scope_raw": "- Pushing agent factory workflows to higher environments in time for Amplify (with hardened tools)\n - Tasking tools exist and we can interact with SusMan tasks",
+          "milestones": {
+            "c0": {
+              "date": "2026-09-30",
+              "display": "2026 Q3",
+              "precision": "quarter"
+            },
+            "eap": {
+              "date": "2026-09-30",
+              "display": "Sep 30, 2026",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-12-31",
+              "display": "Dec 31, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://pdlc.workiva.dev/#project/program-tasking-agent"
+            },
+            "demo": null,
+            "prototype": {
+              "label": "task-analyzer",
+              "url": "https://wk-dev.wdesk.org/s/ml/agent-factory/?wkdev=true&dev=true#/agents/task-analyzer"
+            }
+          }
+        },
+        {
+          "key": "TPMO-675",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-675",
+          "name": "ESRS Transition Agent",
+          "status": "In Progress",
+          "scope": "A single agent works on the Action Sheet of the ESRS Transition Accelerator Spreadsheet, evaluating columns D-R in batches of up to 50 rows and proposing one of five transition decisions, written to column S only after user approval. Ambiguous rows are flagged for manual review.",
+          "scope_raw": "The scope of the ESRS Transition Agent encompasses a single-agent process that interacts directly with the Action Sheet of the ESRS Transition Accelerator Spreadsheet using strict read and write constraints. Operating on an Agent Factory architecture reliant on maintained internal document-platform query and write tools, the agent evaluates specific disclosure attributes (columns D–R) in batches of up to 50 rows and proposes one of five standardized transition decisions, which it writes exclusively to the decision column (column S) upon user approval. The feature includes an automated decision matrix, mandatory rationale generation referencing specific change types, and a deterministic fallback mechanism that flags ambiguous rows for manual review rather than guessing.\n\nOut of scope: Reading or writing formula strings, or making modifications to any sheet or column outside of column S. Finalizing decisions without human review and explicit user approval.",
+          "milestones": {
+            "c0": {
+              "date": "2026-09-30",
+              "display": "2026 Q3",
+              "precision": "quarter"
+            },
+            "eap": {
+              "date": "2026-09-30",
+              "display": "Sep 30, 2026",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-12-31",
+              "display": "Dec 31, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://docs.google.com/document/d/1HUTnI1jbGIYlGxhJVkVI28o50Icxi19GtzmeNAEiMw8/edit?usp=sharing"
+            },
+            "demo": null,
+            "prototype": {
+              "label": "Agent Factory",
+              "url": "https://wk-dev.wdesk.org/s/ml/agent-factory/?wkdev=true&dev=true#/agents/esrs-transition-agent"
+            }
+          }
+        },
+        {
+          "key": "TPMO-236",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-236",
+          "name": "Sustainability Peer Benchmarking",
+          "status": "Discovery",
+          "scope": "An agentic workflow in WK AI chat with an internal database of peer reports, file upload for missing companies, peer groups defined in workspace settings, and a guided path users can bypass. A full-page experience is out of scope.",
+          "scope_raw": "The feature includes an agentic workflow within the WK AI chat interface. An internal database of reports that have been either web scraped or downloaded directly so users don't have to bring their own. The ability to add files from companies that are not found to the chat will be included. Users will be able to define their peer groups under workspace settings and AI will directly reference them. Users will be taken through a guided set of steps where they pick their path but they have a way of bypassing presets to do their own benchmarking.\n\nOut of scope: Full page experience outside of the agent workflow is not in scope for this at this time.",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": "2026-12-31",
+              "display": "Dec 31, 2026",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-12-31",
+              "display": "Dec 31, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://sandbox.wdesk.com/a/QWNjb3VudB8yMDAx/doc/8008fdcab8a24dfa883dfe5bdff6143e/r/-1/v/1/sec/8008fdcab8a24dfa883dfe5bdff6143e_1"
+            },
+            "demo": null,
+            "prototype": null
+          }
+        }
+      ]
+    },
+    {
+      "key": "TPMO-45",
+      "url": "https://jira.atl.workiva.net/browse/TPMO-45",
+      "name": "Unified Sustainability",
+      "status": "Scoping",
+      "color": 1,
+      "vision": "Carbon and Sustainability share one unified data foundation: a common mapping layer, Fact Repo and Document Platform integration. Milestone 1 delivers end-to-end fact traceability for 1:1 connected values and a base for later milestones.",
+      "vision_raw": "Workiva's Carbon and Sustainability products share a unified data foundation — a common mapping layer, Fact Repo, and Document Platform integration — so that every reporting workflow, from data collection to disclosure authoring, draws from a single coherent semantic layer. M1 delivers the first layer of this foundation: end-to-end fact traceability for 1:1 connected values, providing the right reporting path for NextGen Carbon and a platform for future milestone expansion.",
+      "capabilities": [
+        {
+          "key": "TPMO-36",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-36",
+          "name": "Sustainability AI Report Generator",
+          "status": "In Progress",
+          "scope": null,
+          "scope_raw": "The full reporting flow and its readiness. Report Setup, covering framework, reporting year, and timeline. Disclosure Scoping, covering which disclosure requirements from the framework apply to this report. Disclosure Document Tagging, so document narrative is tagged to disclosure requirements and the tags survive normal editing. The AI Tagging Agent, which onboards from a prior report and suggests disclosure tags to accelerate onboarding and tracking. The Connected Program Data Panel, which connects Program metrics into disclosure responses with refresh history and user control over when values update. Completeness and Ownership, so disclosure requirements can be assigned, tracked, and viewed as coverage across the report.\n\nThis integrates with the platform's Intelligent Projects feature, which carries roll-forward of linked data from one reporting year to the next, and alignment with the Sustainability AI team's disclosure creator, so a drafted disclosure and its disclosure requirement tag are the same object rather than two parallel features.\n\nOut of scope: full AI-generated sustainability report documents, materiality assessment integration, and data transformation, including calculated metrics and calculated tables.",
+          "milestones": {
+            "c0": {
+              "date": "2027-01-15",
+              "display": "Jan 15, 2027",
+              "precision": "day"
+            },
+            "eap": {
+              "date": "2027-02-28",
+              "display": "Feb 28, 2027",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2027-04-30",
+              "display": "Apr 30, 2027",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": null,
+            "demo": null,
+            "prototype": null
+          }
+        },
+        {
+          "key": "TPMO-937",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-937",
+          "name": "[L2] NextGen Sustainability — M1: Fact Traceability",
+          "status": "In Progress",
+          "scope": "Program Data and NextGen Carbon to Fact Repo; Sustainability Facts to DocPlat P2P linking; Carbon-only Ledger Phase 1; Summary to GHG and framework/ontology Phase 1; Carbon Factbook from Fact Repo to a connected sheet.",
+          "scope_raw": "* Program Data → Fact Repo\n * NextGen Carbon → Fact Repo\n * Sustainability Facts → DocPlat P2P Linking\n * Ledger Phase 1 — Carbon-Only\n * Summary → GHG + Framework / Ontology Phase 1\n * Carbon Factbook (Fact Repo → Connected Sheet)",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "11/30/26",
+              "precision": null
+            },
+            "eap": {
+              "date": null,
+              "display": "12/31/26",
+              "precision": null
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-12-31",
+              "display": "Dec 31, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": null,
+            "demo": null,
+            "prototype": null
+          }
+        }
+      ]
+    },
+    {
+      "key": "TPMO-102",
+      "url": "https://jira.atl.workiva.net/browse/TPMO-102",
+      "name": "Sustainability Reporting",
+      "status": "In Progress",
+      "color": 2,
+      "vision": "A more scalable, confident and efficient way to collect sustainability data by consolidating data requests, improving data provider input and automating data validations.",
+      "vision_raw": "Deliver a more scalable, confident, and efficient way to collect sustainability data by consolidating data requests, improving the data provider input process, and automating data validations.",
+      "capabilities": [
+        {
+          "key": "TPMO-358",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-358",
+          "name": "Program Activity Log",
+          "status": "In Progress",
+          "scope": "In scope this quarter: CSV export with prior/new values and user attribution, value changes from all sources, task lifecycle events, and a pre-export filter modal. Viewers, Editors and Owners get access. In-app interactive log and new roles are out.",
+          "scope_raw": "*In scope this quarter:*\n* Program Activity Log Export (CSV) with prior/new values, user attribution, and UTC/local timestamps\n* Value changes from all sources (direct, task, connected), including the source file, sheet, and cell for connected values\n* Task lifecycle events (created, updated, sent, approved, returned, resubmitted, completed), with return comments retained\n* Pre-export filter modal: date range, metrics (grouped by topic), and activity type\n* Access for any Viewer, Editor, or Owner of the program, with no new role required\n* [Confirm for GA: events for program, topics, metrics, dimensions, and program tags]\n\n*Out of scope this quarter:*\n* In-app interactive activity log\n* Workiva Spreadsheet export (evaluated post-EAP)\n* New roles or permissions\n* Risk & Control ID references in the export",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": "2026-08-05",
+              "display": "Aug 5, 2026",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-10-15",
+              "display": "Oct 15, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://docs.google.com/document/d/12DtsNSwZbwVISnS0_Gzf8blXk1y1pWYeIFDybHUAJe4/edit?tab=t.r0hhcp52pfcx#heading=h.czp0x62ibzeb"
+            },
+            "demo": null,
+            "prototype": null
+          }
+        },
+        {
+          "key": "TPMO-498",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-498",
+          "name": "Program Import",
+          "status": "In Progress",
+          "scope": "In scope this quarter: downloadable Values Template, bulk import of values and tasks, smart column mapping with inline validation, collision handling, import receipt and history, and patching non-complete values. Undo, multi-year imports and over 50,000 rows are out.",
+          "scope_raw": "*In scope this quarter:*\n* Downloadable blank Values Template (CSV/XLSX) and a separate Metric & Dimension Reference for looking up valid metric IDs and dimension values\n* Bulk import of metric values (direct, task, and connected collection methods) and tasks, up to 50,000 rows per session, for a single reporting year\n* Smart column mapping (alias, prior-session memory, fuzzy match) with inline validation and single/bulk error correction before any data is committed\n* Task creation with auto-grouping of matching rows, assignees, and multi-step approvers with due dates (tasks import as Not Sent)\n* Collision handling for existing values, tasks, and connections, including typed OVERRIDE for completed values\n* Import Receipt, downloadable failed-record file, and Import History\n* Update/patch of existing non-complete values and task details\n\n*Out of scope this quarter:*\n* Wdata Template format\n* Statistical outlier detection\n* Multi-year imports in a single session\n* Undo or reversal of an import\n* Sending tasks or triggering notifications on import\n* Imports over 50,000 rows",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": "2026-11-19",
+              "display": "Nov 19, 2026",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-12-17",
+              "display": "Dec 17, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://docs.google.com/document/d/1IO-4KAQNjHlQKkqpfVarWKZ3bfQlPKRgcJ5hmD9yDXk/edit?tab=t.f7n71fdmkrld"
+            },
+            "demo": null,
+            "prototype": null
+          }
+        }
+      ]
+    },
+    {
+      "key": "TPMO-212",
+      "url": "https://jira.atl.workiva.net/browse/TPMO-212",
+      "name": "Unified & Competitive Carbon",
+      "status": "In Progress",
+      "color": 3,
+      "vision": "Users get full control and auditability over emission factor selections and calculations: changes are recalculable, logged, permission-gated and locked once finalized. Each calculated fact is reusable across Sustainability, Financial Reporting and GRC.",
+      "vision_raw": "Users have full control and auditability over emission factor selections and calculations: every change is retroactively recalculable, logged, permission-gated, and locked once finalized — no calculation changes without approval. Each calculated fact becomes a single source of truth, available for reuse across Sustainability, Financial Reporting, and GRC rather than siloed within Carbon.",
+      "capabilities": [
+        {
+          "key": "TPMO-738",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-738",
+          "name": "NextGen Carbon Phase 1 (Fuel-Based Calcs)",
+          "status": "In Progress",
+          "scope": "In scope: org node and facility CRUD, emission factor ingestion and versioning, activity configuration, the fuel-based calculation engine, ledger with traceability, audit history and three-level inventory locking. Scope 2, mobile combustion and Scope 3 are out; some items moved to Phase 2.",
+          "scope_raw": "In scope: org node and facility CRUD with time-based allocation percentages and shared ownership; emission factor ingestion pipeline from raw provider data (EPA, DEFRA, IPCC) through normalization, approval, and publication with immutable versioning; activity type definition, per-facility activity configuration, EF selection controls, and applicability mapping; fuel-based stationary combustion calculation engine with dual-stream EF selection, multi-gas GWP application, biogenic CO₂ tracking, scope routing, and per-line audit log; emission ledger data model, ledger entry persistence, and full source traceability; audit/history tracking across ledger, inventory settings, and configuration actions; and three-level inventory locking.\n\nOut of scope: Scope 2 (electricity), mobile combustion, Scope 3 calculation methods, utility data integrations, Summary Ledger front-end view, reporting-year rollforward, external audit export formats, and flowchart org view.\n\nMoved to Phase 2 (descoped from Phase 1 as of 2026-08-24): vehicle CRUD; Fact Repo integration; bulk time-based attribute editing; custom attributes on facilities. Recalculation was moved to Phase 2 as of 2026-09-23.",
+          "milestones": {
+            "c0": {
+              "date": "2026-10-20",
+              "display": "Oct 20, 2026",
+              "precision": "day"
+            },
+            "eap": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2027-06-30",
+              "display": "Jun 30, 2027",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://docs.google.com/document/d/1zMmuuU20gibdvyVGBM4emnnV3mPilDxFiSSz0l_CNF4/edit?usp=sharing"
+            },
+            "demo": null,
+            "prototype": {
+              "label": "Prototype",
+              "url": "https://wk-dev.wdesk.org/fews/v1/serve/wdesk+cdn-dev:wk-ai-prototyping@9291557/a/w_5fca2149112845279e37c2799c7031e7/new_emissions_calc?support=true&debug=true&dev=true"
+            }
+          }
+        },
+        {
+          "key": "TPMO-739",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-739",
+          "name": "NextGen Carbon Phase 2 (Scope 1&2 Expansion + Utility Data Integrations)",
+          "status": "Scoping",
+          "scope": "Provisional scope: distance-based and fuel-from-spend/distance methods, Scope 2 market- and location-based calculation, Scope 3 byproduct streams, customer-provided emission factors, and utility data integration. Recalculation was added on 9/23. PGS and ADM are out.",
+          "scope_raw": "Provisional scope pending timeline rationalization: distance-based calculation method (passenger-km, tonne-km); fuel-based-from-spend and fuel-based-from-distance calculation methods; Scope 2 purchased-energy calculation with market-based and location-based EF support; Scope 3 byproduct companion streams generated alongside fuel-based activity (FERA, additional WTT categories) with correct scope routing per GHG Protocol; customer-provided emission factor support (BYOF); utility data integration via A&C Connector partnership — high-volume credential management via Gatekeeper extension, account and meter mapping, recurring meter-level data syncing with proration, linked PDF invoice storage, and user-triggered import workflows. Recalculations were added to Phase 2 scope as of 9/23. Out of scope: PGS, ADM, and other Scope 3 category methods (Phase 3); Summary Ledger front-end view; reporting-year rollforward.",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": null,
+              "display": "Planned — TBD",
+              "precision": null
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://docs.google.com/document/d/1-qo_IbU_1GXJ_ovsMJt9bHdh35JxmaaGe1LXldpcWgs/edit?usp=sharing"
+            },
+            "demo": null,
+            "prototype": {
+              "label": "Prototype",
+              "url": "https://wk-dev.wdesk.org/fews/v1/serve/wdesk+cdn-dev:wk-ai-prototyping@9276838/a/w_5fca2149112845279e37c2799c7031e7/nextgen_carbon_phase2?support=true&debug=true&dev=true"
+            }
+          }
+        },
+        {
+          "key": "TPMO-740",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-740",
+          "name": "NextGen Carbon Phase 3 (PGS, ADM & EF Recommendation)",
+          "status": "Discovery",
+          "scope": "Preliminary: spend-based method for Categories 1, 2, 4-9; Average Data Method for Categories 1, 2 and 5; supplier-specific footprints; waste-type method; ledger and audit log. Categories 10-12 and standalone PCF are out. Blocked on UX resourcing.",
+          "scope_raw": "Preliminary — subject to change. Phase 3 is still in early high-level scoping conversations; the following reflects current thinking, not a locked scope boundary.\n\nIn scope: spend-based calculation method (EEIO/MR-EEIO factor sets — US-EEIO/Cornerstone baseline, CEDA and EXIOBASE as extensions) across Categories 1, 2, 4, 5, 6, 7, 8, and 9, with multi-currency FX and inflation conversion; Average Data Method using Ecoinvent v3.12+ for Categories 1, 2, and 5; supplier-specific method for import and management of supplier-provided product carbon footprints (Categories 1, 2); waste-type method mapping physical waste streams to treatment pathways for Category 5; ledger persistence and audit log with data-quality tiering and factor provenance for all Phase 3 results; Calc Governance gate requirements for Phase 3 methods.\n\nOut of scope: Categories 10, 11, and 12 (processing, use, and end-of-life of sold products) — deferred to a follow-on verticalization phase; Hybrid Method (CDP-based supplier intensity factors) — deferred as an extension; Category 15 (investments) — continues to be delivered by the PCAF initiative; Product Carbon Footprint (PCF) as a standalone product; supplier portal; regional EEIO factor sets beyond US-EEIO (importable as custom factors); Scope 1, 2, and other Scope 3 categories addressed in Phases 1 and 2. EF Recommendation (CARB-9586) is being delivered earlier as part of Phase 1 and will be available in advance of Phase 3 need.",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://docs.google.com/document/d/1tZXV6FhAnZbXDd5UuopKng0CLXMdpMlrTQGoKpeBZZM/edit?usp=sharing"
+            },
+            "demo": null,
+            "prototype": null
+          }
+        }
+      ]
+    },
+    {
+      "key": "TPMO-213",
+      "url": "https://jira.atl.workiva.net/browse/TPMO-213",
+      "name": "Support Current Carbon",
+      "status": "In Progress",
+      "color": 0,
+      "vision": "Continued enhancements to the current Carbon offering to improve retention.",
+      "vision_raw": "Continued enhancements to the current Carbon offering to improve retention.",
+      "capabilities": [
+        {
+          "key": "TPMO-362",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-362",
+          "name": "Scope 3 Average Data Method",
+          "status": "In Progress",
+          "scope": "Bulk upload of ADM activity data and mappings, AI-assisted mapping to Ecoinvent factors, calculations on monthly aggregations, a Materials ledger, license-based access controls and custom ADM factors. Sheets-based matching and transaction-level overrides are out.",
+          "scope_raw": "Bulk upload of ADM activity data and material mappings (via Bulk Upload V3); AI-agent-assisted in-app mapping of materials to Ecoinvent emission factors; ADM calculations on monthly segment aggregations; dedicated Materials ledger and drilldown pages (DataGrid Pro); Supplier emissions ledger extension for ADM materials alongside spend based entries; permission-based access controls for Ecoinvent license compliance; and support for custom ADM factors via the bulk custom sources integration. Workiva Sheets-based factor matching, temporal/per-reporting-year LCIA settings, and transaction-level overrides for ADM entries are out of scope for this phase.\n\nSome capabilities are being delivered by NextGen Carbon to minimize duplicate development and in readiness to add ADM to the new platform - including Ecoinvent factor ingestion and management, and the emission factor recommendations service. \n\n*Delivery milestones* are in 4 phases: \n * Phase 1: Proof of concept (DONE)\n * Phase 2: Core user journey (DONE)\n * Phase 3: Early Access\n * Phase 4: General Availability\n\n{*}Out of scope{*}: Resolution of existing PGS architectural constraints, including support for row-level calculations, time-based factor mapping, near real-time calculations without ~15 min latency.",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": "2026-10-08",
+              "display": "Oct 8, 2026",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-10-30",
+              "display": "Oct 30, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Average Data Method (ADM)",
+              "url": "https://docs.google.com/document/d/1ni4uKJRvM947S2EASUtaZTQhyIOYkBo_hQvhjsJxaW8/edit?tab=t.0#heading=h.h18s5vutyfhx"
+            },
+            "demo": null,
+            "prototype": {
+              "label": "ADM (Sales)",
+              "url": "https://prototyping.workiva.dev/#/prototypes/pgs_adm"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "excluded": {
+    "initiatives_by_status": [],
+    "initiatives_no_capabilities": [],
+    "capabilities_by_status": [
+      {
+        "initiative": "TPMO-29",
+        "key": "TPMO-381",
+        "name": "[L2] Disclosure Agent - ESRS/ISSB Framework",
+        "status": "Closed"
+      },
+      {
+        "initiative": "TPMO-29",
+        "key": "TPMO-555",
+        "name": "Sustainability Insights",
+        "status": "Closed"
+      },
+      {
+        "initiative": "TPMO-29",
+        "key": "TPMO-646",
+        "name": "Revised ESRS Intelligence and Agent",
+        "status": "Closed"
+      },
+      {
+        "initiative": "TPMO-29",
+        "key": "TPMO-575",
+        "name": "SB253 Drafting Agent (Studio Template)",
+        "status": "Done"
+      },
+      {
+        "initiative": "TPMO-29",
+        "key": "TPMO-305",
+        "name": "ASRS Framework Intelligence and Disclosure Agent",
+        "status": "Not Started"
+      },
+      {
+        "initiative": "TPMO-29",
+        "key": "TPMO-1332",
+        "name": "Sustainability Regulatory Intelligence ",
+        "status": "Not Started"
+      },
+      {
+        "initiative": "TPMO-29",
+        "key": "TPMO-385",
+        "name": "Canada SDS Framework Intelligence and Disclosure Agent",
+        "status": "Not Started"
+      },
+      {
+        "initiative": "TPMO-29",
+        "key": "TPMO-390",
+        "name": "SASB Framework Intelligence and Disclosure Agent",
+        "status": "Not Started"
+      },
+      {
+        "initiative": "TPMO-29",
+        "key": "TPMO-391",
+        "name": "SSBJ Framework Intelligence and Disclosure Agent",
+        "status": "Not Started"
+      },
+      {
+        "initiative": "TPMO-29",
+        "key": "TPMO-398",
+        "name": "SSBJ Disclosure Agent",
+        "status": "Not Started"
+      },
+      {
+        "initiative": "TPMO-45",
+        "key": "SUS-215",
+        "name": "Ontology SME Validation",
+        "status": "New"
+      },
+      {
+        "initiative": "TPMO-45",
+        "key": "SUS-414",
+        "name": "NextGen Sus Experience",
+        "status": "New"
+      },
+      {
+        "initiative": "TPMO-45",
+        "key": "TPMO-924",
+        "name": "Computed Metrics",
+        "status": "Opportunity"
+      },
+      {
+        "initiative": "TPMO-102",
+        "key": "TPMO-359",
+        "name": "Current System Competitiveness: Snapshot Values",
+        "status": "Closed"
+      },
+      {
+        "initiative": "TPMO-102",
+        "key": "TPMO-535",
+        "name": "Sustainability Explorer New and Updated Frameworks (Q3)",
+        "status": "Closed"
+      },
+      {
+        "initiative": "TPMO-212",
+        "key": "CARB-9058",
+        "name": "Inv/Calc Evergreen Migration",
+        "status": "Closed"
+      },
+      {
+        "initiative": "TPMO-213",
+        "key": "TPMO-374",
+        "name": "Scope 3 Purchases Expansion",
+        "status": "Closed"
+      },
+      {
+        "initiative": "TPMO-213",
+        "key": "TPMO-365",
+        "name": "Bulk Creation of Custom Factors",
+        "status": "Done"
+      }
+    ],
+    "capabilities_under_excluded_initiatives": [],
+    "capabilities_without_dates": [
+      {
+        "initiative": "TPMO-212",
+        "key": "TPMO-739",
+        "name": "NextGen Carbon Phase 2 (Scope 1&2 Expansion + Utility Data Integrations)",
+        "status": "Scoping"
+      },
+      {
+        "initiative": "TPMO-212",
+        "key": "TPMO-740",
+        "name": "NextGen Carbon Phase 3 (PGS, ADM & EF Recommendation)",
+        "status": "Discovery"
+      }
+    ]
+  },
+  "warnings": [
+    "TPMO-574: link 'wk-dev testing' matched no link section and no keyword — dropped",
+    "TPMO-675: eap — heading 'EAP (yes/no)' holds template placeholder text '[Yes if this epic runs ', not a value",
+    "TPMO-937: c0 — unparseable date '11/30/26'",
+    "TPMO-937: eap — unparseable date '12/31/26'"
+  ]
+}

@@ -1,0 +1,899 @@
+// Pure layout logic for the pillar quarterly plan deck.
+// No third-party requires — this file must be loadable with nothing installed.
+
+const MONTH_ABBR = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+const QUARTER_RE = /^(?:(\d{4})[ \-_]*Q([1-4])|Q([1-4])[ \-_]*(\d{4}))$/i;
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function quarterBounds(quarter) {
+  const match = QUARTER_RE.exec(String(quarter || '').trim());
+  if (!match) throw new Error(`Unrecognized quarter: ${quarter} (expected e.g. "2026 Q4")`);
+  const year = Number(match[1] || match[4]);
+  const q = Number(match[2] || match[3]);
+  const firstMonth = (q - 1) * 3 + 1;
+  const lastMonth = q * 3;
+  const endDay = new Date(Date.UTC(year, lastMonth, 0)).getUTCDate();
+  return {
+    year,
+    quarter: q,
+    months: MONTH_ABBR.slice(firstMonth - 1, lastMonth),
+    start: `${year}-${pad2(firstMonth)}-01`,
+    end: `${year}-${pad2(lastMonth)}-${pad2(endDay)}`,
+  };
+}
+
+// `pillar_data.json` carries BOTH `quarter` and `months`; parse_jira.py derives
+// the latter from the former. generate.js derives its own month columns from
+// `quarter`, so a mismatch means the file was hand-edited inconsistently and the
+// deck would render columns that contradict its own data. Fail loud.
+// A file with no `months` key at all is accepted (nothing to contradict).
+function assertMonthsMatch(months, bounds) {
+  if (months === undefined || months === null) return;
+  const actual = Array.isArray(months) ? months : [];
+  const expected = bounds.months;
+  if (actual.length === expected.length && actual.every((m, i) => m === expected[i])) return;
+  throw new Error(
+    `pillar_data.json "months" (${JSON.stringify(actual)}) does not match the months of ` +
+      `quarter ${bounds.year} Q${bounds.quarter} (${JSON.stringify(expected)}). ` +
+      `Fix "months" or "quarter" so they agree.`
+  );
+}
+
+// A date BEFORE the quarter, and no date at all, both bucket to a SENTINEL rather
+// than to a column: 'earlier' and 'undated'. Neither is ever rendered.
+//
+// Nothing resolves either one. resolveColumns() adds no column for them and
+// indexOf() throws on both, because neither draws a bar. A pre-quarter milestone is
+// simply not drawn — the capability may still draw its OTHER milestone, and
+// routinely does (a pre-quarter EAP with an in-quarter GA renders one GA-badged
+// bar). A capability left with no bar at all, whether because it has no dates or
+// because every date it has is pre-quarter, is reported on the coverage slide (see
+// capabilitiesWithoutBars) and still keeps its own detail card. The sentinels exist
+// so a caller that reaches indexOf() with one fails loudly rather than landing a bar
+// in an arbitrary column.
+//
+// 'later' is the one overflow bucket that still renders: work genuinely scheduled
+// after the quarter is news the reader needs, whereas work dated before the quarter
+// is not what this deck is for.
+function bucketOf(isoDate, bounds) {
+  if (!isoDate) return 'undated';
+  if (isoDate < bounds.start) return 'earlier';
+  if (isoDate > bounds.end) return 'later';
+  const month = Number(isoDate.slice(5, 7));
+  return month - ((bounds.quarter - 1) * 3 + 1);
+}
+
+function dateOf(slot) {
+  return slot && slot.date ? slot.date : null;
+}
+
+// True for a bucket resolveColumns() will render as a column. The two sentinels
+// above are the only buckets that are not renderable.
+function isRenderableBucket(bucket) {
+  return bucket !== 'earlier' && bucket !== 'undated';
+}
+
+// THE one place that decides which of a capability's milestones may be drawn.
+// bucketsForCapability() (which builds the columns) and planItemsFor() (which
+// builds the bars) both go through it, so they cannot disagree about a milestone
+// and trip indexOf()'s throw.
+function renderableMilestoneDates(capability, bounds) {
+  const milestones = capability.milestones || {};
+  const keep = (date) => (date && isRenderableBucket(bucketOf(date, bounds)) ? date : null);
+  return { eap: keep(dateOf(milestones.eap)), ga: keep(dateOf(milestones.ga)) };
+}
+
+// Every bucket a capability's DRAWABLE EAP/GA milestones occupy. A capability with
+// no drawable milestone occupies no bucket at all — it returns [] and therefore
+// contributes no column and no bar. It is not dropped from the deck: it keeps its
+// detail card and is listed on the coverage slide by capabilitiesWithoutBars().
+function bucketsForCapability(capability, bounds) {
+  const { eap, ga } = renderableMilestoneDates(capability, bounds);
+  const buckets = [];
+  if (eap) buckets.push(bucketOf(eap, bounds));
+  if (ga) buckets.push(bucketOf(ga, bounds));
+  return buckets;
+}
+
+// Why a capability draws no bar, phrased for the reader — or null when it does draw
+// one. The coverage slide prints this verbatim, so the slide states the REASON and
+// not merely the fact.
+function noBarReason(capability, bounds) {
+  if (bucketsForCapability(capability, bounds).length > 0) return null;
+  const milestones = capability.milestones || {};
+  const eap = dateOf(milestones.eap);
+  const ga = dateOf(milestones.ga);
+  if (!eap && !ga) return 'no EAP or GA date';
+  if (eap && ga) return 'EAP and GA both dated before the quarter';
+  return `${eap ? 'EAP' : 'GA'} dated before the quarter`;
+}
+
+// Every eligible capability that draws NO bar on the plan, with its reason.
+// This is the single source for the coverage slide's "no bar" block, derived from
+// the same bucketing that places the bars, so the block cannot drift from the
+// slide it accounts for.
+function capabilitiesWithoutBars(initiatives, bounds) {
+  const rows = [];
+  (initiatives || []).forEach((initiative) => {
+    (initiative.capabilities || []).forEach((capability) => {
+      const reason = noBarReason(capability, bounds);
+      if (!reason) return;
+      rows.push({
+        initiative: initiative.key || initiative.name || '',
+        key: capability.key,
+        name: capability.name,
+        status: capability.status,
+        reason,
+      });
+    });
+  });
+  return rows;
+}
+
+// IMPORTANT: resolveColumns must be called with the full initiatives list that will
+// later be rendered on the slide. The one overflow column it can expose (Later) is
+// derived by scanning that same data for buckets in use. If callers
+// build columns from a different (e.g. empty or partial) list and then pass
+// planItemsFor() a capability whose bucket wasn't seen, indexOf() below will throw
+// rather than silently misplacing the item in an unrelated column.
+function resolveColumns(initiatives, bounds) {
+  const used = new Set();
+  (initiatives || []).forEach((init) => {
+    (init.capabilities || []).forEach((capability) => {
+      bucketsForCapability(capability, bounds).forEach((bucket) => used.add(bucket));
+    });
+  });
+
+  const labels = [];
+  const order = [];
+  // There is NO Earlier column. A milestone dated before the quarter is dropped by
+  // renderableMilestoneDates(), so 'earlier' never reaches `used` and the quarter's
+  // three months get the width an Earlier column used to take.
+  bounds.months.forEach((month, i) => {
+    labels.push(month);
+    order.push(i);
+  });
+  // Later renders only for work genuinely dated AFTER the quarter. Neither an
+  // undated capability nor a pre-quarter milestone contributes a bucket, so neither
+  // can conjure a Later column that nothing is drawn in.
+  if (used.has('later')) {
+    labels.push('Later');
+    order.push('later');
+  }
+  return {
+    labels,
+    indexOf(bucket) {
+      // No aliasing: 'undated' and 'earlier' are deliberately unresolvable, so a bar
+      // that should never have been built throws here instead of appearing in some
+      // column.
+      const index = order.indexOf(bucket);
+      if (index === -1) {
+        throw new Error(
+          `Column bucket "${bucket}" was not resolved. resolveColumns() must be called ` +
+            `with the same initiatives passed to planItemsFor().`
+        );
+      }
+      return index;
+    },
+  };
+}
+
+let ROW_SEQ = 0;
+
+// Returns ZERO, one or two plan items for a capability. Only DRAWABLE
+// milestones count (renderableMilestoneDates drops anything dated before the
+// quarter): zero items when nothing is drawable, one when the drawable milestones
+// land in the same column or only one is drawable, two when a drawable EAP/GA pair
+// straddles columns.
+//
+// A pre-quarter EAP with an in-quarter GA therefore yields ONE GA-badged bar in the
+// GA column — not a row-pinned pair whose EAP half has nowhere to go.
+//
+// `row` (from ROW_SEQ) is only meaningful as an equality/grouping key that links an
+// EAP item to its paired GA item for the same capability when they land in different
+// columns. Values are not dense and are not absolute vertical positions — do not treat
+// `row` as a layout/row index when rendering the slide.
+function planItemsFor(capability, columns, bounds) {
+  const { eap, ga } = renderableMilestoneDates(capability, bounds);
+  const base = { label: capability.name, status: capability.status, key: capability.key };
+
+  if (eap && ga) {
+    const eapCol = columns.indexOf(bucketOf(eap, bounds));
+    const gaCol = columns.indexOf(bucketOf(ga, bounds));
+    if (eapCol === gaCol) {
+      // GA supersedes EAP when both land in the same column.
+      return [{ ...base, column: gaCol, milestones: [{ column: gaCol, kind: 'GA' }] }];
+    }
+    const row = ROW_SEQ++;
+    return [
+      { ...base, row, column: eapCol, milestones: [{ column: eapCol, kind: 'EAP' }] },
+      { ...base, row, column: gaCol, milestones: [{ column: gaCol, kind: 'GA' }] },
+    ];
+  }
+  if (ga) {
+    const col = columns.indexOf(bucketOf(ga, bounds));
+    return [{ ...base, column: col, milestones: [{ column: col, kind: 'GA' }] }];
+  }
+  if (eap) {
+    const col = columns.indexOf(bucketOf(eap, bounds));
+    return [{ ...base, column: col, milestones: [{ column: col, kind: 'EAP' }] }];
+  }
+  // No drawable milestone: NO bar. Such a capability is not placed in Later (or
+  // anywhere else) on the plan — it appears only on its initiative's detail
+  // slide, with its dates shown as they are, and on the coverage slide.
+  return [];
+}
+
+const STATUS_STRIPE = {
+  'In Progress': '1E7A34',
+  Scoping: 'B5610A',
+  Discovery: 'B5610A',
+  'Prioritized To Do': '6B7280',
+};
+
+const STATUS_LABEL = {
+  'In Progress': 'In Progress',
+  Scoping: 'Scoping',
+  Discovery: 'Discovery',
+  'Prioritized To Do': 'Prioritized',
+};
+
+function statusStripe(status) {
+  return STATUS_STRIPE[status] || '6B7280';
+}
+
+function statusLabel(status) {
+  return STATUS_LABEL[status] || status || '';
+}
+
+// Exactly ONE detail card per L2 capability, always. Text that does not fit its
+// box is truncated with an ellipsis (see fitTextToBox) rather than spilled into a
+// second "(cont.)" card — a capability split across boxes read as two separate
+// capabilities. Slide-level pagination below still spills SURPLUS CAPABILITIES
+// onto a "(cont.)" slide, which is a different thing and is wanted.
+const DETAIL_CARDS_PER_SLIDE = 2;
+
+function detailSource(primary, raw) {
+  return primary || raw || 'Not documented in Jira';
+}
+
+// Pages hold references to the caller's capability objects, not copies. Treat a
+// page's capabilities as read-only; mutating one mutates the source data too.
+function paginate(items, perPage = DETAIL_CARDS_PER_SLIDE) {
+  const list = items || [];
+  const size = Math.trunc(perPage);
+  // A zero or negative page size would never advance the loop and hang the
+  // generator with no error. Fail loud instead — a computed size is the likely
+  // source, and a silent hang is undiagnosable.
+  if (!(size >= 1)) {
+    throw new Error(`paginate() needs a page size of at least 1, got ${perPage}`);
+  }
+  if (list.length === 0) return [[]];
+  const pages = [];
+  for (let i = 0; i < list.length; i += size) {
+    pages.push(list.slice(i, i + size));
+  }
+  return pages;
+}
+
+// One page per `perPage` capabilities. The initiative header (its Vision — the
+// single narrative an L1 carries) renders on the first page only; surplus
+// capabilities spill onto "(cont.)" pages. A capability is never split.
+//
+// SINGLE-NARRATIVE MODEL: an initiative has a vision and no scope; a capability
+// has a scope and no vision. See scripts/parse_jira.py.
+function detailSlidesFor(initiative, perPage = DETAIL_CARDS_PER_SLIDE) {
+  const headerVision = detailSource(initiative.vision, initiative.vision_raw);
+  const capabilities = (initiative.capabilities || []).map((capability) => ({
+    ...capability,
+    detailScope: detailSource(capability.scope, capability.scope_raw),
+  }));
+
+  return paginate(capabilities, perPage).map((pageCapabilities, index) => ({
+    title: index === 0 ? initiative.name : `${initiative.name} (cont.)`,
+    isContinuation: index > 0,
+    showHeader: index === 0,
+    headerVision: index === 0 ? headerVision : '',
+    capabilities: pageCapabilities,
+  }));
+}
+
+// ---------- Text fitting ----------
+// ONE character-width heuristic for the whole deck. generate.js used to carry
+// its own copy (estPlanLines); it now calls estLines() here so the measuring
+// pass, the per-bar fitter and the regression tests can never disagree about how
+// wide a string is.
+//
+// The model: a character averages CHAR_W_RATIO * fontSize wide, a line is
+// LINE_H_RATIO * fontSize tall (both in points, converted to inches), and words
+// wrap greedily. It is an estimate, not a font metric — which is precisely why
+// everything that depends on it must depend on the SAME estimate.
+
+const CHAR_W_RATIO = 0.55;
+const LINE_H_RATIO = 1.2;
+const TEXT_FIT_EPS = 1e-9;
+
+function charsPerLine(boxW, fontSize) {
+  const avgCharW = (fontSize * CHAR_W_RATIO) / 72;
+  return Math.max(5, Math.floor(boxW / avgCharW));
+}
+
+// Greedy wrap of `text` into `boxW` at `fontSize`. Reports the line count AND
+// the longest resulting line, because a single unbreakable word longer than the
+// box overflows horizontally even when the line count is fine.
+function wrapEstimate(text, boxW, fontSize) {
+  const cpl = charsPerLine(boxW, fontSize);
+  const lineH = (fontSize * LINE_H_RATIO) / 72;
+  const words = String(text == null ? '' : text).split(' ');
+  let lines = 1;
+  let len = 0;
+  let longest = 0;
+  words.forEach((w) => {
+    const wl = w.length + 1;
+    if (len + wl > cpl && len > 0) {
+      if (len > longest) longest = len;
+      lines++;
+      len = w.length + 1;
+    } else {
+      len += wl;
+    }
+  });
+  if (len > longest) longest = len;
+  // `len` carries a trailing space for every word; the rendered line is one
+  // character shorter than the accumulator.
+  return { lines, cpl, lineH, maxLineChars: Math.max(0, longest - 1) };
+}
+
+function estLines(text, boxW, fontSize) {
+  return wrapEstimate(text, boxW, fontSize).lines;
+}
+
+// True when `text` fits `boxW` x `boxH` at `fontSize`: the wrapped lines are no
+// taller than the box AND no line is wider than the box.
+function textFitsBox(text, boxW, boxH, fontSize) {
+  const m = wrapEstimate(text, boxW, fontSize);
+  return m.lines * m.lineH <= boxH + TEXT_FIT_EPS && m.maxLineChars <= m.cpl;
+}
+
+// Shortest-sufficient truncation: step back one WORD at a time (falling back to
+// one character at a time once no spaces remain), appending an ellipsis, until
+// `fits` accepts the result. Returns '' only when not even a lone ellipsis fits,
+// so the caller never receives text that overflows.
+function truncateToFit(text, fits) {
+  let candidate = String(text == null ? '' : text).trim();
+  if (candidate === '' || fits(candidate)) return candidate;
+  while (candidate.length > 0) {
+    const space = candidate.lastIndexOf(' ');
+    candidate = space > 0 ? candidate.slice(0, space) : candidate.slice(0, candidate.length - 1);
+    candidate = candidate.replace(/[\s,;:.\u2013\u2014(\-]+$/, '');
+    if (candidate === '') break;
+    if (fits(`${candidate}\u2026`)) return `${candidate}\u2026`;
+  }
+  return fits('\u2026') ? '\u2026' : '';
+}
+
+// Truncate `text` so it fits `boxW` x `boxH` at a FIXED `fontSize`. Used for the
+// detail-slide narrative boxes (initiative Vision, capability Scope), which have
+// a font size chosen by the card
+// geometry. `opts.reserveChars` accounts for an inline bold prefix rendered in
+// the same box (e.g. "Vision  ").
+function fitTextToBox(text, boxW, boxH, fontSize, opts = {}) {
+  const reserve = Math.max(0, Math.trunc(opts.reserveChars || 0));
+  const w = Math.max(0.05, boxW);
+  const h = Math.max(0, boxH);
+  const fits = (candidate) =>
+    textFitsBox(reserve > 0 ? `${'X'.repeat(reserve)} ${candidate}` : candidate, w, h, fontSize);
+  return truncateToFit(text, fits);
+}
+
+// Which of two candidate label fits is better: the one that keeps more of the
+// label, tie-broken by the larger font size. Used to choose between the
+// inline-badge and top-strip bar layouts per bar — the strip is wider but costs
+// vertical room, so which one wins depends on the bar's own proportions.
+function betterBarLabelFit(candidate, incumbent) {
+  if (!incumbent) return true;
+  if (candidate.text.length !== incumbent.text.length) {
+    return candidate.text.length > incumbent.text.length;
+  }
+  return candidate.fontSize > incumbent.fontSize;
+}
+
+const BAR_LABEL_MAX_FONT = 10;
+const BAR_LABEL_MIN_FONT = 6;
+
+// Fit ONE plan bar's capability label into that bar's own usable area.
+//
+// The slide-level font search sizes ROWS; it says nothing about whether a given
+// label fits the bar it is drawn in. A bar is separately capped by
+// PLAN_MAX_SLOT_H and its width by the column width, so with six columns a
+// 45-character label at 10pt wanted eight lines in a 0.6" bar — and pptxgenjs
+// does not clip, so it drew outside the shape. This is the per-bar check.
+//
+// Searches down from `maxFontSize` to `minFontSize`; if the label still does not
+// fit at the minimum it is truncated (on a word boundary where possible) so the
+// returned `text` is GUARANTEED to fit `usableW` x `usableH`.
+function fitBarLabel(label, usableW, usableH, opts = {}) {
+  const maxFont = opts.maxFontSize !== undefined ? opts.maxFontSize : BAR_LABEL_MAX_FONT;
+  const minFont = opts.minFontSize !== undefined ? opts.minFontSize : BAR_LABEL_MIN_FONT;
+  const step = opts.step !== undefined ? opts.step : 0.5;
+  const w = Math.max(0.05, usableW);
+  const h = Math.max(0, usableH);
+  const full = String(label == null ? '' : label).trim();
+  if (full === '') return { text: '', fontSize: maxFont, lines: 0, truncated: false };
+
+  const top = Math.max(maxFont, minFont);
+  for (let fs = top; fs >= minFont - 1e-6; fs -= step) {
+    if (textFitsBox(full, w, h, fs)) {
+      return { text: full, fontSize: fs, lines: estLines(full, w, fs), truncated: false };
+    }
+  }
+
+  const fs = minFont;
+  const text = truncateToFit(full, (candidate) => textFitsBox(candidate, w, h, fs));
+  return {
+    text,
+    fontSize: fs,
+    lines: text === '' ? 0 : estLines(text, w, fs),
+    truncated: true,
+  };
+}
+
+// ---------- Plan slide fitting ----------
+// The plan slide draws each initiative as a swimlane of stacked bars. Two
+// numbers must agree or bars run off the slide: the SLOT COUNT used to size a
+// row, and the slot count the draw loop actually stacks. They are computed here,
+// once, and generate.js consumes this plan rather than re-deriving it — a row
+// sized from a column-depth estimate while the draw loop stacks row-pinned
+// EAP/GA pairs into higher slots is exactly how bars ended up past the legend.
+
+// ---------- Plan milestone badge ----------
+// The EAP/GA chip is a FIXED size on EVERY bar, independent of the bar's chosen
+// font size and of which label layout (inline or top strip) the bar uses.
+//
+// It used to scale with the bar's font (Math.max(0.16, fontSize * 0.024)) and was
+// then clamped per layout, so a bar that won the inline layout at 10pt drew a
+// 0.24" chip while a strip bar next to it drew 0.10" — the same milestone in two
+// visibly different sizes, and the large one squeezed the label into a narrow
+// strip. 0.16" is the low end the top strip already used, and it is below
+// PLAN_MIN_SLOT_H so the chip fits even the shortest bar the plan can produce.
+const PLAN_BADGE_H = 0.16;
+const PLAN_BADGE_ASPECT = 2.4;
+const PLAN_BADGE_W = PLAN_BADGE_H * PLAN_BADGE_ASPECT; // 0.384"
+// Badge text ("EAP" / "GA") at this size fits inside the chip above — asserted in
+// test/plan-label-fit.test.js rather than left to the constant's say-so.
+const PLAN_BADGE_FONT = 6;
+
+const PLAN_MIN_SLOT_H = 0.17; // smallest bar height still legible at ~6.5pt
+const PLAN_MAX_SLOT_H = 0.6;
+const FIT_EPS = 1e-6;
+
+// The month column an item is drawn in: the GA milestone's column if there is
+// one, else the earliest milestone column, else the item's explicit
+// deliveryMonth, else the last column.
+function deliveryColumnOf(item, nColumns) {
+  const ms = item.milestones || (item.badge ? [{ month: item.startMonth, kind: item.badge }] : []);
+  if (ms.length) {
+    const ga = ms.find((m) => m.kind === 'GA');
+    return ga ? ga.month : Math.min(...ms.map((m) => m.month));
+  }
+  return item.deliveryMonth !== undefined ? item.deliveryMonth : nColumns - 1;
+}
+
+// Assign every item a (column, vertical slot). Each column fills top-down
+// independently; items sharing a `row` key are pinned to the SAME slot across
+// their columns so a split EAP/GA capability stays on one horizontal line.
+// That pinning is what makes nSlots able to exceed the deepest single column,
+// so nSlots — not column depth — is the number a row must be sized for.
+function assignPlanSlots(items, nColumns) {
+  const list = items || [];
+  const slotOfItem = new Array(list.length);
+  const colOfItem = list.map((it) => deliveryColumnOf(it, nColumns));
+  const occupiedByColumn = Array.from({ length: nColumns }, () => new Set());
+  const groupedIndices = new Map();
+  list.forEach((item, index) => {
+    if (item.row === undefined) return;
+    const key = `r${item.row}`;
+    if (!groupedIndices.has(key)) groupedIndices.set(key, []);
+    groupedIndices.get(key).push(index);
+  });
+
+  const assignedRows = new Set();
+  list.forEach((item, index) => {
+    const key = item.row === undefined ? null : `r${item.row}`;
+    if (key && assignedRows.has(key)) return;
+    const indices = key ? groupedIndices.get(key) : [index];
+    const columns = [...new Set(indices.map((itemIndex) => colOfItem[itemIndex]))];
+    let slot = 0;
+    while (columns.some((column) => occupiedByColumn[column].has(slot))) slot++;
+    indices.forEach((itemIndex) => {
+      slotOfItem[itemIndex] = slot;
+    });
+    columns.forEach((column) => occupiedByColumn[column].add(slot));
+    if (key) assignedRows.add(key);
+  });
+
+  const nSlots = Math.max(1, ...slotOfItem.map((slot) => slot + 1));
+  return { colOfItem, slotOfItem, nSlots };
+}
+
+function planItemGroups(items) {
+  const groups = [];
+  const byRow = new Map();
+  (items || []).forEach((item) => {
+    if (item.row === undefined) {
+      groups.push([item]);
+      return;
+    }
+    const key = `r${item.row}`;
+    if (!byRow.has(key)) {
+      const group = [];
+      byRow.set(key, group);
+      groups.push(group);
+    }
+    byRow.get(key).push(item);
+  });
+  return groups;
+}
+
+function splitPlanInitiative(initiative, fitsItems) {
+  const groups = planItemGroups(initiative.items);
+  const pages = [];
+  let offset = 0;
+  while (offset < groups.length) {
+    let end = groups.length;
+    let fitted = false;
+    while (end > offset) {
+      const items = groups.slice(offset, end).flat();
+      if (fitsItems(items)) {
+        pages.push({ ...initiative, items });
+        offset = end;
+        fitted = true;
+        break;
+      }
+      end--;
+    }
+    if (!fitted) {
+      throw new Error(
+        `Plan capability row in initiative "${initiative.name || ''}" cannot fit on a slide`
+      );
+    }
+  }
+  return pages;
+}
+
+// Lay out the rows of one plan slide and report exactly where the lowest bar
+// ends up. `slotsByRow[i]` is the slot count from assignPlanSlots;
+// `naturalSlotH[i]` is that row's preferred bar height at the current font size.
+//
+// Scale is solved exactly (bar gaps are fixed, only slot heights scale) and is
+// allowed to be BELOW 1 — rows must be able to shrink, not only grow, or content
+// that overflows simply draws past the slide edge. Slot height is clamped to
+// [minSlotH, maxSlotH]; when the clamp binds, contentTotal exceeds the available
+// space and `fits` comes back false so the caller can spill or fail instead of
+// drawing off-slide.
+function planRowLayout(slotsByRow, naturalSlotH, opts = {}) {
+  const gridTop = opts.gridTop !== undefined ? opts.gridTop : 1.55;
+  const gridBottom = opts.gridBottom !== undefined ? opts.gridBottom : 6.55;
+  const rowGap = opts.rowGap !== undefined ? opts.rowGap : 0.1;
+  const barGap = opts.barGap !== undefined ? opts.barGap : 0.09;
+  const maxSlotH = opts.maxSlotH !== undefined ? opts.maxSlotH : PLAN_MAX_SLOT_H;
+  const minSlotH = opts.minSlotH !== undefined ? opts.minSlotH : PLAN_MIN_SLOT_H;
+
+  const nRows = slotsByRow.length;
+  if (nRows === 0) {
+    return { rows: [], scale: 1, fits: true, maxBarBottom: gridTop, gridBottom, availForRows: 0 };
+  }
+  const availForRows = gridBottom - gridTop - rowGap * (nRows - 1);
+
+  const gapsTotal = slotsByRow.reduce((sum, n) => sum + barGap * Math.max(0, n - 1), 0);
+  const slotMass = slotsByRow.reduce((sum, n, i) => sum + n * naturalSlotH[i], 0);
+  // Exact solution of: sum(n_i * h_i * scale) + gapsTotal = availForRows
+  const scale = slotMass > 0 ? (availForRows - gapsTotal) / slotMass : 1;
+
+  const slotH = naturalSlotH.map((h) =>
+    Math.min(Math.max(h * scale, minSlotH), Math.max(minSlotH, maxSlotH))
+  );
+  const rowContent = slotsByRow.map((n, i) => n * slotH[i] + barGap * Math.max(0, n - 1));
+  const contentTotal = rowContent.reduce((sum, h) => sum + h, 0);
+
+  // Leftover space becomes row padding (bars stay centred in a taller track).
+  const rowPad = Math.max(0, availForRows - contentTotal);
+  const rowHeights =
+    contentTotal > 0 ? rowContent.map((h) => h + rowPad * (h / contentTotal)) : rowContent.slice();
+
+  const rows = [];
+  let maxBarBottom = gridTop;
+  let y = gridTop;
+  for (let i = 0; i < nRows; i++) {
+    const h = rowHeights[i];
+    const usedH = rowContent[i];
+    // Centre the stack in its row, but never push it below the row's own top:
+    // when the row is exactly as tall as its bars there is no slack to spend, and
+    // an unconditional top pad here would put the last bar of the last row past
+    // gridBottom by exactly that pad.
+    const stackTop = y + Math.max(0, (h - usedH) / 2);
+    const barsBottom = stackTop + usedH;
+    rows.push({ y, h, slotH: slotH[i], nSlots: slotsByRow[i], stackTop, barsBottom });
+    if (barsBottom > maxBarBottom) maxBarBottom = barsBottom;
+    y += h + rowGap;
+  }
+
+  return {
+    rows,
+    scale,
+    slotH,
+    rowHeights,
+    contentTotal,
+    availForRows,
+    gridBottom,
+    maxBarBottom,
+    fits: maxBarBottom <= gridBottom + FIT_EPS,
+  };
+}
+
+// ---------- Detail / coverage slide geometry ----------
+// Pure functions describing the internal layout of the detail-slide capability
+// cards and the coverage-slide blocks. generate.js calls these rather than
+// duplicating the maths, so the geometry regression test actually guards the
+// rendering code instead of re-deriving and comparing the same formula.
+
+// Truncates `text` to at most `maxLen` characters, appending an ellipsis when
+// cut. Used defensively anywhere raw Jira text (unbounded length) reaches a
+// `wrap: false` text box, or a display line with a fixed neighbor.
+function truncate(text, maxLen) {
+  const s = String(text == null ? '' : text);
+  if (s.length <= maxLen) return s;
+  if (maxLen <= 1) return s.slice(0, Math.max(0, maxLen));
+  return s.slice(0, maxLen - 1) + '…';
+}
+
+const DETAIL_TITLE_BAND_H = 0.3;
+const DETAIL_FOOTER_BAND_H = 0.32;
+const DETAIL_MIN_MIDDLE_H = 0.5;
+const DETAIL_MIN_FONT_SCALE = 0.7;
+
+// Computes the capability card height the same way buildDetail does: shrink
+// to fit `count` cards (with CARD_GAP between them) between `y` and `bottom`,
+// capped at `maxH` so a single card never balloons.
+function computeDetailCardHeight(y, count, opts = {}) {
+  const bottom = opts.bottom !== undefined ? opts.bottom : 6.95;
+  const gap = opts.gap !== undefined ? opts.gap : 0.16;
+  const maxH = opts.maxH !== undefined ? opts.maxH : 1.55;
+  const remaining = bottom - y;
+  const n = Math.max(1, count);
+  return Math.min(maxH, (remaining - gap * (n - 1)) / n);
+}
+
+// Splits a capability card of height `cardH` into three vertical bands that
+// can never overlap by construction:
+//   - a title band at the top (name / key / status chip)
+//   - a footer band at the bottom (date row / link chips)
+//   - a body band bounded strictly between the other two, holding the card's
+//     ONE text block (its Scope).
+// Under the single-narrative model the body band is the whole middle: the room
+// the old vision and scope boxes shared, minus the gap that separated them, now
+// belongs to the single block.
+// If the body band would be smaller than a readable minimum, `fontScale`
+// is reduced below 1 so the caller can shrink text instead of overlapping.
+function detailCardBands(cardH, opts = {}) {
+  const titleH = opts.titleH !== undefined ? opts.titleH : DETAIL_TITLE_BAND_H;
+  const footerH = opts.footerH !== undefined ? opts.footerH : DETAIL_FOOTER_BAND_H;
+  const minMiddleH = opts.minMiddleH !== undefined ? opts.minMiddleH : DETAIL_MIN_MIDDLE_H;
+  const middleH = Math.max(0, cardH - titleH - footerH);
+  const fontScale =
+    middleH >= minMiddleH ? 1 : Math.max(DETAIL_MIN_FONT_SCALE, middleH / minMiddleH);
+  return {
+    titleY: 0,
+    titleH,
+    bodyY: titleH,
+    bodyH: middleH,
+    middleH,
+    footerY: cardH - footerH,
+    footerH,
+    fontScale,
+  };
+}
+
+// The header card's single text area (the initiative's Vision): the container
+// height less real top/bottom padding, derived from the container rather than
+// hard-coded offsets. Replaces the two-box split the old vision + scope pair
+// needed; the single block now gets the full inner height.
+function singleBox(totalH, opts = {}) {
+  const topPad = opts.topPad !== undefined ? opts.topPad : 0.1;
+  const bottomPad = opts.bottomPad !== undefined ? opts.bottomPad : 0.1;
+  return {
+    y: topPad,
+    h: Math.max(0, totalH - topPad - bottomPad),
+  };
+}
+
+// y-position of the top of the i-th card (0-indexed) in a stack of cards each
+// of height `cardH` separated by `gap`, starting at `startY`.
+function detailCardY(startY, index, cardH, gap) {
+  return startY + index * (cardH + gap);
+}
+
+// Reserved space at the top of a coverage block (heading text box + its
+// padding before the body text starts) and the per-line height of the body
+// text at its rendered font size (10pt, 1.2 line-height multiple).
+const COVERAGE_BLOCK_HEADING_H = 0.44;
+const COVERAGE_LINE_H = (10 * 1.2) / 72;
+
+// Bottom padding inside a coverage block, below its last line of body text.
+const COVERAGE_BLOCK_BOTTOM_PAD = 0.1;
+// A block never grows by more than this when leftover space is redistributed,
+// so three short blocks don't stretch into three near-empty slabs.
+const COVERAGE_BLOCK_MAX_EXTRA = 0.6;
+
+// The natural height of a coverage block holding `lineCount` body lines. An
+// EMPTY block still needs one line (it renders "None"), and that is all it
+// needs — an empty category must not consume an equal quarter of the slide
+// while a 12-entry category is truncated to four visible keys.
+function coverageBlockNaturalHeight(lineCount, opts = {}) {
+  const headingH = opts.headingH !== undefined ? opts.headingH : COVERAGE_BLOCK_HEADING_H;
+  const lineH = opts.lineH !== undefined ? opts.lineH : COVERAGE_LINE_H;
+  const bottomPad = opts.bottomPad !== undefined ? opts.bottomPad : COVERAGE_BLOCK_BOTTOM_PAD;
+  return headingH + Math.max(1, lineCount) * lineH + bottomPad;
+}
+
+// Lays the coverage blocks out across one or more slides.
+//
+// Blocks are sized to the content they actually hold, and a block whose lines do
+// not all fit on the current slide is CONTINUED onto the next one — the same
+// spill pattern detailSlidesFor() uses for capability cards. Nothing is dropped
+// and nothing is summarised away as "+N more": every excluded issue key the
+// parser reported is reachable somewhere in the deck, which is the only reason
+// this slide exists.
+//
+// Returns an array of pages; each page is an array of laid-out blocks carrying
+// their own `y`, `h`, display `lines`, and `isContinuation` flag.
+function planCoverageBlocks(blocks, opts = {}) {
+  const top = opts.y !== undefined ? opts.y : 1.29;
+  const bottom = opts.bottom !== undefined ? opts.bottom : 6.95;
+  const gap = opts.gap !== undefined ? opts.gap : 0.16;
+  const headingH = opts.headingH !== undefined ? opts.headingH : COVERAGE_BLOCK_HEADING_H;
+  const lineH = opts.lineH !== undefined ? opts.lineH : COVERAGE_LINE_H;
+  const bottomPad = opts.bottomPad !== undefined ? opts.bottomPad : COVERAGE_BLOCK_BOTTOM_PAD;
+  const maxExtra = opts.maxExtra !== undefined ? opts.maxExtra : COVERAGE_BLOCK_MAX_EXTRA;
+  const hOpts = { headingH, lineH, bottomPad };
+
+  const pageH = bottom - top;
+  const maxLinesPerPage = Math.floor((pageH - headingH - bottomPad) / lineH);
+  if (!(maxLinesPerPage >= 1)) {
+    throw new Error(
+      `Coverage slide is too short to hold even one line of a block ` +
+        `(available ${pageH.toFixed(2)}", heading ${headingH}", line ${lineH.toFixed(3)}").`
+    );
+  }
+
+  const pages = [];
+  let page = [];
+  let y = top;
+
+  const flush = () => {
+    if (page.length) pages.push(page);
+    page = [];
+    y = top;
+  };
+
+  (blocks || []).forEach((block) => {
+    const all = block.lines || [];
+    let remaining = all.slice();
+    let first = true;
+    // An empty category still renders exactly one block, showing "None".
+    let done = false;
+    while (!done) {
+      const avail = bottom - y;
+      const capacity = Math.floor((avail - headingH - bottomPad) / lineH);
+      if (capacity < 1) {
+        flush();
+        continue;
+      }
+      const take = Math.min(capacity, Math.max(1, remaining.length));
+      const taken = remaining.length ? remaining.slice(0, take) : [];
+      const h = coverageBlockNaturalHeight(taken.length, hOpts);
+      page.push({
+        heading: block.heading,
+        totalLines: all.length,
+        lines: taken.length ? taken : ['None'],
+        isContinuation: !first,
+        y,
+        h,
+      });
+      remaining = remaining.slice(taken.length);
+      y += h + gap;
+      first = false;
+      done = remaining.length === 0;
+      if (!done) flush();
+    }
+  });
+  flush();
+
+  // Redistribute leftover vertical space on each page so blocks are not all
+  // crammed against the title. Boxes only ever GROW here, so a layout that fit
+  // before still fits.
+  return pages.map((pageBlocks) => {
+    const used = pageBlocks.reduce((sum, b) => sum + b.h, 0) + gap * (pageBlocks.length - 1);
+    const leftover = Math.max(0, bottom - top - used);
+    const extra = Math.min(maxExtra, leftover / pageBlocks.length);
+    let cursor = top;
+    return pageBlocks.map((b) => {
+      const laid = { ...b, y: cursor, h: b.h + extra };
+      cursor += laid.h + gap;
+      return laid;
+    });
+  });
+}
+
+module.exports = {
+  MONTH_ABBR,
+  quarterBounds,
+  assertMonthsMatch,
+  bucketOf,
+  isRenderableBucket,
+  renderableMilestoneDates,
+  bucketsForCapability,
+  noBarReason,
+  capabilitiesWithoutBars,
+  resolveColumns,
+  planItemsFor,
+  statusStripe,
+  statusLabel,
+  paginate,
+  detailSlidesFor,
+  truncate,
+  CHAR_W_RATIO,
+  LINE_H_RATIO,
+  charsPerLine,
+  wrapEstimate,
+  estLines,
+  textFitsBox,
+  truncateToFit,
+  fitTextToBox,
+  fitBarLabel,
+  betterBarLabelFit,
+  BAR_LABEL_MAX_FONT,
+  BAR_LABEL_MIN_FONT,
+  DETAIL_CARDS_PER_SLIDE,
+  PLAN_MIN_SLOT_H,
+  PLAN_MAX_SLOT_H,
+  PLAN_BADGE_H,
+  PLAN_BADGE_ASPECT,
+  PLAN_BADGE_W,
+  PLAN_BADGE_FONT,
+  deliveryColumnOf,
+  assignPlanSlots,
+  planItemGroups,
+  splitPlanInitiative,
+  planRowLayout,
+  DETAIL_TITLE_BAND_H,
+  DETAIL_FOOTER_BAND_H,
+  DETAIL_MIN_MIDDLE_H,
+  DETAIL_MIN_FONT_SCALE,
+  computeDetailCardHeight,
+  detailCardBands,
+  singleBox,
+  detailCardY,
+  COVERAGE_BLOCK_HEADING_H,
+  COVERAGE_LINE_H,
+  COVERAGE_BLOCK_BOTTOM_PAD,
+  coverageBlockNaturalHeight,
+  planCoverageBlocks,
+};
