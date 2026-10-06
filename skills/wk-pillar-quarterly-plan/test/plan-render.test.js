@@ -325,3 +325,40 @@ test('the undated capabilities keep their detail cards', { skip: skipReason }, (
     assert.ok(detailText.includes(key), `${key} must still have a detail card`);
   });
 });
+
+// A deck with no brand assets builds fine and exits 0 — it just loses the logo
+// and cover art. That silently shipped an unbranded Financial Reporting deck,
+// which looked exactly like a successful run, so the generator now warns once.
+test('generate.js warns when the brand assets are missing, and stays quiet when they are not', (t) => {
+  const why = toolingAvailable();
+  if (why) return t.skip(why);
+
+  function stderrFor(assetsDir) {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pqr-assetwarn-'));
+    const run = spawnSync('node', [path.join(skillDir, 'scripts', 'generate.js')], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PQP_DATA: FIXTURE,
+        PQP_OUT: path.join(root, 'deck.pptx'),
+        PQP_ASSETS_DIR: assetsDir,
+      },
+    });
+    assert.strictEqual(run.status, 0, 'a missing assets dir must not fail the build');
+    return run.stderr;
+  }
+
+  const absent = path.join(os.tmpdir(), 'pqr-assets-definitely-absent');
+  fs.rmSync(absent, { recursive: true, force: true });
+  assert.match(stderrFor(absent), /WARNING/);
+  assert.match(stderrFor(absent), /does not exist/);
+
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'pqr-assets-empty-'));
+  assert.match(stderrFor(empty), /has no brand assets/);
+
+  // And silent once the sentinel asset is present — otherwise the warning is
+  // noise on every normal run and people learn to ignore it.
+  const populated = fs.mkdtempSync(path.join(os.tmpdir(), 'pqr-assets-ok-'));
+  fs.writeFileSync(path.join(populated, 'workiva-logo-white.png'), Buffer.alloc(20000));
+  assert.doesNotMatch(stderrFor(populated), /WARNING/);
+});

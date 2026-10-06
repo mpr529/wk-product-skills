@@ -10,12 +10,13 @@ If the user gives neither, ask. Never guess a Pillar and never invent keys.
 
 ## Pillar → Jira label
 
-| Pillar         | Label      |
-| -------------- | ---------- |
-| Intelligence   | `pxf`      |
-| Platform       | `platform` |
-| GRC            | `grc`      |
-| Sustainability | `sm`       |
+| Pillar              | Label      |
+| ------------------- | ---------- |
+| Intelligence        | `pxf`      |
+| Platform            | `platform` |
+| GRC                 | `grc`      |
+| Sustainability      | `sm`       |
+| Financial Reporting | `fr`       |
 
 This table is a starting point, not a verified Workiva-wide mapping. Confirm the
 label with the user on first use for a Pillar, and add rows here as they are

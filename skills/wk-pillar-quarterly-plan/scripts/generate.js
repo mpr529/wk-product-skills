@@ -23,6 +23,19 @@ const ASSETS_DIR =
     'wk-pillar-quarterly-plan',
     'assets'
   );
+// A deck with no brand assets builds fine and exits 0 — it just silently loses
+// the logo and cover art, which looks exactly like a successful run. Say so once
+// up front rather than letting an unbranded deck reach a stakeholder unnoticed.
+const BRAND_SENTINEL = 'workiva-logo-white.png';
+if (!fs.existsSync(path.join(ASSETS_DIR, BRAND_SENTINEL))) {
+  const why = fs.existsSync(ASSETS_DIR) ? 'has no brand assets' : 'does not exist';
+  console.warn(
+    `generate.js: WARNING — ${ASSETS_DIR} ${why}.\n` +
+      '  The deck will build WITHOUT the Workiva logo and cover art.\n' +
+      '  Run: python3 scripts/stage1_extract.py   (set PQP_ASSETS_DIR first to use another directory)'
+  );
+}
+
 const deck = new pptxgen();
 const SHAPE_TYPE = deck.ShapeType;
 
