@@ -223,6 +223,10 @@ LINK_KEYWORD_PATTERNS = [
 ]
 
 WIKI_LINK_RE = re.compile(r"\[([^|\]\n]+)\|(https?://[^\]\s]+)\]")
+# A wiki link whose URL is empty or not http(s) — `[Recording|]` in a real
+# ticket. It is not a usable link, but it is clearly meant to be one, so it
+# must be reported rather than passing as absent text.
+MALFORMED_WIKI_LINK_RE = re.compile(r"\[([^|\]\n]+)\|([^\]\n]*)\]")
 BRACKET_URL_RE = re.compile(r"\[(https?://[^\]\s|]+)\]")
 BARE_URL_RE = re.compile(r"(?<![\[|])(https?://[^\s\]|]+)")
 URL_TRAILING_PUNCT = ".,;:)]}>\"'"
@@ -293,9 +297,12 @@ def extract_links(description, on_unmatched=None):
     Section membership wins: a link under `h2. Product Brief`, `h2. Demos` or
     `h2. Prototypes` takes that section's category regardless of its label, first
     link per category wins. Any category still empty then falls back to keyword
-    classification over the whole description. `on_unmatched(label, url)` is
-    called for a link that matched neither a link-section nor a keyword and was
-    therefore dropped.
+    classification over the whole description. `on_unmatched(label, url, reason)`
+    is called for every link that does not reach the deck, with `reason` one of:
+    `"unclassified"` (matched neither a link-section nor a keyword),
+    `"superseded"` (classified, but that category was already filled), or
+    `"malformed"` (written as a link but with an empty or non-http URL).
+    Silence here used to hide real ticket bugs, so every drop is reported.
 
     Takes the description alone; it derives the sections it needs from that same
     string, so every existing description-only call site keeps working.
@@ -347,9 +354,19 @@ def extract_links(description, on_unmatched=None):
             links[category] = {"label": label, "url": url}
 
     if on_unmatched is not None:
+        kept = {(v["label"], v["url"]) for v in links.values() if v}
         for position, label, url in ordered:
-            if position not in sectioned and _classify(label) is None:
-                on_unmatched(label, url)
+            if (label, url) in kept:
+                continue
+            if position in sectioned or _classify(label) is not None:
+                # Recognised, but it lost its slot to an earlier link.
+                on_unmatched(label, url, "superseded")
+            else:
+                on_unmatched(label, url, "unclassified")
+        for match in MALFORMED_WIKI_LINK_RE.finditer(description):
+            target = match.group(2).strip()
+            if not target.lower().startswith(("http://", "https://")):
+                on_unmatched(match.group(1).strip(), target, "malformed")
     return links
 
 
@@ -434,10 +451,15 @@ def build_capability(issue, quarter, warnings):
         sections, GA_NAMES, _placeholder_warner(warnings, key, "ga")
     )
 
-    def dropped_link(label, url):
+    DROP_REASONS = {
+        "unclassified": "matched no link section and no keyword — dropped",
+        "superseded": "classified, but that slot was already filled — dropped",
+        "malformed": "is written as a link but its URL is empty or not http(s)",
+    }
+
+    def dropped_link(label, url, reason="unclassified"):
         warnings.append(
-            "%s: link %r matched no link section and no keyword — dropped"
-            % (key, label)
+            "%s: link %r %s" % (key, label, DROP_REASONS[reason])
         )
 
     return {

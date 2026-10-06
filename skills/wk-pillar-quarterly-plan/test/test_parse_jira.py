@@ -940,6 +940,81 @@ class TestBuildPillarDataMalformedInput(unittest.TestCase):
         self.assertEqual(data["excluded"]["initiatives_by_status"], [])
 
 
+
+class TestDroppedLinkWarnings(unittest.TestCase):
+    """Every link that does not reach the deck must be reported.
+
+    Silence here hid two real ticket bugs in the live Sustainability run:
+    TPMO-612's `[Recording|]` (empty URL) and TPMO-362's Overview links, which
+    lost their slots to the section-scoped ones. Neither produced a warning, so
+    nobody was told the deck was missing a chip.
+    """
+
+    def drops(self, description):
+        seen = []
+        pj.extract_links(description, on_unmatched=lambda l, u, r: seen.append((r, l)))
+        return seen
+
+    def test_malformed_wiki_link_with_empty_url_is_reported(self):
+        # TPMO-612's real shape.
+        drops = self.drops("h2. Demos\n[Recording|]\nh2. Prototypes\n[p|https://x/p]")
+        self.assertIn(("malformed", "Recording"), drops)
+
+    def test_malformed_covers_a_non_http_target(self):
+        self.assertIn(("malformed", "Spec"), self.drops("[Spec|/wiki/page]"))
+
+    def test_a_real_wiki_link_is_never_called_malformed(self):
+        reasons = [r for r, _ in self.drops("[RAID Log|https://x/raid]")]
+        self.assertNotIn("malformed", reasons)
+        self.assertIn("unclassified", reasons)
+
+    def test_superseded_link_is_reported_not_silently_discarded(self):
+        # TPMO-362's real shape: Overview links classify, but the sections win.
+        drops = self.drops(
+            "h2. Overview\n[Opportunity Brief|https://x/opp]\n[Figma Design|https://x/fig]\n"
+            "h2. Product Brief\n[ADM|https://x/adm]\nh2. Prototypes\n[ADM (Sales)|https://x/s]"
+        )
+        self.assertIn(("superseded", "Opportunity Brief"), drops)
+        self.assertIn(("superseded", "Figma Design"), drops)
+
+    def test_a_link_that_reaches_the_deck_is_never_reported(self):
+        drops = self.drops("h2. Product Brief\n[ADM|https://x/adm]")
+        self.assertEqual(drops, [], "the chosen link must not be reported as dropped")
+
+    def test_chosen_links_are_unchanged_by_the_reporting(self):
+        description = (
+            "h2. Overview\n[Opportunity Brief|https://x/opp]\n"
+            "h2. Product Brief\n[ADM|https://x/adm]"
+        )
+        self.assertEqual(
+            pj.extract_links(description)["brief"],
+            {"label": "ADM", "url": "https://x/adm"},
+        )
+
+    def test_the_warning_text_names_the_issue_and_the_label(self):
+        warnings = []
+        raw = {
+            "pillar": "P",
+            "quarter": "2026 Q4",
+            "initiatives": [{
+                "key": "TPMO-1",
+                "fields": {"summary": "I", "status": {"name": "In Progress"},
+                           "description": "h2. Vision\nv"},
+                "capabilities": [{
+                    "key": "TPMO-2",
+                    "fields": {"summary": "C", "status": {"name": "In Progress"},
+                               "description": "h2. Scope\ns\nh2. Demos\n[Recording|]"},
+                }],
+            }],
+        }
+        pj.build_pillar_data(raw, warnings)
+        hits = [w for w in warnings if "Recording" in w]
+        self.assertEqual(len(hits), 1, warnings)
+        self.assertIn("TPMO-2", hits[0])
+        self.assertIn("empty or not http", hits[0])
+
+
+
 if __name__ == "__main__":
     unittest.main()
 

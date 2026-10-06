@@ -183,8 +183,18 @@ whose Overview paragraph links an "Opportunity Brief" would otherwise beat the
 real link under `h2. Product Brief`, and a prototype labelled "Agent factory"
 (no keyword) would be dropped despite sitting under `h2. Prototypes`.
 
-A link that matches neither a link section nor a keyword is dropped, and the
-drop is warned about with the issue key and the link label.
+Every link that does not reach the deck is reported with the issue key, the link
+label, and why. There are three reasons:
+
+| Reason | Meaning |
+| ------ | ------- |
+| matched no link section and no keyword | Not recognisable as a brief, demo or prototype. |
+| classified, but that slot was already filled | Recognisable, but an earlier link — usually the section-scoped one — already took that category. |
+| written as a link but its URL is empty or not http(s) | `[Recording\|]` in the ticket. Meant to be a link, unusable as one. |
+
+The last two were silent until a live run lost a Demo chip to `[Recording|]`
+with no explanation. A dropped link is often a ticket bug, so none of them is
+allowed to pass unreported.
 
 ## Link keywords
 
