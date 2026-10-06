@@ -233,6 +233,11 @@ All four are deliberate. Do not "fix" them, and do say so if a reviewer asks.
   read. The EAP date is not lost: the detail slide for that capability still
   lists C0 / EAP / Beta / GA in full. When the two land in different columns,
   both badges are drawn and stay on the same row.
+  **`Later` is the exception:** that column spans everything after the quarter,
+  so its badge answers "what is the next major milestone?" rather than "what is
+  the biggest one eventually?". When both land in `Later` and EAP genuinely
+  precedes GA, the bar is badged `EAP`. An EAP and GA on the same date have no
+  "next", so GA still wins there.
 - **An undated capability draws no plan bar at all.** A capability with
   neither an EAP nor a GA date gets no bar, no column, and no place in `Later` —
   a plan is a statement about when, and a bar with no date makes none. It is

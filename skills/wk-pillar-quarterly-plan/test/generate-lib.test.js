@@ -457,3 +457,72 @@ test('detailSlidesFor still produces one slide when there are no capabilities', 
   assert.strictEqual(slides[0].showHeader, true);
   assert.deepStrictEqual(slides[0].capabilities, []);
 });
+
+// The `Later` column spans everything after the quarter, so its badge should say
+// what the NEXT major milestone is, not the biggest eventual one. Inside the
+// quarter a month column is the delivery month, so GA still supersedes there.
+function laterCols() {
+  const b = lib.quarterBounds('2026 Q4');
+  const cols = lib.resolveColumns(
+    [{ capabilities: [{ milestones: { eap: { date: '2027-01-01' }, ga: { date: '2027-02-01' } } }] }],
+    b,
+  );
+  return { b, cols };
+}
+function badgesFor(eap, ga) {
+  const { b, cols } = laterCols();
+  const capability = {
+    key: 'K',
+    name: 'N',
+    status: 'In Progress',
+    milestones: { c0: {}, eap: { date: eap }, beta: {}, ga: { date: ga } },
+  };
+  return lib.planItemsFor(capability, cols, b).map((i) => i.milestones.map((m) => m.kind).join('+'));
+}
+
+test('Later shows EAP when EAP is the next milestone before GA', () => {
+  // TPMO-36 (2027-02-28 EAP / 2027-04-30 GA) and TPMO-236 render this way.
+  assert.deepStrictEqual(badgesFor('2027-01-01', '2027-02-01'), ['EAP']);
+});
+
+test('Later still shows GA when EAP and GA share a date', () => {
+  // TPMO-1047 — there is no "next" milestone to prefer.
+  assert.deepStrictEqual(badgesFor('2027-03-15', '2027-03-15'), ['GA']);
+});
+
+test('Later still shows GA when GA precedes EAP', () => {
+  // Odd data, but GA is then the nearer milestone.
+  assert.deepStrictEqual(badgesFor('2027-05-01', '2027-02-01'), ['GA']);
+});
+
+test('a single milestone in Later keeps its own badge', () => {
+  assert.deepStrictEqual(badgesFor(null, '2027-02-01'), ['GA']);
+  assert.deepStrictEqual(badgesFor('2027-02-01', null), ['EAP']);
+});
+
+test('GA still supersedes EAP inside a quarter month', () => {
+  // The rule is scoped to Later: a month column IS the delivery month.
+  assert.deepStrictEqual(badgesFor('2026-11-05', '2026-11-20'), ['GA']);
+});
+
+test('an in-quarter EAP with a Later GA still splits into two bars', () => {
+  assert.deepStrictEqual(badgesFor('2026-11-05', '2027-02-01'), ['EAP', 'GA']);
+});
+
+test('the Later rule does not crash a plan that has no Later column', () => {
+  // Regression: looking up the 'later' bucket threw for a deck that never
+  // rendered one, which is every plan whose work all lands inside the quarter.
+  const b = lib.quarterBounds('2026 Q4');
+  const capability = {
+    key: 'K',
+    name: 'N',
+    status: 'In Progress',
+    milestones: { c0: {}, eap: { date: '2026-11-05' }, beta: {}, ga: { date: '2026-11-20' } },
+  };
+  const cols = lib.resolveColumns([{ capabilities: [capability] }], b);
+  assert.deepStrictEqual(cols.labels, ['Oct', 'Nov', 'Dec']);
+  assert.deepStrictEqual(
+    lib.planItemsFor(capability, cols, b).map((i) => i.milestones.map((m) => m.kind).join('')),
+    ['GA'],
+  );
+});

@@ -218,8 +218,22 @@ function planItemsFor(capability, columns, bounds) {
     const eapCol = columns.indexOf(bucketOf(eap, bounds));
     const gaCol = columns.indexOf(bucketOf(ga, bounds));
     if (eapCol === gaCol) {
-      // GA supersedes EAP when both land in the same column.
-      return [{ ...base, column: gaCol, milestones: [{ column: gaCol, kind: 'GA' }] }];
+      // Both milestones share a column, so there is one bar and one badge.
+      //
+      // Inside the quarter, GA supersedes EAP: the month is the delivery month
+      // and GA is what lands in it.
+      //
+      // In `Later`, the column spans everything after the quarter, so the badge
+      // should answer "what is the next major milestone?" rather than "what is
+      // the biggest one eventually?". When EAP genuinely precedes GA, EAP is
+      // next and GA could be far beyond it. An EAP and GA on the same date have
+      // no "next", so GA still wins.
+      // Ask the resolved column for its label rather than looking up the
+      // 'later' bucket: indexOf() throws for a bucket this deck never rendered,
+      // and a plan with nothing after the quarter has no Later column at all.
+      const inLater = columns.labels[gaCol] === 'Later';
+      const kind = inLater && eap < ga ? 'EAP' : 'GA';
+      return [{ ...base, column: gaCol, milestones: [{ column: gaCol, kind }] }];
     }
     const row = ROW_SEQ++;
     return [
