@@ -2,7 +2,8 @@
 name: wk-pillar-quarterly-plan
 description: >-
   Build a Workiva-branded quarterly plan deck for one Pillar from live Jira
-  TPMO data — a month-column plan slide swimlaned by L1 Initiative plus a
+  TPMO data — an initiative overview slide, a month-column plan slide
+  swimlaned by L1 Initiative, plus a
   detail slide per Initiative with each L2 Capability's scope, C0/EAP/Beta/GA
   dates, and brief/demo/prototype links. Delivers a PPTX, or imports it into
   Google Slides on request. Triggers: pillar plan deck, quarterly plan for a

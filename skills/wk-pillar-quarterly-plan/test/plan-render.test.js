@@ -177,8 +177,10 @@ test('the legend key is drawn at its own, larger size', { skip: skipReason }, ()
   });
 });
 
-test('slide 2 renders four columns, with no TBD and no Earlier', { skip: skipReason }, () => {
-  const slide = renderedSlides()[1];
+test('the plan slide renders four columns, with no TBD and no Earlier', { skip: skipReason }, () => {
+  // Found by its month pills, not by index: the initiative overview slide now
+  // sits between the cover and the plan, and a hardcoded index broke on it.
+  const slide = planSlidesOf(renderedSlides())[0];
   // Month header pills: the only text shapes 0.40" tall, sitting above the grid.
   const headers = slide.shapes.filter((s) => s.text && s.h !== null && Math.abs(s.h - 0.4) < 1e-6);
   const labels = headers.map((s) => s.text);

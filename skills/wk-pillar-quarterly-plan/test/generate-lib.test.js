@@ -549,3 +549,65 @@ test('the Later rule does not crash a plan that has no Later column', () => {
     ['GA'],
   );
 });
+
+// The initiative overview slide sits before the plan slide so a presenter can
+// cover WHY each L1 exists before the audience sees the WHEN grid.
+function inits(n) {
+  return Array.from({ length: n }, (_, i) => ({
+    key: `TPMO-${i}`,
+    name: `Initiative ${i}`,
+    vision: 'v',
+    color: i % 4,
+  }));
+}
+function lastEdge(page) {
+  const n = page.initiatives.length;
+  return lib.OVERVIEW_TOP + n * page.cardH + lib.OVERVIEW_CARD_GAP * (n - 1);
+}
+
+test('overviewPages keeps every card inside the slide band', () => {
+  // 6.72 clears the Workiva logo, which sits near 6.9.
+  for (const n of [1, 2, 3, 4, 5, 6, 8, 12, 20]) {
+    lib.overviewPages(inits(n), 'P').forEach((page) => {
+      assert.ok(
+        lastEdge(page) <= lib.OVERVIEW_BOTTOM + 1e-9,
+        `${n} initiatives: a card ends at ${lastEdge(page).toFixed(3)}"`,
+      );
+    });
+  }
+});
+
+test('overviewPages never crushes a card below the readable minimum', () => {
+  for (const n of [1, 5, 6, 12, 20]) {
+    lib.overviewPages(inits(n), 'P').forEach((page) => {
+      assert.ok(
+        page.cardH >= lib.OVERVIEW_MIN_CARD_H - 1e-9,
+        `${n} initiatives: cardH ${page.cardH.toFixed(3)}"`,
+      );
+    });
+  }
+});
+
+test('overviewPages does not stretch a sparse page into slabs', () => {
+  const [page] = lib.overviewPages(inits(1), 'P');
+  assert.ok(page.cardH <= lib.OVERVIEW_MAX_CARD_H + 1e-9);
+});
+
+test('overviewPages spills to (cont.) and keeps every initiative', () => {
+  const pages = lib.overviewPages(inits(12), 'Pillar — Initiatives');
+  assert.ok(pages.length > 1, 'twelve initiatives must spill');
+  assert.strictEqual(pages[0].title, 'Pillar — Initiatives');
+  assert.strictEqual(pages[0].isContinuation, false);
+  assert.strictEqual(pages[1].title, 'Pillar — Initiatives (cont.)');
+  assert.strictEqual(pages[1].isContinuation, true);
+  assert.deepStrictEqual(
+    pages.flatMap((p) => p.initiatives.map((i) => i.key)),
+    inits(12).map((i) => i.key),
+    'no initiative may be dropped or reordered by pagination',
+  );
+});
+
+test('overviewPages returns no slide when a pillar has no initiatives', () => {
+  assert.deepStrictEqual(lib.overviewPages([], 'P'), []);
+  assert.deepStrictEqual(lib.overviewPages(null, 'P'), []);
+});

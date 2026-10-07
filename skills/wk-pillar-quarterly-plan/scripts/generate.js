@@ -805,10 +805,14 @@ const CARD_GAP = 0.16;
 const CARD_X = MX;
 const CARD_W = SW - 2 * MX;
 
-function addStatusChip(slide, { x, y, status }) {
+// Returns the chip's width. `rightEdge` positions it by its right-hand side
+// instead of its left, which is what callers need when the chip must sit inside
+// a card: its width follows the status text, so a fixed left x overhangs.
+function addStatusChip(slide, { x, y, status, rightEdge }) {
   const color = lib.statusStripe(status);
   const text = lib.statusLabel(status);
   const w = Math.max(0.9, 0.09 * text.length + 0.3);
+  if (rightEdge !== undefined) x = rightEdge - w;
   slide.addShape(SHAPE_TYPE.roundRect, {
     x,
     y,
@@ -923,6 +927,120 @@ function milestoneLine(milestones) {
 // (slide title, capability summary) with no inherent length limit.
 const SLIDE_TITLE_MAX_CHARS = 70;
 const CAPABILITY_NAME_MAX_CHARS = 60;
+
+
+// ---------------------------------------------------------------------------
+// Initiative overview — sits directly before the plan slide so a presenter can
+// cover WHY each L1 exists before the audience sees the WHEN grid. Each card
+// carries its initiative's swimlane colour, so the two slides read together.
+function buildOverview(pres, { page }) {
+  const slide = pres.addSlide();
+  slide.background = { color: C.darkMatter };
+  addChrome(slide, true, false);
+
+  slide.addText(lib.truncate(page.title, SLIDE_TITLE_MAX_CHARS), {
+    x: MX,
+    y: CONTENT_PAD,
+    w: SW - 2 * MX,
+    h: TITLE_H,
+    fontFace: FONT,
+    fontSize: 26,
+    bold: true,
+    color: 'FFFFFF',
+    align: 'left',
+    valign: 'middle',
+    wrap: false,
+    shrinkText: true,
+  });
+
+  const cardH = page.cardH;
+  const stripeW = 0.1;
+  const padL = stripeW + 0.22;
+  const titleH = 0.32;
+  const visionTop = titleH + 0.04;
+  const visionH = cardH - visionTop - 0.1;
+  // Keep the key + chip clear of the name, and the name clear of both.
+  const chipW = 1.4;
+  const keyW = 1.1;
+  const nameW = CARD_W - padL - chipW - keyW - 0.5;
+
+  let y = lib.OVERVIEW_TOP;
+  page.initiatives.forEach((initiative) => {
+    const color = A4label(
+      typeof initiative.color === 'number' ? initiative.color : 0
+    );
+
+    slide.addShape(SHAPE_TYPE.roundRect, {
+      x: CARD_X,
+      y,
+      w: CARD_W,
+      h: cardH,
+      fill: { color: '2E2E2E' },
+      line: { color: '3F3F3F' },
+      rectRadius: 0.07,
+    });
+    // Swimlane colour, so this card and its lane on the plan slide match.
+    slide.addShape(SHAPE_TYPE.rect, {
+      x: CARD_X,
+      y,
+      w: stripeW,
+      h: cardH,
+      fill: { color },
+      line: { color },
+    });
+
+    slide.addText(lib.truncate(initiative.name, 64), {
+      x: CARD_X + padL,
+      y: y + 0.04,
+      w: nameW,
+      h: titleH,
+      fontFace: FONT,
+      fontSize: 15,
+      bold: true,
+      color: 'FFFFFF',
+      align: 'left',
+      valign: 'middle',
+      wrap: false,
+      shrinkText: true,
+    });
+    slide.addText(initiative.key, {
+      x: CARD_X + CARD_W - chipW - keyW - 0.26,
+      y: y + 0.06,
+      w: keyW,
+      h: 0.28,
+      fontFace: FONT,
+      fontSize: 11,
+      color: C.foggy,
+      align: 'right',
+      valign: 'middle',
+      hyperlink: { url: initiative.url, tooltip: initiative.key },
+    });
+    addStatusChip(slide, {
+      rightEdge: CARD_X + CARD_W - 0.16,
+      y: y + 0.08,
+      status: initiative.status,
+    });
+
+    const vision = initiative.vision || initiative.vision_raw || 'Not documented in Jira';
+    const boxW = CARD_W - padL - 0.3;
+    const fitted = lib.fitTextToBox(vision, boxW, visionH, 11);
+    slide.addText(fitted.text, {
+      x: CARD_X + padL,
+      y: y + visionTop,
+      w: boxW,
+      h: visionH,
+      fontFace: FONT,
+      fontSize: fitted.fontSize,
+      color: 'E6E6E6',
+      align: 'left',
+      valign: 'top',
+      wrap: true,
+      shrinkText: true,
+    });
+
+    y += cardH + lib.OVERVIEW_CARD_GAP;
+  });
+}
 
 function buildDetail(pres, { initiative, page }) {
   const slide = pres.addSlide();
@@ -1468,6 +1586,10 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
     });
   });
 }
+
+lib
+  .overviewPages(data.initiatives, `${data.pillar} — Initiatives`)
+  .forEach((page) => buildOverview(deck, { page }));
 
 buildPlan(deck, {
   title: `${data.pillar} — ${data.quarter}`,

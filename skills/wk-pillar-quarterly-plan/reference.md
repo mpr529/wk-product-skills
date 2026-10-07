@@ -15,7 +15,13 @@ into a presentable deck is manual. This skill reads Jira and produces the deck.
 ## What it produces
 
 1. Cover slide.
-2. A quarterly plan slide: swimlane per Initiative, one column per month of the
+2. An **initiative overview** slide, directly before the plan: one card per
+   included L1, carrying its name, key, status and its Vision, with the card's
+   left stripe in that initiative's swimlane colour so the two slides read
+   together. It lets a presenter cover why each initiative exists before the
+   audience sees the delivery grid. Spills onto a `(cont.)` slide rather than
+   crushing cards below a readable height.
+3. A quarterly plan slide: swimlane per Initiative, one column per month of the
    quarter, plus a `Later` column when work is genuinely dated after the quarter.
    There is no `TBD` column and no `Earlier` column. A capability with a
    pre-quarter EAP and an in-quarter GA renders one bar, badged `GA`, in its GA
@@ -25,11 +31,11 @@ into a presentable deck is manual. This skill reads Jira and produces the deck.
    `Prior`. Neither spanning bar claims a month or creates a `Later` column.
    Both keep their detail cards. Spills onto a `(cont.)` plan slide when the
    swimlanes cannot all fit at a legible bar height.
-3. One detail slide per Initiative (spilling to `(cont.)`): the Initiative's
+4. One detail slide per Initiative (spilling to `(cont.)`): the Initiative's
    Vision — its single narrative — then capability cards, each showing its
    single narrative (Scope), C0/EAP/Beta/GA dates, and Brief / Demo / Prototype
    links. One text block per entity, not two.
-4. A coverage slide listing everything excluded and why — every excluded issue
+5. A coverage slide listing everything excluded and why — every excluded issue
    key, spilling onto a `(cont.)` slide rather than truncating the list. Its last
    category, **Capabilities with no plan bar**, is empty. Undated capabilities
    draw a `TBD` bar and appear on the Dates not set slide; pre-quarter-only

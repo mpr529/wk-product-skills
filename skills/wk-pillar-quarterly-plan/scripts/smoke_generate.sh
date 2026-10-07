@@ -46,10 +46,11 @@ SHAPE_GROUPS="$(
   unzip -p "${SMOKE_ROOT}/pillar_plan_grouped.pptx" 'ppt/slides/slide*.xml' |
     awk '{ count += gsub(/<p:grpSp>/, "") } END { print count + 0 }'
 )"
-# 7 slides: cover, plan, Dates not set, three initiative-detail slides, coverage.
+# 8 slides: cover, initiative overview, plan, Dates not set, three
+# initiative-detail slides, coverage.
 # 7 shape groups: one per plan BAR. TPMO-1107 has no EAP or GA date and draws one
 # spanning bar. Of the other five, TPMO-403 splits its EAP/GA pair across two
 # columns. 5 - 1 + 1 + 1 = 7.
-test "${SLIDES}" -eq 7
+test "${SLIDES}" -eq 8
 test "${SHAPE_GROUPS}" -eq 7
 echo "smoke_generate: OK (${SLIDES} slides, ${SHAPE_GROUPS} groups)"

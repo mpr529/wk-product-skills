@@ -292,6 +292,59 @@ function statusLabel(status) {
 // onto a "(cont.)" slide, which is a different thing and is wanted.
 const DETAIL_CARDS_PER_SLIDE = 2;
 
+// ---------------------------------------------------------------------------
+// Initiative overview slide
+//
+// Sits directly before the plan slide so a presenter can cover WHY each L1
+// exists before the audience sees the WHEN grid. One card per initiative,
+// carrying that initiative's swimlane colour so the two slides read together.
+
+const OVERVIEW_TOP = 1.28;
+const OVERVIEW_BOTTOM = 6.72; // the Workiva logo sits near 6.9
+const OVERVIEW_CARD_GAP = 0.14;
+// Below this a card cannot hold a title row plus a readable line of vision, so
+// the remaining initiatives move to a "(cont.)" slide instead of being crushed.
+const OVERVIEW_MIN_CARD_H = 0.95;
+const OVERVIEW_MAX_CARD_H = 1.6;
+
+// How many cards fit on one overview slide at a readable height.
+function overviewCardsPerPage(opts = {}) {
+  const top = opts.top !== undefined ? opts.top : OVERVIEW_TOP;
+  const bottom = opts.bottom !== undefined ? opts.bottom : OVERVIEW_BOTTOM;
+  const gap = opts.gap !== undefined ? opts.gap : OVERVIEW_CARD_GAP;
+  const minH = opts.minH !== undefined ? opts.minH : OVERVIEW_MIN_CARD_H;
+  const available = bottom - top;
+  return Math.max(1, Math.floor((available + gap) / (minH + gap)));
+}
+
+// Card height for a page holding `count` cards: fill the band, but never grow a
+// sparse page into slabs, and never fall below the readable minimum (pagination
+// is what prevents that, so a page built by overviewPages always clears it).
+function overviewCardHeight(count, opts = {}) {
+  const top = opts.top !== undefined ? opts.top : OVERVIEW_TOP;
+  const bottom = opts.bottom !== undefined ? opts.bottom : OVERVIEW_BOTTOM;
+  const gap = opts.gap !== undefined ? opts.gap : OVERVIEW_CARD_GAP;
+  const maxH = opts.maxH !== undefined ? opts.maxH : OVERVIEW_MAX_CARD_H;
+  const n = Math.max(1, count);
+  return Math.min(maxH, (bottom - top - gap * (n - 1)) / n);
+}
+
+// Pages of initiative cards. The first page carries the plain title; later ones
+// are suffixed "(cont.)", matching how detail and coverage slides spill.
+function overviewPages(initiatives, title, opts = {}) {
+  const list = initiatives || [];
+  if (!list.length) return [];
+  const perPage = overviewCardsPerPage(opts);
+  return paginate(list, perPage).map((cards, index) => ({
+    title: index === 0 ? title : `${title} (cont.)`,
+    isContinuation: index > 0,
+    initiatives: cards,
+    cardH: overviewCardHeight(cards.length, opts),
+  }));
+}
+
+
+
 function detailSource(primary, raw) {
   return primary || raw || 'Not documented in Jira';
 }
@@ -950,4 +1003,12 @@ module.exports = {
   COVERAGE_BLOCK_BOTTOM_PAD,
   coverageBlockNaturalHeight,
   planCoverageBlocks,
+  OVERVIEW_TOP,
+  OVERVIEW_BOTTOM,
+  OVERVIEW_CARD_GAP,
+  OVERVIEW_MIN_CARD_H,
+  OVERVIEW_MAX_CARD_H,
+  overviewCardsPerPage,
+  overviewCardHeight,
+  overviewPages,
 };
