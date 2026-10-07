@@ -283,8 +283,11 @@ The deck may contain more than one plan, detail, and coverage slide. Each spills
 onto a `(cont.)` slide rather than drawing past the slide edge. A dense initiative
 is split between capability rows; a capability's EAP/GA pair always stays together.
 
-Every L2 capability gets exactly ONE detail card — two cards per slide, so each
-card is tall enough to read. Each card shows ONE text block, its **Scope**, and
+Every L2 capability gets exactly ONE detail card. The first slide of an
+initiative holds three cards under the vision header, and a continuation holds
+four. A leftover of one card is folded back so it does not sit alone on a
+slide. Cards stay tall enough to read: three under a header, or four without
+one, still fit above the logo. Each card shows ONE text block, its **Scope**, and
 the initiative header block above them shows ONE text block, its **Vision**: one
 narrative per entity, matching the Jira templates after
 [Workiva/tpm-utility-apps PR #574](https://github.com/Workiva/tpm-utility-apps/pull/574)

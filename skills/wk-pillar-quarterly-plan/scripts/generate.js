@@ -1488,7 +1488,7 @@ buildDatesNotSet(deck, {
 });
 
 data.initiatives.forEach((initiative) => {
-  lib.detailSlidesFor(initiative).forEach((page) => {
+  lib.detailSlidesFor(initiative, 3, 4).forEach((page) => {
     buildDetail(deck, { initiative, page });
   });
 });

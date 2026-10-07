@@ -455,6 +455,25 @@ test('detailSlidesFor marks the first page as the header page', () => {
   assert.strictEqual(slides[1].capabilities.length, 1);
 });
 
+test('detailSlidesFor packs continuations tighter and avoids a one-card tail', () => {
+  const capabilities = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => cap({ key: `C${n}` }));
+  const slides = lib.detailSlidesFor({ name: 'Pack', capabilities }, 3, 4);
+  assert.deepStrictEqual(
+    slides.map((slide) => slide.capabilities.length),
+    [3, 3, 2]
+  );
+  assert.ok(slides.slice(1).every((slide) => slide.capabilities.length >= 2));
+});
+
+test('detailSlidesFor without a continuation size keeps one page size', () => {
+  const capabilities = [1, 2, 3, 4, 5].map((n) => cap({ key: `C${n}` }));
+  const slides = lib.detailSlidesFor({ name: 'Even', capabilities }, 2);
+  assert.deepStrictEqual(
+    slides.map((slide) => slide.capabilities.length),
+    [2, 2, 1]
+  );
+});
+
 test('detailSlidesFor still produces one slide when there are no capabilities', () => {
   const slides = lib.detailSlidesFor({ name: 'Empty', capabilities: [] }, 3);
   assert.strictEqual(slides.length, 1);

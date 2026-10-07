@@ -321,14 +321,37 @@ function paginate(items, perPage = DETAIL_CARDS_PER_SLIDE) {
 //
 // SINGLE-NARRATIVE MODEL: an initiative has a vision and no scope; a capability
 // has a scope and no vision. See scripts/parse_jira.py.
-function detailSlidesFor(initiative, perPage = DETAIL_CARDS_PER_SLIDE) {
+function detailSlidesFor(initiative, perPage = DETAIL_CARDS_PER_SLIDE, contPerPage) {
   const headerVision = detailSource(initiative.vision, initiative.vision_raw);
   const capabilities = (initiative.capabilities || []).map((capability) => ({
     ...capability,
     detailScope: detailSource(capability.scope, capability.scope_raw),
   }));
 
-  return paginate(capabilities, perPage).map((pageCapabilities, index) => ({
+  const firstSize = Math.max(1, Math.trunc(perPage));
+  const restSize = Math.max(1, Math.trunc(contPerPage || perPage));
+  const pages = [];
+  if (capabilities.length === 0) {
+    pages.push([]);
+  } else if (capabilities.length <= firstSize) {
+    pages.push(capabilities.slice());
+  } else if (contPerPage === undefined) {
+    paginate(capabilities, firstSize).forEach((page) => pages.push(page));
+  } else {
+    pages.push(capabilities.slice(0, firstSize));
+    let i = firstSize;
+    while (i < capabilities.length) {
+      const left = capabilities.length - i;
+      // A one-card tail is a nearly empty slide. Short this page so the last
+      // two pages share the remainder.
+      const wouldLeaveOne = left > restSize && left - restSize === 1;
+      const take = left <= restSize ? left : wouldLeaveOne ? Math.max(1, restSize - 1) : restSize;
+      pages.push(capabilities.slice(i, i + take));
+      i += take;
+    }
+  }
+
+  return pages.map((pageCapabilities, index) => ({
     title: index === 0 ? initiative.name : `${initiative.name} (cont.)`,
     isContinuation: index > 0,
     showHeader: index === 0,
