@@ -37,6 +37,10 @@ into a presentable deck is manual. This skill reads Jira and produces the deck.
    not read from `excluded`, so a capability that somehow still draws nothing
    can be listed there.
 
+On request, the same deck is also imported into Google Drive as a native Google
+Slides file (SKILL.md Step 6). The PPTX stays the source of truth: the Slides copy
+is a conversion of it, not a separate render.
+
 ## The narrative model
 
 Each level carries exactly ONE narrative section, mirroring the TPMO Jira
@@ -94,6 +98,11 @@ Four stages, each with a file hand-off so any one can be re-run alone:
 4. **Generate** — `scripts/generate.js` renders the deck and `scripts/group.js`
    groups each plan item's shapes.
 
+When Google Slides output is requested, `scripts/import_slides.js` then uploads
+the grouped deck with rclone and has Drive convert it on upload. rclone is used
+rather than the Drive MCP because the MCP takes uploads inline as base64, and a
+branded deck is too large to pass through a tool call reliably.
+
 ## Failure modes
 
 | Symptom                                                                | Cause                                                                                                                                                                    | Fix                                                                                                                                                                                                                                                                                            |
@@ -109,3 +118,11 @@ Four stages, each with a file hand-off so any one can be re-run alone:
 | `generate.js` throws `... "months" ... does not match ...`             | `pillar_data.json` was hand-edited so `months` and `quarter` disagree                                                                                                    | Fix whichever of the two is wrong, or delete `months` and let the quarter drive the columns                                                                                                                                                                                                    |
 | `group.js` exits with `source deck not found`                          | `PQP_OUT` does not name a file in the current directory                                                                                                                  | Run it from the directory `generate.js` wrote to, or set `PQP_OUT` to the deck's path                                                                                                                                                                                                          |
 | `generate.js` throws `Column bucket "..." was not resolved`            | `resolveColumns()` in `scripts/generate-lib.js` was called with a different initiatives list than the one whose capabilities are being placed with `planItemsFor()`      | Call `resolveColumns()` with the exact same initiatives array that will be rendered before placing any capability                                                                                                                                                                              |
+| `import_slides.js` exits 3, `rclone not found` | rclone is not installed | Ask the user first, then `brew install rclone` (or follow https://rclone.org/install/) |
+| `import_slides.js` exits 4, `remote "gdrive" is not configured` | The one-time Google sign-in has not been done, or the remote has another name | Ask the user first, then `rclone config create gdrive drive scope=drive.file`; or set `PQP_GDRIVE_REMOTE` to the existing remote's name |
+| `rclone config create` fails at once with `No code returned by remote server` | The browser returned to rclone without an approval, usually because the Google consent page was dismissed or not shown | Run the same command again and approve in the browser. If Google shows an "access blocked" page instead, the Workspace admin has to allow the app |
+| rclone prints a `NOTICE` that its shared Google Drive client id is being retired | rclone's built-in Google sign-in client is being retired during 2026 | Imports keep working until Google stops accepting that client. The lasting fix is a Workiva-owned OAuth client id, configured with `rclone config create gdrive drive scope=drive.file client_id=<id> client_secret=<secret>` (see https://rclone.org/drive/#making-your-own-client-id) |
+| `import_slides.js` exits 5, `not converted to Google Slides` | Drive stored the `.pptx` as a plain file | Delete that file in Drive and re-run. Check the remote is a `drive` remote with no `import_formats` override |
+| `import_slides.js` exits 5, `holds 2 files named ...` | The folder has two files with the same title, e.g. one uploaded by hand | Remove or rename the extra file in Drive and re-run |
+| Drive shows two `Pillar Plans` folders | Under `drive.file`, rclone cannot see a folder the user made by hand, so it creates its own | Use rclone's folder, or set `PQP_SLIDES_FOLDER` to a different name |
+| Jira keys and link chips are blue and underlined in Google Slides | Google Slides applies its own hyperlink styling on conversion | Expected; the PPTX keeps its grey links. No fix needed |
