@@ -12,5 +12,5 @@ test('smoke script generates and groups the expected deck structure', () => {
   });
 
   assert.strictEqual(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /smoke_generate: OK \(6 slides, 6 groups\)/);
+  assert.match(result.stdout, /smoke_generate: OK \(7 slides, 7 groups\)/);
 });
