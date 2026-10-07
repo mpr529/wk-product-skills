@@ -333,8 +333,12 @@ test('statusStripe and statusLabel cover every eligible status', () => {
   assert.strictEqual(lib.statusStripe('Scoping'), 'B5610A');
   assert.strictEqual(lib.statusStripe('Discovery'), 'B5610A');
   assert.strictEqual(lib.statusStripe('Prioritized To Do'), '6B7280');
+  assert.strictEqual(lib.statusStripe('Not Started'), '6B7280');
+  assert.strictEqual(lib.statusStripe('On Hold'), 'A33B32');
   assert.strictEqual(lib.statusLabel('In Progress'), 'In Progress');
   assert.strictEqual(lib.statusLabel('Prioritized To Do'), 'Prioritized');
+  assert.strictEqual(lib.statusLabel('Not Started'), 'Not started');
+  assert.strictEqual(lib.statusLabel('On Hold'), 'On hold');
 });
 
 test('paginate chunks into pages of the given size', () => {

@@ -260,6 +260,10 @@ const STATUS_STRIPE = {
   Scoping: 'B5610A',
   Discovery: 'B5610A',
   'Prioritized To Do': '6B7280',
+  'Not Started': '6B7280',
+  'On Hold': 'A33B32',
+  Done: '1F6F8B',
+  Closed: '5C6570',
 };
 
 const STATUS_LABEL = {
@@ -267,6 +271,10 @@ const STATUS_LABEL = {
   Scoping: 'Scoping',
   Discovery: 'Discovery',
   'Prioritized To Do': 'Prioritized',
+  'Not Started': 'Not started',
+  'On Hold': 'On hold',
+  Done: 'Done',
+  Closed: 'Closed',
 };
 
 function statusStripe(status) {

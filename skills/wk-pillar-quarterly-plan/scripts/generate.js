@@ -694,9 +694,11 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
   let lx = MX;
   // Status stripe legend
   const statusLegend = [
-    { c: lib.statusStripe('In Progress'), t: 'In Progress' },
-    { c: lib.statusStripe('Scoping'), t: 'Scoping / Discovery' },
-    { c: lib.statusStripe('Prioritized To Do'), t: 'Prioritized' },
+    { c: lib.statusStripe('In Progress'), t: 'In Progress', tw: 1.15 },
+    { c: lib.statusStripe('Scoping'), t: 'Scoping / Discovery', tw: 1.65 },
+    { c: lib.statusStripe('Prioritized To Do'), t: 'Prioritized', tw: 1.05 },
+    { c: lib.statusStripe('Not Started'), t: 'Not started', tw: 1.1 },
+    { c: lib.statusStripe('On Hold'), t: 'On hold', tw: 0.8 },
   ];
   statusLegend.forEach((li) => {
     slide.addShape(pres.ShapeType.rect, {
@@ -711,7 +713,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
     slide.addText(li.t, {
       x: lx,
       y: legendY - 0.02,
-      w: 1.2,
+      w: li.tw,
       h: 0.3,
       fontFace: FONT,
       fontSize: 11,
@@ -719,7 +721,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
       align: 'left',
       valign: 'middle',
     });
-    lx += 1.15;
+    lx += li.tw;
   });
   // Milestone badge legend
   const badgeLegend = [
@@ -1238,7 +1240,7 @@ function buildCoverage(pres, { excluded, noBar }) {
       });
     });
 
-    slide.addText('Only In Progress, Scoping, Discovery, and Prioritized To Do are included.', {
+    slide.addText('Not Started and On Hold are included. Done and Closed are not.', {
       x: MX,
       y: 7.0,
       w: CARD_W,

@@ -371,7 +371,14 @@ def extract_links(description, on_unmatched=None):
 
 
 ELIGIBLE_STATUSES = frozenset(
-    {"In Progress", "Scoping", "Discovery", "Prioritized To Do"}
+    {
+        "In Progress",
+        "Scoping",
+        "Discovery",
+        "Prioritized To Do",
+        "Not Started",
+        "On Hold",
+    }
 )
 
 BROWSE_BASE = "https://jira.atl.workiva.net/browse/"

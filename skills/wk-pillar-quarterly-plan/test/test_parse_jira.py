@@ -635,8 +635,15 @@ class TestBuildPillarData(unittest.TestCase):
             ["TPMO-100"],
         )
 
-    def test_all_four_statuses_are_eligible(self):
-        for status in ("In Progress", "Scoping", "Discovery", "Prioritized To Do"):
+    def test_eligible_statuses_include_not_started_and_on_hold(self):
+        for status in (
+            "In Progress",
+            "Scoping",
+            "Discovery",
+            "Prioritized To Do",
+            "Not Started",
+            "On Hold",
+        ):
             raw = self._raw([
                 dict(
                     _issue("TPMO-30", "AI Platform", status),

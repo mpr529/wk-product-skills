@@ -61,8 +61,9 @@ still on the old template warns instead of silently borrowing retired text. See
 
 ## Scope rules
 
-Only Initiatives and Capabilities in `In Progress`, `Scoping`, `Discovery`, or
-`Prioritized To Do` are included. The filter is applied by `parse_jira.py`, never
+Initiatives and Capabilities in `In Progress`, `Scoping`, `Discovery`,
+`Prioritized To Do`, `Not Started`, or `On Hold` are included. Done and Closed
+stay off the plan. The filter is applied by `parse_jira.py`, never
 by the Jira query — everything is fetched so that everything excluded can be
 named on the coverage slide. An Initiative with no eligible Capability is
 dropped and recorded on the coverage slide.

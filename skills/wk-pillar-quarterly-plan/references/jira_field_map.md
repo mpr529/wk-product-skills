@@ -23,13 +23,16 @@ written without that field still parses.
 ## Eligible statuses
 
 Applied at both L1 and L2 — **by `scripts/parse_jira.py`, never by the JQL**.
-Exactly these four, matched case-sensitively:
+Exactly these six, matched case-sensitively. Done and Closed stay off the plan
+and are named on the coverage slide:
 
 ```
 In Progress
 Scoping
 Discovery
 Prioritized To Do
+Not Started
+On Hold
 ```
 
 The fetch step deliberately queries every Initiative and every Capability in any
