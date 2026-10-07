@@ -23,9 +23,10 @@
 // PLAN_BADGE_W) — it no longer scales with the bar's font, so the inline label
 // box no longer varies with it either.
 //
-// Label boxes, matching what generate.js hands to addText():
-//   top-strip layout : w = barW - 0.21 - 0.10          = 1.96"
-//   inline-badge     : w = barW - 0.21 - 0.18 - 0.384  = 1.496"
+// Label boxes, matching what generate.js hands to fitBarLabel(), including the
+// 0.78 width safety:
+//   top-strip layout : 0.78 * (barW - 0.21 - 0.10)         = 1.53"
+//   inline-badge     : 0.78 * (barW - 0.21 - 0.18 - 0.384) = 1.17"
 //
 // Bar heights are capped by PLAN_MAX_SLOT_H (0.6") and floored by
 // PLAN_MIN_SLOT_H (0.17"); the live deck draws 0.453" bars. All three are
@@ -63,16 +64,20 @@ const LONGEST_LABEL = 'Sustainability Tasking Agent (Platform Agent)';
 // Mirrors generate.js's planLabelBoxes for the four-column live geometry. The
 // badge is the same size in both layouts and at every bar height now, so neither
 // box depends on the bar's font any more.
+// generate.js fits into 78% of this width. Roboto is wider than the 0.55em
+// estimate, and pptxgenjs does not clip, so the fitter has to stop early.
+const LABEL_W_SAFETY = 0.78;
+
 function labelBoxes(nBadges, barH) {
   return [
     {
       name: 'inline',
-      w: Math.max(0.05, BAR_W - TEXT_PAD_L - 0.18 - (nBadges ? BADGE_W : 0)),
+      w: Math.max(0.05, (BAR_W - TEXT_PAD_L - 0.18 - (nBadges ? BADGE_W : 0)) * LABEL_W_SAFETY),
       h: Math.max(0, barH - 0.06),
     },
     {
       name: 'strip',
-      w: STRIP_LABEL_W,
+      w: STRIP_LABEL_W * LABEL_W_SAFETY,
       h: Math.max(0, barH - 0.13 - BADGE_H),
     },
   ];
@@ -299,10 +304,8 @@ test('every live capability label fits inside its bar, at every bar height', () 
 test('the longest live label fits the live bar untruncated, in the layout that wins', () => {
   // 45 characters, the longest capability name in the live pillar.
   //
-  // TIGHTENED AGAIN with the Earlier column gone. At five columns the inline box was
-  // 1.006" and this label fitted at 7.5pt on three lines. Four columns widen it to
-  // 1.496", and the label now fits at 8.5pt on TWO lines. Both bounds are exact
-  // numbers, so a regression that silently shrinks the bar fails here.
+  // The fitter uses 78% of the geometric box because Roboto is wider than the
+  // 0.55em estimate. At that width this label fits at 7.5pt on three lines.
   assert.strictEqual(LONGEST_LABEL.length, 45);
   const [inlineBox, stripBox] = labelBoxes(1, 0.453);
   const inlineFit = lib.fitBarLabel(LONGEST_LABEL, inlineBox.w, inlineBox.h, { maxFontSize: 10 });
@@ -316,8 +319,8 @@ test('the longest live label fits the live bar untruncated, in the layout that w
   );
   assert.strictEqual(inlineFit.text, LONGEST_LABEL, 'longest live label must not be truncated');
   assert.strictEqual(inlineFit.truncated, false);
-  assert.strictEqual(inlineFit.fontSize, 8.5);
-  assert.strictEqual(inlineFit.lines, 2);
+  assert.strictEqual(inlineFit.fontSize, 7.5);
+  assert.strictEqual(inlineFit.lines, 3);
   assertInsideBox(inlineFit, inlineBox, 'longest live label');
 });
 
@@ -356,8 +359,11 @@ test('NOT ONE label on the live plan is truncated', () => {
   assert.strictEqual(longest.length, 72);
   const [box] = labelBoxes(1, 0.453);
   const fit = lib.fitBarLabel(longest, box.w, box.h, { maxFontSize: 10 });
-  assert.strictEqual(fit.truncated, false, 'the widest four-column bar fits even this name');
-  assert.strictEqual(fit.fontSize, 7);
+  // 72 characters do not fit the safer box. The ellipsis is the point: the
+  // alternative is glyphs painted past the bar.
+  assert.strictEqual(fit.truncated, true);
+  assert.ok(fit.text.endsWith('\u2026'));
+  assert.strictEqual(fit.fontSize, 6);
   assertInsideBox(fit, box, 'longest name of all');
 });
 

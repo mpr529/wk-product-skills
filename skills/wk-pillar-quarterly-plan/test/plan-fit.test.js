@@ -181,6 +181,12 @@ for (const shape of SHAPES) {
 
 // ---------- rows must be able to shrink, not only grow ----------
 
+test('a one-bar row is tall enough for the initiative name', () => {
+  const plan = planFor(1, 1);
+  assert.ok(plan.rows[0].h >= 0.66 - 1e-9);
+  assert.ok(plan.rows[0].y + plan.rows[0].h < GRID_BOTTOM - 1);
+});
+
 test('a sparse swimlane stays as tall as its bars', () => {
   const plan = planFor(1, 2);
   const row = plan.rows[0];

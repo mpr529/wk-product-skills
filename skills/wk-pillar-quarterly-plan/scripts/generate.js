@@ -238,15 +238,19 @@ const LEGEND_BADGE_FS = 8.5;
 // chip plus any label the strip box collapses to zero height, fitBarLabel() then
 // returns empty text for it, and betterBarLabelFit() picks the inline layout — so
 // a full-size strip badge is never drawn on a bar that cannot contain it.
+// Roboto runs wider than the shared 0.55 character-width estimate, and pptxgenjs
+// does not clip. Fit labels into a narrower box than the one they are drawn in.
+const BAR_LABEL_W_SAFETY = 0.78;
+
 function planLabelBoxes(nBadges, g, barH, span) {
   const width = span ? g.spanBarW : g.barW;
   return {
     inline: {
-      w: Math.max(0.05, width - g.textPadL - 0.18 - (nBadges ? BADGE_W : 0)),
+      w: Math.max(0.05, (width - g.textPadL - 0.18 - (nBadges ? BADGE_W : 0)) * BAR_LABEL_W_SAFETY),
       h: Math.max(0, barH - 0.06),
     },
     strip: {
-      w: Math.max(0.05, width - g.textPadL - 0.1),
+      w: Math.max(0.05, (width - g.textPadL - 0.1) * BAR_LABEL_W_SAFETY),
       h: Math.max(0, barH - 0.13 - BADGE_H),
     },
   };
@@ -258,8 +262,8 @@ function planLabelBoxes(nBadges, g, barH, span) {
 function planLabelLayout(milestones, g, span) {
   const nBadges = (milestones || []).length;
   const width = span ? g.spanBarW : g.barW;
-  const inlineW = width - g.textPadL - 0.18 - (nBadges ? BADGE_W : 0);
-  const stripW = width - g.textPadL - 0.1;
+  const inlineW = (width - g.textPadL - 0.18 - (nBadges ? BADGE_W : 0)) * BAR_LABEL_W_SAFETY;
+  const stripW = (width - g.textPadL - 0.1) * BAR_LABEL_W_SAFETY;
   const twoUp = nBadges >= 2 || (nBadges === 1 && inlineW < PLAN_MIN_INLINE_LABEL_W);
   return {
     twoUp,
@@ -479,17 +483,21 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
       line: { color: initColor },
       rectRadius: 0.08,
     });
-    slide.addText(init.name, {
-      x: MX + 0.12,
-      y: ry,
-      w: labelW - 0.24,
-      h: rowH,
+    const nameW = labelW - 0.28;
+    const initName = lib.fitTextToBox(init.name, nameW * 0.78, Math.max(0.2, rowH - 0.1), 11);
+    slide.addText(initName, {
+      x: MX + 0.14,
+      y: ry + 0.04,
+      w: nameW,
+      h: Math.max(0.2, rowH - 0.08),
       fontFace: FONT,
-      fontSize: 12,
+      fontSize: 11,
       bold: true,
       color: textOn(initColor),
       align: 'left',
       valign: 'middle',
+      margin: 0,
+      wrap: true,
     });
 
     // Row track background
@@ -644,6 +652,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
           objectName: gid,
           w: labelBox.w,
           h: labelBox.h,
+          margin: 0,
           fontFace: FONT,
           fontSize: labelFit.fontSize,
           bold: false,
@@ -692,6 +701,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
           objectName: gid,
           w: labelBox.w,
           h: labelBox.h,
+          margin: 0,
           fontFace: FONT,
           fontSize: labelFit.fontSize,
           bold: false,

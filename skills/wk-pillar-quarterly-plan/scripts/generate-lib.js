@@ -643,7 +643,11 @@ function planRowLayout(slotsByRow, naturalSlotH, opts = {}) {
   // Leftover space used to become row padding, so one or two bars sat in a track
   // the height of the grid. Keep the row as tall as its bars. The rest of the
   // slide stays empty.
-  const rowHeights = rowContent.slice();
+  // A one-bar row can be shorter than the wrapped initiative name. Hold a
+  // minimum so the name stays inside the chip, and let pagination spill
+  // before the labels collide.
+  const MIN_ROW_H = opts.minRowH !== undefined ? opts.minRowH : 0.66;
+  const rowHeights = rowContent.map((h) => Math.max(MIN_ROW_H, h));
 
   const rows = [];
   let maxBarBottom = gridTop;
