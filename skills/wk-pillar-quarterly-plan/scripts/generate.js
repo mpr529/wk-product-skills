@@ -1023,14 +1023,15 @@ function buildOverview(pres, { page }) {
 
     const vision = initiative.vision || initiative.vision_raw || 'Not documented in Jira';
     const boxW = CARD_W - padL - 0.3;
+    // fitTextToBox returns the fitted STRING, not an object.
     const fitted = lib.fitTextToBox(vision, boxW, visionH, 11);
-    slide.addText(fitted.text, {
+    slide.addText(fitted, {
       x: CARD_X + padL,
       y: y + visionTop,
       w: boxW,
       h: visionH,
       fontFace: FONT,
-      fontSize: fitted.fontSize,
+      fontSize: 11,
       color: 'E6E6E6',
       align: 'left',
       valign: 'top',

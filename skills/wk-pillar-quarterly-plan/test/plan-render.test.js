@@ -358,3 +358,43 @@ test('generate.js warns when the brand assets are missing, and stays quiet when 
   fs.writeFileSync(path.join(populated, 'workiva-logo-white.png'), Buffer.alloc(20000));
   assert.doesNotMatch(stderrFor(populated), /WARNING/);
 });
+
+// The overview slide shipped once with every Vision missing: fitTextToBox
+// returns the fitted STRING, and the caller read a .text property off it, so
+// pptxgenjs was handed undefined and drew nothing. The layout tests all passed
+// — none of them looked at what the card actually said. These do.
+test('the overview slide carries each initiative name, key and Vision', { skip: skipReason }, () => {
+  const fixture = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+  const slides = renderedSlides();
+  const overview = slides.filter((s) =>
+    s.shapes.some((sh) => typeof sh.text === 'string' && sh.text.endsWith('— Initiatives')),
+  );
+  assert.ok(overview.length >= 1, 'an overview slide must be rendered');
+
+  const text = overview.flatMap((s) => s.shapes.map((sh) => sh.text).filter(Boolean));
+  fixture.initiatives.forEach((init) => {
+    assert.ok(text.includes(init.key), `${init.key} missing from the overview`);
+    assert.ok(
+      text.some((t) => t.startsWith(init.name.slice(0, 24))),
+      `${init.key} name missing from the overview`,
+    );
+    const vision = init.vision || init.vision_raw;
+    if (!vision) return;
+    // The Vision is truncated to fit, so match on its opening words.
+    const opening = vision.slice(0, 28);
+    assert.ok(
+      text.some((t) => t.startsWith(opening)),
+      `${init.key} Vision missing from the overview (expected text starting ${JSON.stringify(opening)})`,
+    );
+  });
+});
+
+test('the overview slide sits before the plan slide', { skip: skipReason }, () => {
+  const slides = renderedSlides();
+  const overviewAt = slides.findIndex((s) =>
+    s.shapes.some((sh) => typeof sh.text === 'string' && sh.text.endsWith('— Initiatives')),
+  );
+  const planAt = slides.indexOf(planSlidesOf(slides)[0]);
+  assert.ok(overviewAt > 0, 'the overview must come after the cover');
+  assert.ok(overviewAt < planAt, `overview at ${overviewAt} must precede the plan at ${planAt}`);
+});
