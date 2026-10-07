@@ -640,10 +640,10 @@ function planRowLayout(slotsByRow, naturalSlotH, opts = {}) {
   const rowContent = slotsByRow.map((n, i) => n * slotH[i] + barGap * Math.max(0, n - 1));
   const contentTotal = rowContent.reduce((sum, h) => sum + h, 0);
 
-  // Leftover space becomes row padding (bars stay centred in a taller track).
-  const rowPad = Math.max(0, availForRows - contentTotal);
-  const rowHeights =
-    contentTotal > 0 ? rowContent.map((h) => h + rowPad * (h / contentTotal)) : rowContent.slice();
+  // Leftover space used to become row padding, so one or two bars sat in a track
+  // the height of the grid. Keep the row as tall as its bars. The rest of the
+  // slide stays empty.
+  const rowHeights = rowContent.slice();
 
   const rows = [];
   let maxBarBottom = gridTop;

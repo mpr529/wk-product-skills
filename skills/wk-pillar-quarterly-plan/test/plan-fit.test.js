@@ -181,6 +181,14 @@ for (const shape of SHAPES) {
 
 // ---------- rows must be able to shrink, not only grow ----------
 
+test('a sparse swimlane stays as tall as its bars', () => {
+  const plan = planFor(1, 2);
+  const row = plan.rows[0];
+  const content = row.nSlots * row.slotH + BAR_GAP * (row.nSlots - 1);
+  assert.ok(Math.abs(row.h - content) < 1e-6, `row is ${row.h}", bars use ${content}"`);
+  assert.ok(row.y + row.h < GRID_BOTTOM - 1, 'one short row must not fill the grid');
+});
+
 test('rows shrink when content exceeds the grid instead of growing past it', () => {
   const sparse = planFor(2, 1);
   const dense = planFor(3, 5);
