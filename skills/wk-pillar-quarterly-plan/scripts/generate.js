@@ -71,6 +71,13 @@ const C = {
   plasticCheese: 'F9CB76',
 };
 
+function milestoneBadgeColor(kind) {
+  if (kind === 'GA') return C.paper;
+  if (kind === 'TBD') return C.plasticCheese;
+  if (kind === 'Prior') return 'D6D6D6';
+  return '9AA0A6';
+}
+
 function textOn(bg) {
   const dark = ['0074E8', '8C4CBD', '333333', '232323', '0E0E0E'];
   return dark.includes(bg.replace('#', '')) ? 'FFFFFF' : '333333';
@@ -178,8 +185,8 @@ function planGeometry(months, labelWArg) {
   const headerY = CONTENT_PAD + TITLE_H + 0.14;
   const headerH = 0.4;
   const gridTop = headerY + headerH + 0.08;
-  const legendH = 0.4;
-  const gridBottom = 6.95 - legendH; // leave room for the legend
+  const legendH = 0.72;
+  const gridBottom = 6.95 - legendH; // leave room for the two-row legend
   const stripeW = 0.11;
   return {
     labelW,
@@ -195,8 +202,10 @@ function planGeometry(months, labelWArg) {
     rowGap: 0.1,
     barGap: 0.09,
     stripeW,
-    // Each bar is confined to a SINGLE month column so it reads as that delivery month.
+    // Each dated bar is confined to a SINGLE month column so it reads as that
+    // delivery month. A bar with no in-quarter date uses spanBarW and runs the grid.
     barW: colW - 0.18,
+    spanBarW: gridW - 0.12,
     textPadL: stripeW + 0.1,
     V_PAD: 0.09,
   };
@@ -229,14 +238,15 @@ const LEGEND_BADGE_FS = 8.5;
 // chip plus any label the strip box collapses to zero height, fitBarLabel() then
 // returns empty text for it, and betterBarLabelFit() picks the inline layout — so
 // a full-size strip badge is never drawn on a bar that cannot contain it.
-function planLabelBoxes(nBadges, g, barH) {
+function planLabelBoxes(nBadges, g, barH, span) {
+  const width = span ? g.spanBarW : g.barW;
   return {
     inline: {
-      w: Math.max(0.05, g.barW - g.textPadL - 0.18 - (nBadges ? BADGE_W : 0)),
+      w: Math.max(0.05, width - g.textPadL - 0.18 - (nBadges ? BADGE_W : 0)),
       h: Math.max(0, barH - 0.06),
     },
     strip: {
-      w: Math.max(0.05, g.barW - g.textPadL - 0.1),
+      w: Math.max(0.05, width - g.textPadL - 0.1),
       h: Math.max(0, barH - 0.13 - BADGE_H),
     },
   };
@@ -245,10 +255,11 @@ function planLabelBoxes(nBadges, g, barH) {
 // Which of the two bar layouts a given item uses, and the usable label box that
 // layout leaves. Called by BOTH the measuring pass and the draw loop so the
 // predicted line count is the line count that actually gets drawn.
-function planLabelLayout(milestones, g) {
+function planLabelLayout(milestones, g, span) {
   const nBadges = (milestones || []).length;
-  const inlineW = g.barW - g.textPadL - 0.18 - (nBadges ? BADGE_W : 0);
-  const stripW = g.barW - g.textPadL - 0.1;
+  const width = span ? g.spanBarW : g.barW;
+  const inlineW = width - g.textPadL - 0.18 - (nBadges ? BADGE_W : 0);
+  const stripW = width - g.textPadL - 0.1;
   const twoUp = nBadges >= 2 || (nBadges === 1 && inlineW < PLAN_MIN_INLINE_LABEL_W);
   return {
     twoUp,
@@ -268,7 +279,7 @@ function planMetricsAt(fontSize, initiatives, g) {
       const ms = it.milestones || (it.badge ? [{ month: it.startMonth, kind: it.badge }] : []);
       // usable text width must match the DRAW layout so predicted line-count is
       // accurate — hence the shared planLabelLayout().
-      const layout = planLabelLayout(ms, g);
+      const layout = planLabelLayout(ms, g, !!it.spanAll);
       const lines = lib.estLines(it.label, layout.usableW, fontSize);
       return Math.max(badgeH + 0.04, lines * lineH + g.V_PAD + layout.strip);
     })
@@ -398,6 +409,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
     barGap,
     stripeW,
     barW,
+    spanBarW,
     textPadL,
   } = g;
   const FS_EFF = M.fs;
@@ -513,8 +525,11 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
       const milestones =
         it.milestones || (it.badge ? [{ month: it.startMonth, kind: it.badge }] : []);
 
-      // Bar confined to and centered within its single delivery-month column
-      const bx = gridX + deliveryMonth * colW + (colW - barW) / 2;
+      const span = !!it.spanAll;
+      // A dated bar sits in its delivery month. A bar with no in-quarter date
+      // runs the full grid so it is visible without implying a month.
+      const drawW = span ? spanBarW : barW;
+      const bx = span ? gridX + 0.06 : gridX + deliveryMonth * colW + (colW - barW) / 2;
 
       const gid = `IT_${ITEM_SEQ++}`; // shared tag for all shapes of this plan item
 
@@ -522,7 +537,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
       slide.addShape(pres.ShapeType.roundRect, {
         x: bx,
         y: by,
-        w: barW,
+        w: drawW,
         h: barH,
         objectName: gid,
         fill: { color: initColor },
@@ -572,7 +587,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
       // gutter and above the grid. Both layouts are measured and the one that
       // keeps more of the label wins: the top strip is wider (1.47" vs 1.01" at
       // five columns) but costs vertical room, so neither is always best.
-      const boxes = planLabelBoxes(sortedMs.length, g, barH);
+      const boxes = planLabelBoxes(sortedMs.length, g, barH, span);
       const inlineFit = lib.fitBarLabel(it.label, boxes.inline.w, boxes.inline.h, {
         maxFontSize: FS_EFF,
       });
@@ -595,7 +610,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
         let bxCur = bx + textPadL;
         const mby = by + 0.05;
         sortedMs.forEach((ms) => {
-          const badgeColor = ms.kind === 'GA' ? C.paper : '9AA0A6';
+          const badgeColor = milestoneBadgeColor(ms.kind);
           slide.addShape(pres.ShapeType.roundRect, {
             x: bxCur,
             y: mby,
@@ -642,7 +657,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
         let labelX = bx + textPadL;
         if (hasBadge) {
           const ms = sortedMs[0];
-          const badgeColor = ms.kind === 'GA' ? C.paper : '9AA0A6';
+          const badgeColor = milestoneBadgeColor(ms.kind);
           const mby = by + (barH - bH) / 2;
           const mbx = bx + textPadL;
           slide.addShape(pres.ShapeType.roundRect, {
@@ -689,8 +704,8 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
     });
   });
 
-  // Legend
-  const legendY = gridBottom + 0.14;
+  // Legend. Status on the first line, milestone chips on the second.
+  const legendY = gridBottom + 0.08;
   let lx = MX;
   // Status stripe legend
   const statusLegend = [
@@ -723,10 +738,13 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
     });
     lx += li.tw;
   });
-  // Milestone badge legend
+  const badgeY = legendY + 0.32;
+  lx = MX;
   const badgeLegend = [
-    { c: '9AA0A6', t: 'Early Access', swatch: 'EAP' },
-    { c: C.paper, t: 'Generally Available', swatch: 'GA' },
+    { c: '9AA0A6', t: 'Early Access', swatch: 'EAP', tw: 1.35 },
+    { c: C.paper, t: 'Generally Available', swatch: 'GA', tw: 1.85 },
+    { c: C.plasticCheese, t: 'Dates not set', swatch: 'TBD', tw: 1.3 },
+    { c: 'D6D6D6', t: 'Before this quarter', swatch: 'Prior', tw: 1.55 },
   ];
   // The legend key is DELIBERATELY larger than the chips on the bars: 0.5" x 0.24"
   // at 8.5pt. The bar chips were shrunk to a uniform 0.384" x 0.16" because badges
@@ -737,7 +755,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
   badgeLegend.forEach((li) => {
     slide.addShape(pres.ShapeType.roundRect, {
       x: lx,
-      y: legendY,
+      y: badgeY,
       w: LEGEND_BADGE_W,
       h: LEGEND_BADGE_H,
       fill: { color: li.c },
@@ -746,7 +764,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
     });
     slide.addText(li.swatch, {
       x: lx,
-      y: legendY,
+      y: badgeY,
       w: LEGEND_BADGE_W,
       h: LEGEND_BADGE_H,
       fontFace: FONT,
@@ -759,8 +777,8 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
     lx += 0.6;
     slide.addText(li.t, {
       x: lx,
-      y: legendY - 0.02,
-      w: 2.0,
+      y: badgeY - 0.02,
+      w: li.tw,
       h: 0.3,
       fontFace: FONT,
       fontSize: 11,
@@ -768,7 +786,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
       align: 'left',
       valign: 'middle',
     });
-    lx += 2.0;
+    lx += li.tw;
   });
 }
 
@@ -1280,6 +1298,167 @@ buildCover(deck, {
   variant: 1,
 });
 
+// A capability planItemsFor leaves barless still appears on the chart: one bar
+// across every column. No in-quarter date is badged TBD. Dates that all fall
+// before the quarter are badged Prior, which is not a month claim.
+function itemsForCapability(capability, columns, bounds) {
+  const dated = lib.planItemsFor(capability, columns, bounds).map((item) => ({
+    label: item.label,
+    status: item.status,
+    row: item.row,
+    deliveryMonth: item.column,
+    milestones: item.milestones.map((m) => ({ month: m.column, kind: m.kind })),
+  }));
+  if (dated.length) return dated;
+  const reason = lib.noBarReason(capability, bounds);
+  if (reason === 'no EAP or GA date') {
+    return [
+      {
+        label: capability.name,
+        status: capability.status,
+        spanAll: true,
+        deliveryMonth: 0,
+        milestones: [{ month: 0, kind: 'TBD' }],
+      },
+    ];
+  }
+  if (reason) {
+    return [
+      {
+        label: capability.name,
+        status: capability.status,
+        spanAll: true,
+        deliveryMonth: 0,
+        milestones: [{ month: 0, kind: 'Prior' }],
+      },
+    ];
+  }
+  return [];
+}
+
+// Capabilities whose dates are not set, grouped under their initiative.
+function buildDatesNotSet(pres, { rows, initiatives }) {
+  if (!rows.length) return;
+  const byInit = new Map();
+  rows.forEach((row) => {
+    if (!byInit.has(row.initiative)) byInit.set(row.initiative, []);
+    byInit.get(row.initiative).push(row);
+  });
+  const groups = (initiatives || [])
+    .map((init) => ({ init, caps: byInit.get(init.key) || [] }))
+    .filter((group) => group.caps.length);
+
+  const top = CONTENT_PAD + TITLE_H + 0.42;
+  // Logo sits near y 6.9. Cards that run to 7.05 collide with it.
+  const bottom = 6.72;
+  const gap = 0.08;
+  const lineH = 0.22;
+  const headH = 0.3;
+  const heights = groups.map((group) => headH + group.caps.length * lineH + 0.08);
+
+  const pages = [];
+  let page = [];
+  let used = 0;
+  groups.forEach((group, index) => {
+    const h = heights[index];
+    const next = used + h + (page.length ? gap : 0);
+    if (page.length && next > bottom - top) {
+      pages.push(page);
+      page = [];
+      used = 0;
+    }
+    page.push({ group, h });
+    used += h + (page.length > 1 ? gap : 0);
+  });
+  if (page.length) pages.push(page);
+
+  pages.forEach((pageGroups, pageIndex) => {
+    const slide = pres.addSlide();
+    slide.background = { color: C.darkMatter };
+    addChrome(slide, true, false);
+    slide.addText(pageIndex === 0 ? 'Dates not set' : 'Dates not set (cont.)', {
+      x: MX,
+      y: CONTENT_PAD,
+      w: SW - 2 * MX,
+      h: TITLE_H,
+      fontFace: FONT,
+      fontSize: 28,
+      bold: true,
+      color: 'FFFFFF',
+      align: 'left',
+      valign: 'middle',
+    });
+    slide.addText(
+      'These capabilities are on the plan chart as a bar across every column. EAP and GA are not set yet.',
+      {
+        x: MX,
+        y: CONTENT_PAD + TITLE_H + 0.02,
+        w: CARD_W,
+        h: 0.32,
+        fontFace: FONT,
+        fontSize: 13,
+        color: 'C4C4C4',
+        align: 'left',
+        valign: 'middle',
+      }
+    );
+
+    const pageH = pageGroups.reduce((sum, item) => sum + item.h, 0) + gap * (pageGroups.length - 1);
+    const grow = Math.min(0.12, Math.max(0, (bottom - top - pageH) / pageGroups.length));
+    let y = top;
+    pageGroups.forEach(({ group, h: natural }) => {
+      const h = natural + grow;
+      const color = A4label(
+        group.init.color !== undefined && group.init.color !== null ? group.init.color : 0
+      );
+      slide.addShape(pres.ShapeType.roundRect, {
+        x: MX,
+        y,
+        w: CARD_W,
+        h,
+        fill: { color: '2E2E2E' },
+        line: { color: '3F3F3F' },
+        rectRadius: 0.07,
+      });
+      slide.addShape(pres.ShapeType.rect, {
+        x: MX,
+        y,
+        w: 0.08,
+        h,
+        fill: { color },
+        line: { color },
+      });
+      slide.addText(`${group.init.name}  (${group.caps.length})`, {
+        x: MX + 0.22,
+        y: y + 0.02,
+        w: CARD_W - 0.36,
+        h: 0.26,
+        fontFace: FONT,
+        fontSize: 13,
+        bold: true,
+        color,
+        align: 'left',
+        valign: 'middle',
+      });
+      slide.addText(
+        group.caps.map((cap) => `${cap.key}   ${cap.name}    ·  ${cap.status}`).join('\n'),
+        {
+          x: MX + 0.22,
+          y: y + headH,
+          w: CARD_W - 0.36,
+          h: h - headH - 0.04,
+          fontFace: FONT,
+          fontSize: 12,
+          color: 'E6E6E6',
+          align: 'left',
+          valign: 'top',
+        }
+      );
+      y += h + gap;
+    });
+  });
+}
+
 buildPlan(deck, {
   title: `${data.pillar} — ${data.quarter}`,
   months: columns.labels,
@@ -1287,15 +1466,15 @@ buildPlan(deck, {
     name: init.name,
     color: init.color,
     items: init.capabilities.flatMap((capability) =>
-      lib.planItemsFor(capability, columns, bounds).map((item) => ({
-        label: item.label,
-        status: item.status,
-        row: item.row,
-        deliveryMonth: item.column,
-        milestones: item.milestones.map((m) => ({ month: m.column, kind: m.kind })),
-      }))
+      itemsForCapability(capability, columns, bounds)
     ),
   })),
+});
+
+const noBar = lib.capabilitiesWithoutBars(data.initiatives, bounds);
+buildDatesNotSet(deck, {
+  rows: noBar.filter((row) => row.reason === 'no EAP or GA date'),
+  initiatives: data.initiatives,
 });
 
 data.initiatives.forEach((initiative) => {
@@ -1306,7 +1485,9 @@ data.initiatives.forEach((initiative) => {
 
 buildCoverage(deck, {
   excluded: data.excluded || {},
-  noBar: lib.capabilitiesWithoutBars(data.initiatives, bounds),
+  // Undated and pre-quarter capabilities now draw a spanning bar, so this
+  // block stays empty. The Dates not set slide lists the undated ones.
+  noBar: [],
 });
 
 deck.writeFile({ fileName: OUT_PATH }).then(() => console.log('done:', OUT_PATH));

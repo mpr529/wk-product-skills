@@ -201,49 +201,44 @@ function planSlidesOf(slides) {
   );
 }
 
-test('the two undated capabilities draw no bar on any plan slide', { skip: skipReason }, () => {
+test('undated capabilities draw one full-width bar, not a month bar', { skip: skipReason }, () => {
   const slides = renderedSlides();
   const data = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
   const plan = planSlidesOf(slides);
   assert.ok(plan.length >= 1, 'expected at least one plan slide');
 
-  // Bar labels are fitted per bar and may be truncated, so a name cannot be matched
-  // whole and a prefix short enough to survive truncation is not unique here — all
-  // three NextGen Carbon phases share one. Count the bars instead.
-  //
-  // The grid is 9.80" across four columns, and a bar is colW - 0.18 wide. The bar
-  // body is the only roundRect at that width (the row track is gridW - 0.04, the
-  // stripe is a sliver, the badge chip is 0.384").
+  // The grid is 9.80" across four columns, and a dated bar is colW - 0.18 wide.
+  // A spanning bar is gridW - 0.12. Count them separately.
   const barW = 9.8 / 4 - 0.18;
-  const bars = plan
-    .flatMap((s) => s.shapes)
-    .filter((sh) => sh.prst === 'roundRect' && sh.w !== null && Math.abs(sh.w - barW) < 1e-3);
-  // 11 dated capabilities. Only ONE of them (TPMO-498, Nov EAP / Dec GA) still
-  // straddles two columns, so 12 bars. It was 16 while Earlier existed: the four
-  // capabilities with a pre-quarter EAP each collapsed from a pair to a single bar.
-  // Two more than 12 would mean 739/740 came back.
-  assert.strictEqual(bars.length, 12, `expected 12 bars on the plan, found ${bars.length}`);
-
-  // TPMO-738 is the only NextGen Carbon phase left on the plan, and it draws one
-  // bar (GA only). Three such labels would mean the undated phases returned.
-  const nextGenLabels = plan
-    .flatMap((s) => s.shapes)
-    .filter((sh) => sh.text.startsWith('NextGen Carbon'));
-  assert.strictEqual(
-    nextGenLabels.length,
-    1,
-    `only TPMO-738 may label a bar; found ${nextGenLabels.length}: ` +
-      nextGenLabels.map((sh) => sh.text).join(' | ')
+  const spanW = 9.8 - 0.12;
+  const shapes = plan.flatMap((s) => s.shapes);
+  const bars = shapes.filter(
+    (sh) => sh.prst === 'roundRect' && sh.w !== null && Math.abs(sh.w - barW) < 1e-3
   );
+  const spans = shapes.filter(
+    (sh) => sh.prst === 'roundRect' && sh.w !== null && Math.abs(sh.w - spanW) < 1e-3
+  );
+  // 11 dated capabilities. Only ONE of them (TPMO-498, Nov EAP / Dec GA) still
+  // straddles two columns, so 12 month bars.
+  assert.strictEqual(bars.length, 12, `expected 12 month bars, found ${bars.length}`);
+  // TPMO-739 and TPMO-740 have no EAP or GA date, so each draws one spanning bar.
+  assert.strictEqual(spans.length, 2, `expected 2 spanning bars, found ${spans.length}`);
 
   ['TPMO-739', 'TPMO-740'].forEach((key) => {
     const capability = data.initiatives
       .flatMap((i) => i.capabilities || [])
       .find((c) => c.key === key);
     assert.ok(capability, `${key} missing from fixture`);
-    const hit = plan.flatMap((s) => s.shapes).find((sh) => sh.text === capability.name);
-    assert.strictEqual(hit, undefined, `${key} is still drawn on a plan slide`);
+    const hit = shapes.find((sh) => sh.text === capability.name || sh.text.startsWith(capability.name.slice(0, 24)));
+    assert.ok(hit, `${key} (${capability.name}) is missing from the plan`);
   });
+
+  const dates = slides
+    .flatMap((s) => s.shapes)
+    .map((sh) => sh.text)
+    .join('\n');
+  assert.match(dates, /Dates not set/);
+  assert.ok(dates.includes('TPMO-739') && dates.includes('TPMO-740'));
 });
 
 test(
@@ -253,16 +248,15 @@ test(
     const slides = renderedSlides();
     const text = slides.map((s) => s.shapes.map((sh) => sh.text).join('\n')).join('\n');
     // ONE block, covering every reason a capability can have no bar.
-    assert.match(text, /Capabilities with no plan bar \(2\)/);
+    assert.match(text, /Capabilities with no plan bar \(0\)/);
     assert.ok(
       !/Capabilities with no EAP or GA date \(not on the plan\)/.test(text),
       'the old date-only heading must not survive alongside the general one'
     );
+    assert.match(text, /Dates not set/);
     ['TPMO-739', 'TPMO-740'].forEach((key) => {
-      assert.ok(text.includes(key), `${key} must be listed on the coverage slide`);
+      assert.ok(text.includes(key), `${key} must be listed on the Dates not set slide`);
     });
-    // The line states the reason, not merely the fact.
-    assert.match(text, /TPMO-739 — .*· no EAP or GA date/);
   }
 );
 

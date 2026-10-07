@@ -144,22 +144,15 @@ neither is ever reported as missing.
 
 `Planned — TBD` is a DETAIL-SLIDE display string, not a plan column. The
 plan has no `TBD` column and no `Earlier` column: `Later` is its ONLY overflow
-column, and it is for work genuinely dated after the quarter. A milestone dated
-BEFORE the quarter is not drawn at all — it is still shown in full on the detail
-card, it just gets no bar and no column, so the quarter's three month columns take
-the width an `Earlier` column used to.
+column, and it is for work genuinely dated after the quarter.
 
-A capability therefore draws **no bar at all** when it has no drawable milestone:
-either EAP and GA both resolve to no date, or every date it has precedes the
-quarter. Such a capability cannot cause a `Later` column to appear. A capability
-with a pre-quarter EAP and an in-quarter GA keeps a bar — exactly one, badged `GA`,
-in its GA month.
-
-A barless capability is not dropped from the deck. It keeps its own detail card
-(showing `Planned — TBD`, `—`, or the pre-quarter date, for each slot), and the
-coverage slide lists it under **Capabilities with no plan bar** with the reason.
-Only EAP and GA count here: C0 and Beta never place a bar, so a capability carrying
-only those draws nothing as far as the plan is concerned.
+A capability with no EAP or GA date draws one bar across every month column,
+badged `TBD`, and is listed on the Dates not set slide. A capability whose every
+date precedes the quarter draws one bar across every column, badged `Prior`.
+Neither bar claims a month, and neither can create a `Later` column. A
+pre-quarter EAP with an in-quarter GA keeps one bar, badged `GA`, in its GA
+month. The detail card still shows every date. Only EAP and GA place a bar: C0
+and Beta never do, so a capability carrying only those is treated as undated.
 
 `MM/DD/YY` (e.g. `12/31/26`) is deliberately **not** an accepted form. A
 two-digit year is ambiguous, and guessing it wrong puts a wrong date on an

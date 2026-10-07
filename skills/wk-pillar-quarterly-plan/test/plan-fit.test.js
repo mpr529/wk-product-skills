@@ -46,6 +46,16 @@ function planFor(nInitiatives, slotsEach, slotH = NATURAL_SLOT_H) {
 
 // ---------- slot counts must match what the draw loop stacks ----------
 
+test('a spanAll bar occupies every column so a dated bar cannot cover it', () => {
+  const items = [
+    { label: 'Undated', spanAll: true, milestones: [{ month: 0, kind: 'TBD' }] },
+    { label: 'Dated', milestones: [{ month: 1, kind: 'GA' }] },
+  ];
+  const { nSlots, slotOfItem } = lib.assignPlanSlots(items, 4);
+  assert.deepStrictEqual(slotOfItem, [0, 1]);
+  assert.strictEqual(nSlots, 2);
+});
+
 test('a row-pinned EAP/GA pair can push nSlots above the deepest column depth', () => {
   // Columns: 0 = Oct, 1 = Nov. Item A occupies both (EAP in Oct, GA in Nov) and
   // is row-pinned to a single slot. Item B also lands in Oct.

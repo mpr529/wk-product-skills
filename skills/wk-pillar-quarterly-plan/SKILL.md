@@ -234,14 +234,14 @@ skipped.
 Inspect every page. Confirm: no clipped or overflowing text; EAP/GA badges sit in
 the right month column; the columns are the quarter's three months, plus `Later`
 only when something is genuinely dated after the quarter (there is no `TBD` column
-and no `Earlier` column — a milestone dated before the quarter is simply not
-drawn, and an undated capability draws no bar at all); every EAP/GA badge ON A BAR
+and no `Earlier` column). A capability with no in-quarter date still draws one
+bar across every column: `TBD` when it has no EAP or GA date, `Prior` when every
+date it has is before the quarter. Undated capabilities are also listed on the
+**Dates not set** slide. Every EAP/GA badge ON A BAR
 is the same size, while the legend key is deliberately larger;
 link chips appear wherever `pillar_data.json` has a link; the coverage slide's
-exclusion counts match the parse report. Its **Capabilities with no plan bar**
-count is computed at render time and is the parse report's "no EAP or GA date"
-count PLUS any capability whose every date falls before the quarter, so it can be
-the larger of the two — never the smaller.
+exclusion counts match the parse report. **Capabilities with no plan bar** stays
+empty, because those capabilities now have a spanning bar.
 
 ### Four plan-slide behaviours that look like bugs but are not
 
@@ -258,25 +258,15 @@ All four are deliberate. Do not "fix" them, and do say so if a reviewer asks.
   the biggest one eventually?". When both land in `Later` and EAP genuinely
   precedes GA, the bar is badged `EAP`. An EAP and GA on the same date have no
   "next", so GA still wins there.
-- **An undated capability draws no plan bar at all.** A capability with
-  neither an EAP nor a GA date gets no bar, no column, and no place in `Later` —
-  a plan is a statement about when, and a bar with no date makes none. It is
-  NOT dropped from the deck: it keeps its own detail card, which shows its EAP
-  and GA as `—`, and it is listed on the coverage slide under **Capabilities with
-  no plan bar**, so nothing goes missing silently. An initiative whose every
-  eligible capability is undated therefore renders an empty swimlane — its lane
-  and label are drawn, with no bars in them. That is correct, and it is worth
-  pointing out to the pillar lead.
-- **A milestone dated before the quarter is not drawn, and there is no `Earlier`
-  column.** This deck is about the quarter it names; a bar for work that already
-  shipped spends a column's width saying nothing new. So a pre-quarter EAP or GA
-  is dropped, and the width an `Earlier` column used to take goes to the three
-  month columns instead. The usual shape is a capability with a pre-quarter EAP
-  and an in-quarter GA: it renders ONE bar, badged `GA`, in its GA month — not a
-  pair with a missing half. The dropped date is still on the detail card in full.
-  If dropping leaves a capability with no bar at all (every date it has precedes
-  the quarter), it lands on the coverage slide under **Capabilities with no
-  plan bar** with the reason spelled out, and keeps its detail card.
+- **An undated capability draws one bar across every month column, badged `TBD`.**
+  It does not invent a month, it does not get a `TBD` column, and it does not sit
+  in `Later`. The same capability is listed on the **Dates not set** slide, grouped
+  under its initiative, and it keeps its detail card with EAP and GA shown as `—`.
+- **There is no `Earlier` column.** A pre-quarter EAP with an in-quarter GA still
+  renders ONE bar, badged `GA`, in its GA month. The pre-quarter date stays on the
+  detail card. When every date a capability has precedes the quarter, it draws one
+  bar across every column, badged `Prior`, so the swimlane is not empty and the
+  bar does not claim a month.
 - **The legend key is bigger than the badges on the bars.** That is deliberate,
   not a leftover. A bar chip competes with that bar's label for width, so it is
   held to a uniform 0.384" x 0.16"; the legend sits in open space below the grid,
@@ -325,23 +315,19 @@ capabilities excluded because their parent initiative was excluded (see
   eligible capability whose parent initiative is not — usually a Jira data
   problem, since without this key the capability would otherwise vanish from the
   deck entirely), and `capabilities_without_dates` (an eligible capability with
-  neither an EAP nor a GA date, which can never draw a plan bar). Every key is
+  neither an EAP nor a GA date). Every key is
   always present, as an empty list when unused, so renderers need no guard.
+  `capabilities_without_dates` is the parse-time record. The renderer turns
+  those capabilities into spanning `TBD` bars and lists them on the Dates not
+  set slide; it does not leave them off the plan.
 
   The coverage slide renders the first four of those verbatim. Its fifth block,
-  **Capabilities with no plan bar**, is NOT read from `excluded` — it is
-  computed at render time by `lib.capabilitiesWithoutBars()` from the same
-  bucketing that places the bars, because "does this draw a bar?" depends on the
-  quarter's bounds and is the renderer's question, not the parser's. It covers
-  both reasons a capability can end up with no bar (no EAP or GA date at all, or
-  every date it has preceding the quarter) and prints which, so it is the one
-  place a reader looks for an eligible capability that has no bar.
-  `capabilities_without_dates` is the parse-time record of the first reason only,
-  and is always a subset of that block.
+  **Capabilities with no plan bar**, is passed empty: both former no-bar cases
+  now draw a spanning bar.
 
-  Those capabilities are ALSO still in `initiatives`, and that is deliberate: the
-  capability keeps its detail card (dates shown as `—`) while losing its plan
-  bar, so it has to appear in both places. Do not "de-duplicate" it.
+  Those capabilities stay in `initiatives`. Each keeps its detail card, with
+  dates shown as they are, and also draws its spanning bar. Do not drop them
+  from `initiatives` because the parse report also lists them.
 
 - `scripts/generate-lib.js` — pure layout logic (quarter bucketing, EAP/GA
   splitting, plan slot assignment and row fitting, detail pagination,

@@ -541,7 +541,12 @@ function assignPlanSlots(items, nColumns) {
     const key = item.row === undefined ? null : `r${item.row}`;
     if (key && assignedRows.has(key)) return;
     const indices = key ? groupedIndices.get(key) : [index];
-    const columns = [...new Set(indices.map((itemIndex) => colOfItem[itemIndex]))];
+    // A spanAll item is one bar drawn across every column. It occupies the slot
+    // in every column so a dated bar cannot land on top of it.
+    const span = indices.some((itemIndex) => list[itemIndex].spanAll);
+    const columns = span
+      ? Array.from({ length: nColumns }, (_, i) => i)
+      : [...new Set(indices.map((itemIndex) => colOfItem[itemIndex]))];
     let slot = 0;
     while (columns.some((column) => occupiedByColumn[column].has(slot))) slot++;
     indices.forEach((itemIndex) => {
