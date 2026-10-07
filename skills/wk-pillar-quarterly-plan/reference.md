@@ -75,7 +75,10 @@ Four stages, each with a file hand-off so any one can be re-run alone:
    fetches every Initiative and Capability in **any** status: the status filter
    lives in stage 2, so that stage 2 can report what it dropped. Filtering during
    the fetch would make the coverage slide report `None (0)` exclusions for
-   issues that really were dropped.
+   issues that really were dropped. By default the pillar label is on
+   Initiatives and every Contents child is included. When the user says the
+   label is on Capabilities, fetch those Epics instead and nest each under its
+   Contents parent, skipping children that lack the label. See SKILL.md.
 2. **Parse** — `scripts/parse_jira.py` applies the status filter, resolves the
    narrative/date/link slots deterministically, and writes `pillar_data.json`
    with an `excluded` block (five categories: initiatives excluded by status,

@@ -105,17 +105,37 @@ render as `None (0)` — the deck then actively asserts that nothing was lost wh
 an in-flight capability under a closed initiative has silently disappeared. That
 is worse than showing the exclusion.
 
-Resolve Initiative keys.
+**Where the pillar label lives.** Default: it is on Initiatives. Every pillar in
+[`references/pillar_config.md`](references/pillar_config.md) uses this path. Do
+not switch unless the user says the label is on the Capabilities (Epics).
 
-- **Label path:** run the JQL in
-  [`references/pillar_config.md`](references/pillar_config.md) — which has no
-  status clause, deliberately — paginating with `max_results` / `start_at` until
-  exhausted.
-- **Key path:** validate that each supplied key exists and is a TPMO Initiative.
-  Report and drop a key only when it is not a TPMO Initiative (wrong project,
-  wrong issue type, or nonexistent). Do **not** drop it for its status — pass an
-  ineligible Initiative through so `parse_jira.py` records it on the coverage
-  slide.
+- **Initiative label (default).** Resolve Initiative keys, then take every
+  Contents child:
+  - **Label path:** run the JQL in
+    [`references/pillar_config.md`](references/pillar_config.md) — which has no
+    status clause, deliberately — paginating with `max_results` / `start_at` until
+    exhausted.
+  - **Key path:** validate that each supplied key exists and is a TPMO Initiative.
+    Report and drop a key only when it is not a TPMO Initiative (wrong project,
+    wrong issue type, or nonexistent). Do **not** drop it for its status — pass an
+    ineligible Initiative through so `parse_jira.py` records it on the coverage
+    slide.
+
+- **Capability label (opt-in).** Use this only when the user says the pillar
+  label is on the Epics. The parent Initiative is still shown, even when it
+  does not carry the label.
+  1. JQL, with no status clause:
+     `project = TPMO AND issuetype = Epic AND labels = "<label>" ORDER BY key ASC`.
+     Paginate until exhausted.
+  2. The parent Initiative is the outward `Contents` issue (`partly makes up`).
+     Fetch it whether or not it has the label.
+  3. Nest each Epic under that parent. When an Epic has more than one Contents
+     parent and one of them carries the pillar label, attach it only to that
+     labeled parent. Do not list it twice.
+  4. Leave out any Contents child that does not have the pillar label. This
+     mode shows labeled capabilities, not every sibling under the parent.
+  5. Still pass every status through. `parse_jira.py` filters, and the coverage
+     slide reports what it dropped.
 
 For each Initiative read `summary, status, description, issuelinks`. Capabilities
 are the `inwardIssue` entries on `issuelinks` where `type.name == "Contents"`.
