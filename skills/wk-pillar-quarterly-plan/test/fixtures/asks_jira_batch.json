@@ -1,0 +1,122 @@
+{
+ "results": [
+  {
+   "item_id": "DPLT-2239",
+   "success": true,
+   "data": {
+    "key": "DPLT-2239",
+    "fields": {
+     "status": {
+      "name": "Open"
+     },
+     "assignee": {
+      "displayName": "Meg Louw"
+     },
+     "duedate": null
+    }
+   }
+  },
+  {
+   "item_id": "DPS-341",
+   "success": true,
+   "data": {
+    "key": "DPS-341",
+    "fields": {
+     "status": {
+      "name": "New"
+     },
+     "assignee": null,
+     "duedate": null
+    }
+   }
+  },
+  {
+   "item_id": "CUBE-1105",
+   "success": true,
+   "data": {
+    "key": "CUBE-1105",
+    "fields": {
+     "status": {
+      "name": "New"
+     },
+     "assignee": null,
+     "duedate": null
+    }
+   }
+  },
+  {
+   "item_id": "DPLT-1835",
+   "success": true,
+   "data": {
+    "key": "DPLT-1835",
+    "fields": {
+     "status": {
+      "name": "In Progress"
+     },
+     "assignee": null,
+     "duedate": null
+    }
+   }
+  },
+  {
+   "item_id": "DPLT-2070",
+   "success": true,
+   "data": {
+    "key": "DPLT-2070",
+    "fields": {
+     "status": {
+      "name": "Open"
+     },
+     "assignee": null,
+     "duedate": null
+    }
+   }
+  },
+  {
+   "item_id": "ESG-16175",
+   "success": true,
+   "data": {
+    "key": "ESG-16175",
+    "fields": {
+     "status": {
+      "name": "In Progress"
+     },
+     "assignee": {
+      "displayName": "Brock Bell"
+     },
+     "duedate": null
+    }
+   }
+  },
+  {
+   "item_id": "CARB-4001",
+   "success": true,
+   "data": {
+    "key": "CARB-4001",
+    "fields": {
+     "status": {
+      "name": "Ready for Review"
+     },
+     "assignee": {
+      "displayName": "Lalit Tyagi"
+     },
+     "duedate": null
+    }
+   }
+  },
+  {
+   "item_id": "INFSYS-2867",
+   "success": true,
+   "data": {
+    "key": "INFSYS-2867",
+    "fields": {
+     "status": {
+      "name": "In Progress"
+     },
+     "assignee": null,
+     "duedate": "2026-10-30"
+    }
+   }
+  }
+ ]
+}

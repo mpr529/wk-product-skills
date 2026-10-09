@@ -75,6 +75,7 @@ function milestoneBadgeColor(kind) {
   if (kind === 'GA') return C.paper;
   if (kind === 'TBD') return C.plasticCheese;
   if (kind === 'Prior') return 'D6D6D6';
+  if (/L3$/.test(kind)) return C.lavender;
   return '9AA0A6';
 }
 
@@ -718,7 +719,12 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
   const legendY = gridBottom + 0.08;
   let lx = MX;
   // Status stripe legend
-  const statusLegend = [
+  const statusLegend = ASK_MODE
+    ? [
+        { c: lib.statusStripe('Committed'), t: 'Ask committed', tw: 1.3 },
+        { c: lib.statusStripe('In Discussion'), t: 'Ask in discussion', tw: 1.5 },
+      ]
+    : [
     { c: lib.statusStripe('In Progress'), t: 'In Progress', tw: 1.15 },
     { c: lib.statusStripe('Scoping'), t: 'Scoping / Discovery', tw: 1.65 },
     { c: lib.statusStripe('Prioritized To Do'), t: 'Prioritized', tw: 1.05 },
@@ -750,7 +756,12 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
   });
   const badgeY = legendY + 0.32;
   lx = MX;
-  const badgeLegend = [
+  const badgeLegend = ASK_MODE
+    ? [
+        { c: C.lavender, t: 'Number of our L3s this L2 depends on, in the month of the latest need-by', swatch: 'L3', tw: 6.0 },
+        { c: C.plasticCheese, t: 'No need-by date', swatch: 'TBD', tw: 1.6 },
+      ]
+    : [
     { c: '9AA0A6', t: 'Early Access', swatch: 'EAP', tw: 1.35 },
     { c: C.paper, t: 'Generally Available', swatch: 'GA', tw: 1.85 },
     { c: C.plasticCheese, t: 'Dates not set', swatch: 'TBD', tw: 1.3 },
@@ -1313,8 +1324,8 @@ function coverageBlocksFor(excluded, noBar) {
 // category before collapsing the rest into "+N more" — on a real pillar quarter
 // that routinely hid most of the exclusions this slide exists to report, while
 // empty categories each burned a full quarter of the slide rendering "None".
-function buildCoverage(pres, { excluded, noBar }) {
-  const blocks = coverageBlocksFor(excluded, noBar);
+function buildCoverage(pres, { excluded, noBar, asks }) {
+  const blocks = coverageBlocksFor(excluded, noBar).concat(lib.askCoverageBlocks(asks));
   const top = CONTENT_Y - 0.12;
   const pages = lib.planCoverageBlocks(blocks, {
     y: top,
@@ -1403,6 +1414,8 @@ function buildCoverage(pres, { excluded, noBar }) {
 
 const A4 = [C.zesty, C.blue, C.orange, C.purple];
 function A4label(i) {
+  // A hex string is a fixed lane colour (the supporting-asks lane), not a palette index.
+  if (typeof i === 'string') return i;
   return A4[i % A4.length];
 }
 
@@ -1588,6 +1601,83 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
   });
 }
 
+
+// ---------- CROSS-PILLAR ASKS ----------
+// `data.asks` is optional; parse_asks.py writes it from the Pillar-to-Pillar Asks
+// list. Planned inbound asks get their own plan slide (same swimlane form, one
+// lane per asking L1) and a dependencies slide listing the L3s; the pillar's own
+// plan slides are left uncrowded. See lib.askLanes / askGroups / askCoverageBlocks.
+const ASKS = data.asks || { inbound: [], outbound: [] };
+var ASK_MODE = false; // true while the asks plan slide renders: swaps the legend.
+var HAS_ASKS = (ASKS.inbound || []).some(lib.isPlannedAsk);
+const ASK_LANE_COLOR = C.foggy;
+
+function buildDependencies(pres, asks) {
+  const groups = lib.askGroups(asks.inbound);
+  const outbound = asks.outbound || [];
+  if (!groups.length && !outbound.length) return;
+  const inboundCount = groups.reduce((sum, g) => sum + g.rows.length, 0);
+
+  const slide = pres.addSlide();
+  slide.background = { color: C.darkMatter };
+  addChrome(slide, true, false);
+  slide.addText('Cross-pillar dependencies', {
+    x: MX, y: CONTENT_PAD, w: SW - 2 * MX, h: TITLE_H,
+    fontFace: FONT, fontSize: 28, bold: true, color: 'FFFFFF', align: 'left', valign: 'middle',
+  });
+  slide.addText(
+    'From the P&T Pillar-to-Pillar Asks list. The chip is the ask status; Jira is the L3 ticket’s own status.',
+    { x: MX, y: CONTENT_PAD + TITLE_H + 0.02, w: CARD_W, h: 0.3, fontFace: FONT, fontSize: 12, color: 'C4C4C4', align: 'left', valign: 'middle' }
+  );
+
+  let y = CONTENT_PAD + TITLE_H + 0.42;
+  const rowH = 0.3;
+  const section = (text) => {
+    slide.addText(text, { x: MX, y, w: CARD_W, h: 0.3, fontFace: FONT, fontSize: 14, bold: true, color: C.foggy, align: 'left', valign: 'middle' });
+    y += 0.34;
+  };
+  const card = (title, rows, stripe) => {
+    const h = 0.34 + rows.length * rowH + 0.08;
+    slide.addShape(pres.ShapeType.roundRect, { x: MX, y, w: CARD_W, h, fill: { color: '2E2E2E' }, line: { color: '3F3F3F' }, rectRadius: 0.07 });
+    slide.addShape(pres.ShapeType.rect, { x: MX, y, w: 0.08, h, fill: { color: stripe }, line: { color: stripe } });
+    slide.addText(title, { x: MX + 0.22, y: y + 0.04, w: CARD_W - 0.4, h: 0.28, fontFace: FONT, fontSize: 13, bold: true, color: stripe, align: 'left', valign: 'middle' });
+    rows.forEach((a, i) => {
+      const ry = y + 0.34 + i * rowH;
+      const chipColor = lib.statusStripe(a.status);
+      slide.addShape(pres.ShapeType.roundRect, { x: MX + 0.22, y: ry + 0.04, w: 1.15, h: 0.22, fill: { color: chipColor }, line: { color: chipColor }, rectRadius: 0.04 });
+      slide.addText(a.status || '', { x: MX + 0.22, y: ry + 0.04, w: 1.15, h: 0.22, fontFace: FONT, fontSize: 9, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
+      const meta = [
+        a.team,
+        a.jira_status ? `Jira ${a.jira_status}` : null,
+        a.jira_status ? a.assignee || 'unassigned' : null,
+        `need-by ${lib.shortDate(a.need_by || a.jira_due)}`,
+        a.priority,
+      ].filter(Boolean).join('  ·  ');
+      const keyRun = a.key
+        ? { text: `${a.key}  `, options: { bold: true, color: C.foggy, hyperlink: { url: `https://jira.atl.workiva.net/browse/${a.key}` } } }
+        : { text: '(no ticket)  ', options: { bold: true, color: C.plasticCheese } };
+      slide.addText(
+        [keyRun, { text: a.ask || '', options: { color: 'FFFFFF' } }, { text: `    ${meta}`, options: { color: '9AA0A6' } }],
+        { x: MX + 1.5, y: ry, w: CARD_W - 1.7, h: rowH, fontFace: FONT, fontSize: 11, align: 'left', valign: 'middle', margin: 0 }
+      );
+    });
+    y += h + 0.12;
+  };
+
+  if (groups.length) {
+    section(`We deliver for other pillars (${inboundCount})`);
+    groups.forEach((g) => card(g.title, g.rows, ASK_LANE_COLOR));
+  }
+  if (outbound.length) {
+    section(`We need from other pillars (${outbound.length})`);
+    card(
+      `${data.pillar} asks`,
+      outbound.map((a) => ({ ...a, ask: `${a.ask} → for ${[a.l2_key, a.l2_name].filter(Boolean).join(' ')}` })),
+      C.plasticCheese
+    );
+  }
+}
+
 lib
   .overviewPages(data.initiatives, `${data.pillar} — Initiatives`)
   .forEach((page) => buildOverview(deck, { page }));
@@ -1604,6 +1694,20 @@ buildPlan(deck, {
   })),
 });
 
+// Cross-pillar asks get their own plan slide, in the same L1 -> L2 swimlane form,
+// so the pillar's own plan is not crowded with someone else's initiatives.
+if (HAS_ASKS) {
+  ASK_MODE = true;
+  buildPlan(deck, {
+    title: `${data.pillar} — ${data.quarter}: supporting other pillars`,
+    months: columns.labels,
+    initiatives: lib
+      .askLanes(ASKS.inbound, columns, bounds)
+      .map((lane) => ({ ...lane, color: ASK_LANE_COLOR })),
+  });
+  ASK_MODE = false;
+}
+
 const noBar = lib.capabilitiesWithoutBars(data.initiatives, bounds);
 buildDatesNotSet(deck, {
   rows: noBar.filter((row) => row.reason === 'no EAP or GA date'),
@@ -1616,7 +1720,10 @@ data.initiatives.forEach((initiative) => {
   });
 });
 
+buildDependencies(deck, ASKS);
+
 buildCoverage(deck, {
+  asks: data.asks,
   excluded: data.excluded || {},
   // Undated and pre-quarter capabilities now draw a spanning bar, so this
   // block stays empty. The Dates not set slide lists the undated ones.

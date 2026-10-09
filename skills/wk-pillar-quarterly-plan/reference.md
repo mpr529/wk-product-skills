@@ -43,6 +43,19 @@ into a presentable deck is manual. This skill reads Jira and produces the deck.
    not read from `excluded`, so a capability that somehow still draws nothing
    can be listed there.
 
+When cross-pillar asks are included (SKILL.md Step 2b), two slides follow the
+pillar's own plan and detail slides, and the coverage slide gains ask blocks:
+
+- A **supporting other pillars** plan slide in the same swimlane form: one lane per
+  asking pillar's L1, one bar per asking L2 labelled with the requesting pillar,
+  badged with how many of our L3s it depends on, in the month of the latest
+  need-by. Our own plan slides stay free of other pillars' initiatives.
+- A **Cross-pillar dependencies** slide: every Committed / In Discussion L3 we
+  deliver, grouped by the asking L2, with its ask status, team, Jira status,
+  assignee, need-by and priority, plus what this pillar is waiting on from others.
+- Coverage blocks for asks still New, asks at risk (Committed in the sheet but not
+  started in Jira, or no assignee), and this pillar's own asks of others.
+
 On request, the same deck is also imported into Google Drive as a native Google
 Slides file (SKILL.md Step 6). The PPTX stays the source of truth: the Slides copy
 is a conversion of it, not a separate render.

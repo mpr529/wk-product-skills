@@ -264,6 +264,9 @@ const STATUS_STRIPE = {
   'On Hold': 'A33B32',
   Done: '1F6F8B',
   Closed: '5C6570',
+  // Cross-pillar asks (status from the Pillar-to-Pillar Asks list).
+  Committed: '0074E8',
+  'In Discussion': '8C4CBD',
 };
 
 const STATUS_LABEL = {
@@ -949,7 +952,139 @@ function planCoverageBlocks(blocks, opts = {}) {
   });
 }
 
+// ---------- CROSS-PILLAR ASKS ----------
+// `asks` is written by parse_asks.py from the P&T Pillar-to-Pillar Asks list:
+// `inbound` holds asks other pillars made of this pillar (L3 work we deliver for
+// their L2), `outbound` holds asks this pillar made of others. Only Committed and
+// In Discussion asks are planned work. New asks are reported on the coverage slide
+// rather than drawn, so an unreviewed ask never reads as a commitment.
+const PLANNED_ASK_STATUSES = ['Committed', 'In Discussion'];
+const NOT_STARTED_JIRA_STATUSES = ['Open', 'New', 'To Do', 'Backlog'];
+
+function isPlannedAsk(ask) {
+  return PLANNED_ASK_STATUSES.includes(ask && ask.status);
+}
+
+function shortDate(iso) {
+  if (!iso) return 'no date';
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${MONTH_ABBR[d.getUTCMonth()]} ${d.getUTCDate()}`;
+}
+
+// Cross-pillar work drawn in the same L1 -> L2 form as the plan: one lane per
+// ASKING L1, one bar per asking L2. The bar is labelled with the requesting pillar
+// so each card says who it is for, and badged with how many of our L3s that L2
+// depends on. It sits in the month of the latest need-by among those L3s (a bar
+// with no need-by spans every column, badged TBD), and its status is Committed
+// when any of its asks is committed. Lanes and bars keep first-seen order.
+function askLanes(inbound, columns, bounds) {
+  const lanes = new Map();
+  (inbound || []).filter(isPlannedAsk).forEach((ask) => {
+    const laneKey = `${ask.asking_pillar}|${ask.l1_key || ask.l1_name}`;
+    if (!lanes.has(laneKey)) {
+      lanes.set(laneKey, { name: ask.l1_name || ask.l1_key || ask.asking_pillar, l2s: new Map() });
+    }
+    const l2s = lanes.get(laneKey).l2s;
+    const l2Key = ask.l2_key || ask.l2_name;
+    if (!l2s.has(l2Key)) {
+      l2s.set(l2Key, { key: ask.l2_key, name: ask.l2_name, pillar: ask.asking_pillar, asks: [] });
+    }
+    l2s.get(l2Key).asks.push(ask);
+  });
+  return [...lanes.values()].map((lane) => ({
+    name: lane.name,
+    items: [...lane.l2s.values()].map((l2) => {
+      const label = `${l2.pillar} · ${[l2.key, l2.name].filter(Boolean).join(' ')}`;
+      const status = l2.asks.some((a) => a.status === 'Committed') ? 'Committed' : 'In Discussion';
+      const needBy = l2.asks.map((a) => a.need_by).filter(Boolean).sort().pop();
+      const bucket = needBy ? bucketOf(needBy, bounds) : 'undated';
+      let column = null;
+      if (isRenderableBucket(bucket)) {
+        try {
+          column = columns.indexOf(bucket);
+        } catch (err) {
+          column = null; // 'later' with no Later column: fall back to spanning.
+        }
+      }
+      if (column === null) {
+        return { label, status, spanAll: true, deliveryMonth: 0, milestones: [{ month: 0, kind: 'TBD' }] };
+      }
+      const kind = `${l2.asks.length} L3`;
+      return { label, status, deliveryMonth: column, milestones: [{ month: column, kind }] };
+    }),
+  }));
+}
+
+// Planned inbound asks grouped by the asking pillar's L2, for the dependencies slide.
+function askGroups(inbound) {
+  const groups = new Map();
+  (inbound || []).filter(isPlannedAsk).forEach((ask) => {
+    const k = `${ask.asking_pillar}|${ask.l2_key || ask.l2_name}`;
+    if (!groups.has(k)) {
+      groups.set(k, {
+        title: `${ask.asking_pillar}  ›  ${[ask.l2_key, ask.l2_name].filter(Boolean).join(' ')}`,
+        rows: [],
+      });
+    }
+    groups.get(k).rows.push(ask);
+  });
+  return [...groups.values()];
+}
+
+// Coverage-slide blocks for asks. "At risk" checks that need Jira data only run
+// for asks whose L3 was looked up in Jira (`jira_status` set), so a run without the
+// Jira step does not flag every ask as unassigned.
+function askCoverageBlocks(asks) {
+  if (!asks) return [];
+  const inbound = asks.inbound || [];
+  const outbound = asks.outbound || [];
+  const fmtNeed = (a) => `need-by ${shortDate(a.need_by)}`;
+  return [
+    {
+      heading: 'Asks on us still New (not on the plan)',
+      lines: inbound
+        .filter((a) => !isPlannedAsk(a))
+        .map(
+          (a) =>
+            `${a.key} — ${a.ask} · for ${a.asking_pillar} ${a.l2_key || ''} · ${a.status} · ${fmtNeed(a)}${a.priority ? ` · ${a.priority}` : ''}`
+        ),
+    },
+    {
+      heading: 'Asks at risk',
+      lines: inbound.filter(isPlannedAsk).flatMap((a) => {
+        if (!a.jira_status) return [];
+        const out = [];
+        if (a.status === 'Committed' && NOT_STARTED_JIRA_STATUSES.includes(a.jira_status)) {
+          out.push(`${a.key} — Committed in the asks list, but ${a.jira_status} in Jira`);
+        }
+        if (!a.assignee) {
+          out.push(
+            `${a.key} — ${a.status}${a.priority ? `, ${a.priority} priority` : ''}, ${fmtNeed(a)}, no assignee in Jira`
+          );
+        }
+        return out;
+      }),
+    },
+    {
+      heading: 'Our asks of other pillars',
+      lines: outbound.map((a) => {
+        const jira = a.jira_status
+          ? ` · Jira ${a.jira_status}${a.jira_due ? `, due ${shortDate(a.jira_due)}` : ''}${a.assignee ? '' : ', unassigned'}`
+          : '';
+        return `${a.key} — ${a.ask} · ${a.team} (${a.dependent_pillar}) · ${a.status}${jira} · for ${a.l2_key || ''} ${a.l2_name || ''}`.trim();
+      }),
+    },
+  ];
+}
+
 module.exports = {
+  PLANNED_ASK_STATUSES,
+  isPlannedAsk,
+  shortDate,
+  askLanes,
+  askGroups,
+  askCoverageBlocks,
   MONTH_ABBR,
   quarterBounds,
   assertMonthsMatch,
