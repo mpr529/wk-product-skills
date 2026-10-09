@@ -17,6 +17,7 @@ If the user gives neither, ask. Never guess a Pillar and never invent keys.
 | GRC                 | `grc`      |
 | Sustainability      | `sm`       |
 | Financial Reporting | `fr`       |
+| Data Foundations    | `data_foundation` (also on Capabilities) |
 
 This table is a starting point, not a verified Workiva-wide mapping. Confirm the
 label with the user on first use for a Pillar, and add rows here as they are
@@ -55,3 +56,21 @@ Fetch every Initiative carrying the label, in any status. Let `parse_jira.py`
 filter and report. The eligible statuses are listed in
 [`jira_field_map.md`](jira_field_map.md) for reference only — they are applied in
 the parser.
+
+## Cross-pillar asks list
+
+SKILL.md Step 2b reads the **Asks** tab of the P&T Pillar to Pillar Asks List:
+`https://docs.google.com/spreadsheets/d/11qE_BugVS6ao2hIgr6GsItBhmIJwr4o7SHCq-uDUzd8`.
+
+The sheet names pillars in its Asking Pillar / Dependent Pillar columns, not
+always the way this deck does. Pass the sheet's spelling to `parse_asks.py
+--pillar`:
+
+| Pillar           | Name in the asks list |
+| ---------------- | --------------------- |
+| Data Foundations | `Data Foundation`     |
+
+For a Pillar not listed, try the deck's Pillar name. If `parse_asks.py` exits 3 it
+prints every pillar name the sheet uses: ask the user which one is theirs, then
+offer to add the row here, the same way as a newly confirmed label.
+

@@ -75,12 +75,13 @@ function milestoneBadgeColor(kind) {
   if (kind === 'GA') return C.paper;
   if (kind === 'TBD') return C.plasticCheese;
   if (kind === 'Prior') return 'D6D6D6';
-  if (/L3$/.test(kind)) return C.lavender;
+  if (/L3$/.test(kind)) return C.steel;
+  if (kind === 'Late') return 'A33B32';
   return '9AA0A6';
 }
 
 function textOn(bg) {
-  const dark = ['0074E8', '8C4CBD', '333333', '232323', '0E0E0E'];
+  const dark = ['0074E8', '8C4CBD', '333333', '232323', '0E0E0E', 'A33B32'];
   return dark.includes(bg.replace('#', '')) ? 'FFFFFF' : '333333';
 }
 
@@ -355,11 +356,30 @@ function paginatePlanInitiatives(initiatives, g) {
   return pages;
 }
 
-function buildPlan(pres, { title, months, initiatives, labelW: labelWArg }) {
+// The plan legend: status stripes on the first line, milestone chips on the second.
+// A plan slide that draws something else (the cross-pillar asks slide) passes its
+// own legend so neither slide explains marks it does not use.
+const PLAN_LEGEND = {
+  status: [
+    { c: lib.statusStripe('In Progress'), t: 'In Progress', tw: 1.15 },
+    { c: lib.statusStripe('Scoping'), t: 'Scoping / Discovery', tw: 1.65 },
+    { c: lib.statusStripe('Prioritized To Do'), t: 'Prioritized', tw: 1.05 },
+    { c: lib.statusStripe('Not Started'), t: 'Not started', tw: 1.1 },
+    { c: lib.statusStripe('On Hold'), t: 'On hold', tw: 0.8 },
+  ],
+  badges: [
+    { c: '9AA0A6', t: 'Early Access', swatch: 'EAP', tw: 1.35 },
+    { c: C.paper, t: 'Generally Available', swatch: 'GA', tw: 1.85 },
+    { c: C.plasticCheese, t: 'Dates not set', swatch: 'TBD', tw: 1.3 },
+    { c: 'D6D6D6', t: 'Before this quarter', swatch: 'Prior', tw: 1.55 },
+  ],
+};
+
+function buildPlan(pres, { title, months, initiatives, labelW: labelWArg, legend }) {
   const g = planGeometry(months, labelWArg);
   const pages = paginatePlanInitiatives(initiatives || [], g);
   if (pages.length === 0) {
-    renderPlanSlide(pres, { title, months, g, page: measurePlanPage([], g), indexOffset: 0 });
+    renderPlanSlide(pres, { title, months, g, page: measurePlanPage([], g), indexOffset: 0, legend });
     return;
   }
   let offset = 0;
@@ -370,12 +390,13 @@ function buildPlan(pres, { title, months, initiatives, labelW: labelWArg }) {
       g,
       page,
       indexOffset: offset,
+      legend,
     });
     offset += page.initiatives.length;
   });
 }
 
-function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
+function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend = PLAN_LEGEND }) {
   const initiatives = page.initiatives || [];
   const M = page.M;
   const plan = page.plan;
@@ -470,9 +491,11 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
     // render order. Reordering initiatives in pillar_data.json therefore moves
     // each initiative's colour with it. Fall back to the row index only when the
     // data has no colour (e.g. a hand-written file).
-    const initColor = A4label(
-      init.color !== undefined && init.color !== null ? init.color : indexOffset + ri
-    );
+    // `colorHex` is a fixed lane colour chosen by the caller (the asks slide
+    // colours lanes by requesting pillar); otherwise the palette index applies.
+    const initColor =
+      init.colorHex ||
+      A4label(init.color !== undefined && init.color !== null ? init.color : indexOffset + ri);
 
     // Initiative label chip (left)
     slide.addShape(pres.ShapeType.roundRect, {
@@ -485,14 +508,45 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
       rectRadius: 0.08,
     });
     const nameW = labelW - 0.28;
-    const initName = lib.fitTextToBox(init.name, nameW * 0.78, Math.max(0.2, rowH - 0.1), 11);
+    // An eyebrow is a short, upper-case line above the name: on the asks slide it
+    // names the pillar that owns the lane's L1. It takes a fixed band at the top
+    // of the chip and the name keeps the rest.
+    const eyebrowH = init.eyebrow ? 0.18 : 0;
+    if (init.eyebrow) {
+      // Letter spacing widens the eyebrow, so fit it to 80% of the chip width.
+      const eyebrow = lib.fitTextToBox(String(init.eyebrow).toUpperCase(), nameW * 0.8, eyebrowH, 8.5);
+      slide.addText(eyebrow, {
+        x: MX + 0.14,
+        y: ry + 0.07,
+        w: nameW,
+        h: eyebrowH,
+        fontFace: FONT,
+        fontSize: 8.5,
+        bold: true,
+        charSpacing: 1.5,
+        color: textOn(initColor),
+        align: 'left',
+        valign: 'top',
+        margin: 0,
+        wrap: false,
+      });
+    }
+    const nameH = Math.max(0.2, rowH - 0.08 - eyebrowH);
+    // An eyebrowed chip loses height to the eyebrow, and a lane holding one bar is
+    // short: step its name down to 9pt before truncating. Plain chips are unchanged.
+    let nameFont = 11;
+    let initName = lib.fitTextToBox(init.name, nameW * 0.78, Math.max(0.2, nameH - 0.02), nameFont);
+    while (init.eyebrow && initName !== init.name && nameFont > 9) {
+      nameFont -= 1;
+      initName = lib.fitTextToBox(init.name, nameW * 0.78, Math.max(0.2, nameH - 0.02), nameFont);
+    }
     slide.addText(initName, {
       x: MX + 0.14,
-      y: ry + 0.04,
+      y: ry + 0.04 + eyebrowH,
       w: nameW,
-      h: Math.max(0.2, rowH - 0.08),
+      h: nameH,
       fontFace: FONT,
-      fontSize: 11,
+      fontSize: nameFont,
       bold: true,
       color: textOn(initColor),
       align: 'left',
@@ -639,7 +693,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
             fontFace: FONT,
             fontSize: badgeFS,
             bold: true,
-            color: '333333',
+            color: textOn(badgeColor),
             align: 'center',
             valign: 'middle',
             wrap: false,
@@ -689,7 +743,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
             fontFace: FONT,
             fontSize: badgeFS,
             bold: true,
-            color: '333333',
+            color: textOn(badgeColor),
             align: 'center',
             valign: 'middle',
             wrap: false,
@@ -719,18 +773,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
   const legendY = gridBottom + 0.08;
   let lx = MX;
   // Status stripe legend
-  const statusLegend = ASK_MODE
-    ? [
-        { c: lib.statusStripe('Committed'), t: 'Ask committed', tw: 1.3 },
-        { c: lib.statusStripe('In Discussion'), t: 'Ask in discussion', tw: 1.5 },
-      ]
-    : [
-    { c: lib.statusStripe('In Progress'), t: 'In Progress', tw: 1.15 },
-    { c: lib.statusStripe('Scoping'), t: 'Scoping / Discovery', tw: 1.65 },
-    { c: lib.statusStripe('Prioritized To Do'), t: 'Prioritized', tw: 1.05 },
-    { c: lib.statusStripe('Not Started'), t: 'Not started', tw: 1.1 },
-    { c: lib.statusStripe('On Hold'), t: 'On hold', tw: 0.8 },
-  ];
+  const statusLegend = legend.status;
   statusLegend.forEach((li) => {
     slide.addShape(pres.ShapeType.rect, {
       x: lx,
@@ -756,17 +799,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
   });
   const badgeY = legendY + 0.32;
   lx = MX;
-  const badgeLegend = ASK_MODE
-    ? [
-        { c: C.lavender, t: 'Number of our L3s this L2 depends on, in the month of the latest need-by', swatch: 'L3', tw: 6.0 },
-        { c: C.plasticCheese, t: 'No need-by date', swatch: 'TBD', tw: 1.6 },
-      ]
-    : [
-    { c: '9AA0A6', t: 'Early Access', swatch: 'EAP', tw: 1.35 },
-    { c: C.paper, t: 'Generally Available', swatch: 'GA', tw: 1.85 },
-    { c: C.plasticCheese, t: 'Dates not set', swatch: 'TBD', tw: 1.3 },
-    { c: 'D6D6D6', t: 'Before this quarter', swatch: 'Prior', tw: 1.55 },
-  ];
+  const badgeLegend = legend.badges;
   // The legend key is DELIBERATELY larger than the chips on the bars: 0.5" x 0.24"
   // at 8.5pt. The bar chips were shrunk to a uniform 0.384" x 0.16" because badges
   // were crowding label text out of the bars; the legend sits in open space below
@@ -791,7 +824,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0 }) {
       fontFace: FONT,
       fontSize: LEGEND_BADGE_FS,
       bold: true,
-      color: '333333',
+      color: textOn(li.c),
       align: 'center',
       valign: 'middle',
     });
@@ -1324,8 +1357,8 @@ function coverageBlocksFor(excluded, noBar) {
 // category before collapsing the rest into "+N more" — on a real pillar quarter
 // that routinely hid most of the exclusions this slide exists to report, while
 // empty categories each burned a full quarter of the slide rendering "None".
-function buildCoverage(pres, { excluded, noBar, asks }) {
-  const blocks = coverageBlocksFor(excluded, noBar).concat(lib.askCoverageBlocks(asks));
+function buildCoverage(pres, { excluded, noBar, asks, bounds }) {
+  const blocks = coverageBlocksFor(excluded, noBar).concat(lib.askCoverageBlocks(asks, bounds));
   const top = CONTENT_Y - 0.12;
   const pages = lib.planCoverageBlocks(blocks, {
     y: top,
@@ -1398,7 +1431,7 @@ function buildCoverage(pres, { excluded, noBar, asks }) {
       });
     });
 
-    slide.addText('Not Started and On Hold are included. Done and Closed are not.', {
+    slide.addText('Capabilities: Not Started and On Hold are included. Done and Closed are not.', {
       x: MX,
       y: 7.0,
       w: CARD_W,
@@ -1414,8 +1447,6 @@ function buildCoverage(pres, { excluded, noBar, asks }) {
 
 const A4 = [C.zesty, C.blue, C.orange, C.purple];
 function A4label(i) {
-  // A hex string is a fixed lane colour (the supporting-asks lane), not a palette index.
-  if (typeof i === 'string') return i;
   return A4[i % A4.length];
 }
 
@@ -1604,78 +1635,127 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
 
 // ---------- CROSS-PILLAR ASKS ----------
 // `data.asks` is optional; parse_asks.py writes it from the Pillar-to-Pillar Asks
-// list. Planned inbound asks get their own plan slide (same swimlane form, one
-// lane per asking L1) and a dependencies slide listing the L3s; the pillar's own
-// plan slides are left uncrowded. See lib.askLanes / askGroups / askCoverageBlocks.
+// list. Planned inbound asks get a roadmap slide in the same swimlane form (one
+// lane per asking L1, labelled and coloured by its pillar), placed after the
+// pillar's own roadmap slides, and a dependencies slide listing the L3s, placed
+// after the L1 detail slides. Layout, grouping and coverage rules live in
+// generate-lib.js.
 const ASKS = data.asks || { inbound: [], outbound: [] };
-var ASK_MODE = false; // true while the asks plan slide renders: swaps the legend.
-var HAS_ASKS = (ASKS.inbound || []).some(lib.isPlannedAsk);
-const ASK_LANE_COLOR = C.foggy;
+const HAS_ASKS = (ASKS.inbound || []).some(lib.isPlannedAsk);
+// One colour per REQUESTING pillar, in lib.askPillars() order, shared by the asks
+// plan slide and the dependencies slide. Like the plan's swimlane palette it
+// cycles: a fifth pillar repeats the first colour, and its lane header names it.
+const ASK_PILLAR_PALETTE = [C.foggy, C.morningDew, C.lavender, C.warmLight];
+const ASK_PILLARS = lib.askPillars(ASKS.inbound);
+function askPillarColor(pillar) {
+  const i = ASK_PILLARS.indexOf(pillar);
+  return i === -1 ? C.plasticCheese : ASK_PILLAR_PALETTE[i % ASK_PILLAR_PALETTE.length];
+}
+const ASK_LEGEND = {
+  status: [
+    { c: lib.statusStripe('Committed'), t: 'Ask committed', tw: 1.3 },
+    { c: lib.statusStripe('In Discussion'), t: 'Ask in discussion', tw: 1.5 },
+  ],
+  badges: [
+    { c: C.steel, t: 'Our L3s on this L2, at the latest need-by', swatch: 'L3', tw: 3.3 },
+    { c: C.plasticCheese, t: 'No need-by date', swatch: 'TBD', tw: 1.45 },
+    { c: 'A33B32', t: 'Need-by before this quarter', swatch: 'Late', tw: 2.3 },
+  ],
+};
 
-function buildDependencies(pres, asks) {
-  const groups = lib.askGroups(asks.inbound);
-  const outbound = asks.outbound || [];
-  if (!groups.length && !outbound.length) return;
-  const inboundCount = groups.reduce((sum, g) => sum + g.rows.length, 0);
-
-  const slide = pres.addSlide();
-  slide.background = { color: C.darkMatter };
-  addChrome(slide, true, false);
-  slide.addText('Cross-pillar dependencies', {
-    x: MX, y: CONTENT_PAD, w: SW - 2 * MX, h: TITLE_H,
-    fontFace: FONT, fontSize: 28, bold: true, color: 'FFFFFF', align: 'left', valign: 'middle',
+function buildAskPlan(pres) {
+  const askCols = lib.askColumns(ASKS.inbound, bounds);
+  buildPlan(pres, {
+    title: `${data.pillar} — ${data.quarter}: supporting other pillars`,
+    months: askCols.labels,
+    legend: ASK_LEGEND,
+    initiatives: lib
+      .askLanes(ASKS.inbound, askCols, bounds)
+      .map((lane) => ({ ...lane, colorHex: askPillarColor(lane.pillar) })),
   });
-  slide.addText(
-    'From the P&T Pillar-to-Pillar Asks list. The chip is the ask status; Jira is the L3 ticket’s own status.',
-    { x: MX, y: CONTENT_PAD + TITLE_H + 0.02, w: CARD_W, h: 0.3, fontFace: FONT, fontSize: 12, color: 'C4C4C4', align: 'left', valign: 'middle' }
-  );
+}
 
-  let y = CONTENT_PAD + TITLE_H + 0.42;
-  const rowH = 0.3;
-  const section = (text) => {
-    slide.addText(text, { x: MX, y, w: CARD_W, h: 0.3, fontFace: FONT, fontSize: 14, bold: true, color: C.foggy, align: 'left', valign: 'middle' });
-    y += 0.34;
-  };
-  const card = (title, rows, stripe) => {
-    const h = 0.34 + rows.length * rowH + 0.08;
-    slide.addShape(pres.ShapeType.roundRect, { x: MX, y, w: CARD_W, h, fill: { color: '2E2E2E' }, line: { color: '3F3F3F' }, rectRadius: 0.07 });
-    slide.addShape(pres.ShapeType.rect, { x: MX, y, w: 0.08, h, fill: { color: stripe }, line: { color: stripe } });
-    slide.addText(title, { x: MX + 0.22, y: y + 0.04, w: CARD_W - 0.4, h: 0.28, fontFace: FONT, fontSize: 13, bold: true, color: stripe, align: 'left', valign: 'middle' });
-    rows.forEach((a, i) => {
-      const ry = y + 0.34 + i * rowH;
-      const chipColor = lib.statusStripe(a.status);
-      slide.addShape(pres.ShapeType.roundRect, { x: MX + 0.22, y: ry + 0.04, w: 1.15, h: 0.22, fill: { color: chipColor }, line: { color: chipColor }, rectRadius: 0.04 });
-      slide.addText(a.status || '', { x: MX + 0.22, y: ry + 0.04, w: 1.15, h: 0.22, fontFace: FONT, fontSize: 9, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
-      const meta = [
-        a.team,
-        a.jira_status ? `Jira ${a.jira_status}` : null,
-        a.jira_status ? a.assignee || 'unassigned' : null,
-        `need-by ${lib.shortDate(a.need_by || a.jira_due)}`,
-        a.priority,
-      ].filter(Boolean).join('  ·  ');
-      const keyRun = a.key
-        ? { text: `${a.key}  `, options: { bold: true, color: C.foggy, hyperlink: { url: `https://jira.atl.workiva.net/browse/${a.key}` } } }
-        : { text: '(no ticket)  ', options: { bold: true, color: C.plasticCheese } };
-      slide.addText(
-        [keyRun, { text: a.ask || '', options: { color: 'FFFFFF' } }, { text: `    ${meta}`, options: { color: '9AA0A6' } }],
-        { x: MX + 1.5, y: ry, w: CARD_W - 1.7, h: rowH, fontFace: FONT, fontSize: 11, align: 'left', valign: 'middle', margin: 0 }
-      );
+// The dependencies slide(s). Rows carry only the ask status, the L3, what it
+// delivers, the team carrying it and its date; every text cell is truncated to one
+// line, and pages spill onto "(cont.)" (lib.planDependencyPages).
+function buildDependencies(pres, asks) {
+  const pages = lib.planDependencyPages(lib.dependencySections(asks), {
+    top: CONTENT_PAD + TITLE_H + 0.2,
+    bottom: 6.72,
+  });
+  const FS = 11;
+  const lineH = (FS * lib.LINE_H_RATIO) / 72;
+  const chipW = 1.15;
+  const keyW = 1.25;
+  const dateW = 1.35;
+  const teamW = 2.2;
+  const rowX = MX + 0.22;
+  const rowW = CARD_W - 0.4;
+  const textX = rowX + chipW + 0.15 + keyW;
+  const teamX = rowX + rowW - dateW - teamW;
+  const textW = teamX - textX - 0.15;
+  const oneLine = (text, w) => lib.fitTextToBox(text || '', w, lineH, FS);
+
+  pages.forEach((items, pageIndex) => {
+    const slide = pres.addSlide();
+    slide.background = { color: C.darkMatter };
+    addChrome(slide, true, false);
+    slide.addText(pageIndex === 0 ? 'Cross-pillar dependencies' : 'Cross-pillar dependencies (cont.)', {
+      x: MX, y: CONTENT_PAD, w: SW - 2 * MX, h: TITLE_H,
+      fontFace: FONT, fontSize: 28, bold: true, color: 'FFFFFF', align: 'left', valign: 'middle',
     });
-    y += h + 0.12;
-  };
-
-  if (groups.length) {
-    section(`We deliver for other pillars (${inboundCount})`);
-    groups.forEach((g) => card(g.title, g.rows, ASK_LANE_COLOR));
-  }
-  if (outbound.length) {
-    section(`We need from other pillars (${outbound.length})`);
-    card(
-      `${data.pillar} asks`,
-      outbound.map((a) => ({ ...a, ask: `${a.ask} → for ${[a.l2_key, a.l2_name].filter(Boolean).join(' ')}` })),
-      C.plasticCheese
-    );
-  }
+    items.forEach((item) => {
+      if (item.kind === 'heading') {
+        slide.addText(`${item.text} (${item.count}${item.cont ? ', cont.' : ''})`, {
+          x: MX, y: item.y, w: CARD_W, h: item.h - 0.04,
+          fontFace: FONT, fontSize: 14, bold: true, color: 'C4C4C4', align: 'left', valign: 'middle',
+        });
+        return;
+      }
+      const accent = item.outbound ? C.plasticCheese : askPillarColor(item.pillar);
+      slide.addShape(pres.ShapeType.roundRect, {
+        x: MX, y: item.y, w: CARD_W, h: item.h,
+        fill: { color: '2E2E2E' }, line: { color: '3F3F3F' }, rectRadius: 0.07,
+      });
+      slide.addShape(pres.ShapeType.rect, {
+        x: MX, y: item.y, w: 0.08, h: item.h, fill: { color: accent }, line: { color: accent },
+      });
+      const title = [
+        { text: String(item.pillar || '').toUpperCase(), options: { bold: true, color: accent, charSpacing: 1.5, fontSize: 10 } },
+        ...(item.title ? [{ text: `   ${item.title}`, options: { bold: true, color: 'FFFFFF', fontSize: 13 } }] : []),
+        ...(item.cont ? [{ text: '  (cont.)', options: { color: '9AA0A6', fontSize: 11 } }] : []),
+      ];
+      slide.addText(title, {
+        x: MX + 0.22, y: item.y + 0.06, w: CARD_W - 0.4, h: lib.DEPENDENCY_CARD_HEAD_H - 0.1,
+        fontFace: FONT, align: 'left', valign: 'middle', margin: 0,
+      });
+      item.rows.forEach((row, i) => {
+        const ry = item.y + lib.DEPENDENCY_CARD_HEAD_H + i * lib.DEPENDENCY_ROW_H;
+        const chipColor = lib.statusStripe(row.status);
+        slide.addShape(pres.ShapeType.roundRect, {
+          x: rowX, y: ry + 0.05, w: chipW, h: 0.22,
+          fill: { color: chipColor }, line: { color: chipColor }, rectRadius: 0.04,
+        });
+        slide.addText(row.status || '', {
+          x: rowX, y: ry + 0.05, w: chipW, h: 0.22,
+          fontFace: FONT, fontSize: 9, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0,
+        });
+        const cell = (text, x, w, opts) =>
+          slide.addText(text, {
+            x, y: ry, w, h: lib.DEPENDENCY_ROW_H, fontFace: FONT, fontSize: FS,
+            align: 'left', valign: 'middle', margin: 0, wrap: false, ...opts,
+          });
+        cell(row.key || 'no ticket', rowX + chipW + 0.15, keyW, {
+          bold: true,
+          color: row.key ? C.foggy : C.plasticCheese,
+          ...(row.url ? { hyperlink: { url: row.url } } : {}),
+        });
+        cell(oneLine(row.text, textW), textX, textW, { color: 'FFFFFF' });
+        cell(oneLine(row.team, teamW - 0.1), teamX, teamW - 0.1, { color: '9AA0A6' });
+        cell(row.date, teamX + teamW, dateW, { color: '9AA0A6', align: 'right' });
+      });
+    });
+  });
 }
 
 lib
@@ -1694,19 +1774,9 @@ buildPlan(deck, {
   })),
 });
 
-// Cross-pillar asks get their own plan slide, in the same L1 -> L2 swimlane form,
-// so the pillar's own plan is not crowded with someone else's initiatives.
-if (HAS_ASKS) {
-  ASK_MODE = true;
-  buildPlan(deck, {
-    title: `${data.pillar} — ${data.quarter}: supporting other pillars`,
-    months: columns.labels,
-    initiatives: lib
-      .askLanes(ASKS.inbound, columns, bounds)
-      .map((lane) => ({ ...lane, color: ASK_LANE_COLOR })),
-  });
-  ASK_MODE = false;
-}
+// Cross-pillar asks mirror the pillar's own slides: the asks roadmap follows the
+// pillar's roadmap slides, and the dependencies detail follows the L1 detail slides.
+if (HAS_ASKS) buildAskPlan(deck);
 
 const noBar = lib.capabilitiesWithoutBars(data.initiatives, bounds);
 buildDatesNotSet(deck, {
@@ -1724,6 +1794,7 @@ buildDependencies(deck, ASKS);
 
 buildCoverage(deck, {
   asks: data.asks,
+  bounds,
   excluded: data.excluded || {},
   // Undated and pre-quarter capabilities now draw a spanning bar, so this
   // block stays empty. The Dates not set slide lists the undated ones.

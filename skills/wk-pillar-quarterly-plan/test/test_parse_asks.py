@@ -24,6 +24,14 @@ def keys(asks):
     return [a["key"] for a in asks]
 
 
+def edited(change):
+    """A copy of the sheet with `change(header, rows)` applied to its rows."""
+    header, *rows = SHEET["values"]
+    rows = [list(r) for r in rows]
+    change(header, rows)
+    return {"values": [header] + rows}
+
+
 class TestBuildAsks(unittest.TestCase):
     def test_splits_inbound_and_outbound_for_the_pillar(self):
         asks, _ = pa.build_asks(SHEET, "Data Foundation", "2026 Q4")
@@ -45,10 +53,17 @@ class TestBuildAsks(unittest.TestCase):
         self.assertEqual(len(asks["inbound"]), 7)
 
     def test_other_quarters_are_dropped(self):
-        asks, _ = pa.build_asks(SHEET, "Financial Reporting", "2026 Q4")
-        self.assertEqual(asks["outbound"], [])  # its only row is Q4 2027
-        asks, _ = pa.build_asks(SHEET, "Financial Reporting", "2027 Q4")
-        self.assertEqual(len(asks["outbound"]), 1)
+        rows = edited(lambda header, rows: rows[1].__setitem__(0, "Q1 2027"))
+        asks, _ = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        self.assertNotIn("DPLT-2239", keys(asks["inbound"]))
+        asks, _ = pa.build_asks(rows, "Data Foundation", "2027 Q1")
+        self.assertEqual(keys(asks["inbound"]), ["DPLT-2239"])
+
+    def test_outbound_row_with_no_dependent_pillar_is_skipped(self):
+        # The real Financial Reporting row in the fixture names no Dependent Pillar.
+        asks, warnings = pa.build_asks(SHEET, "Financial Reporting", "2027 Q4")
+        self.assertEqual(asks["outbound"], [])
+        self.assertTrue(any("no Dependent Pillar" in w for w in warnings))
 
     def test_every_status_is_kept(self):
         asks, _ = pa.build_asks(SHEET, "Data Foundation", "2026 Q4")
@@ -109,6 +124,110 @@ class TestBuildAsks(unittest.TestCase):
         with self.assertRaises(ValueError):
             pa.build_asks(SHEET, "Data Foundation", "Q4")
 
+    def test_quarter_cells_in_either_order(self):
+        for spelling in ("2026 Q4", "Q4-2026", "q4 2026", "2026-Q4"):
+            rows = edited(lambda header, rows: rows[1].__setitem__(0, spelling))
+            asks, _ = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+            self.assertIn("DPLT-2239", keys(asks["inbound"]), spelling)
+
+    def test_unreadable_quarter_is_skipped_with_a_warning(self):
+        rows = edited(lambda header, rows: rows[1].__setitem__(0, "Q4 2026 (carryover)"))
+        asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        self.assertNotIn("DPLT-2239", keys(asks["inbound"]))
+        self.assertTrue(any("DPLT-2239" in w and "not understood" in w for w in warnings))
+
+    def test_ask_of_own_pillar_is_skipped(self):
+        def own(header, rows):
+            rows[1][header.index("Asking Pillar")] = "Data Foundation"
+        asks, warnings = pa.build_asks(edited(own), "Data Foundation", "2026 Q4")
+        self.assertNotIn("DPLT-2239", keys(asks["inbound"] + asks["outbound"]))
+        self.assertTrue(any("DPLT-2239" in w and "not a cross-pillar ask" in w for w in warnings))
+
+    def test_status_spelling_is_normalized(self):
+        rows = edited(lambda header, rows: rows[1].__setitem__(header.index("Ask Status"), " committed "))
+        asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        self.assertEqual(asks["inbound"][0]["status"], "Committed")
+        self.assertEqual(warnings, [])
+
+    def test_unknown_status_is_kept_and_warned(self):
+        rows = edited(lambda header, rows: rows[1].__setitem__(header.index("Ask Status"), "Declined"))
+        asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        self.assertEqual(asks["inbound"][0]["status"], "Declined")
+        self.assertTrue(any("Declined" in w for w in warnings))
+
+    def test_ticket_that_is_not_one_key_is_not_linked(self):
+        rows = edited(lambda header, rows: rows[1].__setitem__(
+            header.index("Dependency Ticket (team L3 epic)"), "DPLT-1, DPLT-2"))
+        asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        first = asks["inbound"][0]
+        self.assertIsNone(first["key"])
+        self.assertEqual(first["ticket_raw"], "DPLT-1, DPLT-2")
+        self.assertNotIn("url", first)
+        self.assertTrue(any("not a single Jira key" in w for w in warnings))
+
+    def test_ticket_gets_a_browse_url(self):
+        asks, _ = pa.build_asks(SHEET, "Data Foundation", "2026 Q4")
+        self.assertEqual(asks["inbound"][0]["url"], "https://jira.atl.workiva.net/browse/DPLT-2239")
+
+    def test_header_below_a_title_row_and_range_offset(self):
+        header, *rows = SHEET["values"]
+        sheet = {"range": "Asks!A5:S20", "values": [["P&T asks — do not sort"], header] + rows}
+        asks, _ = pa.build_asks(sheet, "Data Foundation", "2026 Q4")
+        # A5 is the title, A6 the header, A7 the first ask; DPLT-2239 is the second ask.
+        self.assertEqual(asks["inbound"][0]["row"], 8)
+
+    def test_unknown_pillar_lists_the_names_in_the_sheet(self):
+        with self.assertRaises(pa.PillarNotFound) as caught:
+            pa.build_asks(SHEET, "Data Foundations", "2026 Q4")
+        self.assertIn("Data Foundation", caught.exception.seen)
+        self.assertIn("Sustainability", caught.exception.seen)
+
+    def test_known_pillar_with_no_asks_this_quarter_is_not_an_error(self):
+        asks, _ = pa.build_asks(SHEET, "Financial Reporting", "2026 Q4")
+        self.assertEqual(asks, {"inbound": [], "outbound": []})
+
+    def test_blank_status_is_kept_warned_and_does_not_crash_main(self):
+        rows = edited(lambda header, rows: rows[1].__setitem__(header.index("Ask Status"), ""))
+        asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        self.assertEqual(asks["inbound"][0]["status"], pa.NO_STATUS)
+        self.assertTrue(any("DPLT-2239" in w and "no Ask Status" in w for w in warnings))
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "sheet.json").write_text(json.dumps(rows), encoding="utf-8")
+            data_path = tmp / "pillar_data.json"
+            data_path.write_text(json.dumps({"quarter": "2026 Q4"}), encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()):
+                code = pa.main([str(tmp / "sheet.json"), str(data_path), "--pillar", "Data Foundation"])
+            self.assertEqual(code, 0)
+
+    def test_inbound_row_with_no_asking_pillar_is_skipped(self):
+        rows = edited(lambda header, rows: rows[1].__setitem__(header.index("Asking Pillar"), ""))
+        asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        self.assertNotIn("DPLT-2239", keys(asks["inbound"]))
+        self.assertTrue(any("DPLT-2239" in w and "no Asking Pillar" in w for w in warnings))
+
+    def test_line_breaks_inside_a_cell_are_collapsed(self):
+        rows = edited(lambda header, rows: rows[1].__setitem__(
+            header.index("Dependency (what we need)"), "Data landing zone\nfor   Arcadia data "))
+        asks, _ = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        self.assertEqual(asks["inbound"][0]["ask"], "Data landing zone for Arcadia data")
+
+    def test_missing_l1_and_l2_warn(self):
+        def blank(header, rows):
+            for column in ("Initiative L1 Jira Key", "Initiative L1 Name", "Capability L2 Jira Key", "Capability L2 Name"):
+                rows[1][header.index(column)] = ""
+        asks, warnings = pa.build_asks(edited(blank), "Data Foundation", "2026 Q4")
+        self.assertIn("DPLT-2239", keys(asks["inbound"]))
+        self.assertTrue(any("DPLT-2239" in w and "no Capability L2" in w for w in warnings))
+        self.assertTrue(any("DPLT-2239" in w and "no Initiative L1" in w for w in warnings))
+
+    def test_self_ask_in_another_quarter_is_not_warned(self):
+        def own(header, rows):
+            rows[1][header.index("Asking Pillar")] = "Data Foundation"
+            rows[1][0] = "Q1 2027"
+        _, warnings = pa.build_asks(edited(own), "Data Foundation", "2026 Q4")
+        self.assertFalse(any("DPLT-2239" in w for w in warnings))
+
     def test_empty_sheet(self):
         asks, warnings = pa.build_asks({"values": []}, "Data Foundation", "2026 Q4")
         self.assertEqual(asks, {"inbound": [], "outbound": []})
@@ -123,6 +242,7 @@ class TestJiraMerge(unittest.TestCase):
         self.assertEqual(by_key["DPLT-2239"]["assignee"], "Meg Louw")
         self.assertIsNone(by_key["DPLT-1835"]["assignee"])
         self.assertEqual(by_key["INFSYS-2867"]["jira_due"], "2026-10-30")
+        self.assertEqual(by_key["DPLT-2239"]["jira_category"], "new")
         self.assertEqual(warnings, [])
 
     def test_missing_issue_warns(self):
@@ -161,7 +281,20 @@ class TestMain(unittest.TestCase):
             self.assertEqual(data["initiatives"], [])
             self.assertEqual(data["asks"]["pillar"], "Data Foundation")
             self.assertEqual(len(data["asks"]["inbound"]), 7)
-            self.assertIn("7 inbound (5 Committed or In Discussion), 1 outbound", err.getvalue())
+            self.assertIn("7 inbound (3 Committed, 2 In Discussion, 2 New), 1 outbound", err.getvalue())
+
+    def test_unknown_pillar_exits_3(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "sheet.json").write_text(json.dumps(SHEET), encoding="utf-8")
+            data_path = tmp / "pillar_data.json"
+            data_path.write_text(json.dumps({"quarter": "2026 Q4"}), encoding="utf-8")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = pa.main([str(tmp / "sheet.json"), str(data_path), "--pillar", "Data Foundations"])
+            self.assertEqual(code, 3)
+            self.assertIn("Pillar names in the sheet:", err.getvalue())
+            self.assertNotIn("asks", json.loads(data_path.read_text(encoding="utf-8")))
 
     def test_bad_quarter_in_pillar_data_exits_2(self):
         with tempfile.TemporaryDirectory() as tmp:

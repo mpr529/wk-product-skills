@@ -7,7 +7,10 @@
     "key": "DPLT-2239",
     "fields": {
      "status": {
-      "name": "Open"
+      "name": "Open",
+      "statusCategory": {
+       "key": "new"
+      }
      },
      "assignee": {
       "displayName": "Meg Louw"
@@ -23,7 +26,10 @@
     "key": "DPS-341",
     "fields": {
      "status": {
-      "name": "New"
+      "name": "New",
+      "statusCategory": {
+       "key": "new"
+      }
      },
      "assignee": null,
      "duedate": null
@@ -37,7 +43,10 @@
     "key": "CUBE-1105",
     "fields": {
      "status": {
-      "name": "New"
+      "name": "New",
+      "statusCategory": {
+       "key": "new"
+      }
      },
      "assignee": null,
      "duedate": null
@@ -51,7 +60,10 @@
     "key": "DPLT-1835",
     "fields": {
      "status": {
-      "name": "In Progress"
+      "name": "In Progress",
+      "statusCategory": {
+       "key": "indeterminate"
+      }
      },
      "assignee": null,
      "duedate": null
@@ -65,7 +77,10 @@
     "key": "DPLT-2070",
     "fields": {
      "status": {
-      "name": "Open"
+      "name": "Open",
+      "statusCategory": {
+       "key": "new"
+      }
      },
      "assignee": null,
      "duedate": null
@@ -79,7 +94,10 @@
     "key": "ESG-16175",
     "fields": {
      "status": {
-      "name": "In Progress"
+      "name": "In Progress",
+      "statusCategory": {
+       "key": "indeterminate"
+      }
      },
      "assignee": {
       "displayName": "Brock Bell"
@@ -95,7 +113,10 @@
     "key": "CARB-4001",
     "fields": {
      "status": {
-      "name": "Ready for Review"
+      "name": "Ready for Review",
+      "statusCategory": {
+       "key": "indeterminate"
+      }
      },
      "assignee": {
       "displayName": "Lalit Tyagi"
@@ -111,7 +132,10 @@
     "key": "INFSYS-2867",
     "fields": {
      "status": {
-      "name": "In Progress"
+      "name": "In Progress",
+      "statusCategory": {
+       "key": "indeterminate"
+      }
      },
      "assignee": null,
      "duedate": "2026-10-30"

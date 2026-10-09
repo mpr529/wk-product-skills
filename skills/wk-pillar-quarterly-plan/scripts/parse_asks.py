@@ -12,7 +12,7 @@ and writes them into pillar_data.json as an `asks` block:
 Every status is kept. The renderer decides what is planned work (Committed, In
 Discussion) and reports the rest on the coverage slide, the same split as
 parse_jira.py. With --jira, each ask's L3 ticket gets its live Jira status,
-assignee and due date from a saved Jira MCP batch response.
+status category, assignee and due date from a saved Jira MCP batch response.
 
 Deterministic text processing only: no network, no model judgment. Sheet cells
 are untrusted user content and are copied as data, never interpreted.
@@ -25,7 +25,11 @@ import json
 import re
 import sys
 
+from parse_jira import BROWSE_BASE, parse_quarter
+
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+JIRA_KEY_RE = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
+RANGE_ROW_RE = re.compile(r"![A-Z]+(\d+)")
 
 # Header text in the Asks tab -> field name. Columns are found by header, not by
 # letter, so a column inserted into the sheet does not shift every field.
@@ -46,6 +50,26 @@ COLUMNS = {
     "key": "Dependency Ticket (team L3 epic)",
 }
 REQUIRED = ("status", "asking_pillar", "dependent_pillar", "ask")
+# How far down the tab to look for the header row (a title or note row above it
+# is common in hand-kept sheets).
+HEADER_SEARCH_ROWS = 5
+
+# The ask statuses the sheet uses, by normalized spelling. Committed and In
+# Discussion are the planned ones; generate-lib.js PLANNED_ASK_STATUSES holds the
+# same two and decides what is drawn. Anything else is kept verbatim and warned.
+KNOWN_STATUSES = {"committed": "Committed", "in discussion": "In Discussion", "new": "New"}
+NO_STATUS = "(no status)"
+
+
+class PillarNotFound(ValueError):
+    """The pillar name matches no Asking or Dependent Pillar in the sheet."""
+
+    def __init__(self, pillar, seen):
+        self.seen = seen
+        super().__init__(
+            f"no row names '{pillar}' as Asking or Dependent Pillar. "
+            f"Pillar names in the sheet: {', '.join(seen) or 'none'}"
+        )
 
 
 def norm(text):
@@ -53,9 +77,14 @@ def norm(text):
 
 
 def sheet_rows(sheet):
-    """Accept a `get_values` response ({"values": [...]}) or a bare list of rows."""
-    rows = sheet.get("values", []) if isinstance(sheet, dict) else sheet
-    return [list(row) for row in rows or []]
+    """(rows, first sheet row number) from a `get_values` response or a bare list."""
+    if isinstance(sheet, dict):
+        rows = sheet.get("values", [])
+        match = RANGE_ROW_RE.search(sheet.get("range") or "")
+        first = int(match.group(1)) if match else 1
+    else:
+        rows, first = sheet, 1
+    return [list(row) for row in rows or []], first
 
 
 def column_index(header):
@@ -66,30 +95,34 @@ def column_index(header):
             found[field] = index[norm(name)]
         elif field in REQUIRED:
             missing.append(name)
-    if missing:
-        raise ValueError("asks sheet is missing column(s): " + ", ".join(missing))
-    return found
+    return found, missing
 
 
-def sheet_quarter(quarter):
-    """'2026 Q4' (pillar_data) -> 'q4 2026' (the sheet's form), normalized."""
-    match = re.match(r"^\s*(\d{4})\s*Q([1-4])\s*$", quarter or "", re.IGNORECASE)
-    if not match:
-        raise ValueError(f"quarter must look like '2026 Q4', got {quarter!r}")
-    return norm(f"Q{match.group(2)} {match.group(1)}")
+def find_header(rows):
+    """Index of the header row and its column map; raises if none is found."""
+    for i, row in enumerate(rows[:HEADER_SEARCH_ROWS]):
+        found, missing = column_index(row)
+        if not missing:
+            return i, found
+    _, missing = column_index(rows[0] if rows else [])
+    raise ValueError("asks sheet is missing column(s): " + ", ".join(missing))
 
 
 def jira_lookup(batch):
-    """Map issue key -> fields from a Jira MCP `jira_batch_get_issues` response."""
+    """Map issue key -> Jira fields from a `jira_batch_get_issues` response."""
     out = {}
     for result in (batch or {}).get("results", []):
         if not result.get("success", True):
             continue
         issue = result.get("data") or {}
         fields = issue.get("fields") or {}
-        status = (fields.get("status") or {}).get("name")
-        assignee = (fields.get("assignee") or {}).get("displayName")
-        info = {"jira_status": status, "assignee": assignee, "jira_due": fields.get("duedate")}
+        status = fields.get("status") or {}
+        info = {
+            "jira_status": status.get("name"),
+            "jira_category": (status.get("statusCategory") or {}).get("key"),
+            "assignee": (fields.get("assignee") or {}).get("displayName"),
+            "jira_due": fields.get("duedate"),
+        }
         # A moved issue answers under its new key; index both so the sheet's key resolves.
         for key in {issue.get("key"), result.get("item_id")} - {None}:
             out[key] = info
@@ -97,41 +130,88 @@ def jira_lookup(batch):
 
 
 def build_asks(sheet, pillar, quarter, jira=None):
-    """Return (asks, warnings) for one pillar and quarter."""
-    rows = sheet_rows(sheet)
+    """Return (asks, warnings) for one pillar and quarter ('2026 Q4')."""
+    rows, first_row = sheet_rows(sheet)
     if not rows:
         return {"inbound": [], "outbound": []}, ["asks sheet is empty"]
-    cols = column_index(rows[0])
+    header_at, cols = find_header(rows)
     want_pillar = norm(pillar)
-    want_quarter = sheet_quarter(quarter)
+    want_quarter = parse_quarter(quarter)
     lookup = jira_lookup(jira) if jira else None
     inbound, outbound, warnings = [], [], []
+    seen = {}  # normalized pillar name -> spelling, for the not-found message
+    named = False
 
-    for number, row in enumerate(rows[1:], start=2):
+    for offset, row in enumerate(rows[header_at + 1:], start=header_at + 1):
+        number = first_row + offset
+
         def cell(field):
+            # Whitespace is collapsed, line breaks typed inside a cell included:
+            # every field renders on one line.
             i = cols.get(field)
-            return str(row[i]).strip() if i is not None and i < len(row) else ""
+            return " ".join(str(row[i]).split()) if i is not None and i < len(row) else ""
 
+        for field in ("asking_pillar", "dependent_pillar"):
+            if cell(field):
+                seen.setdefault(norm(cell(field)), cell(field))
         is_inbound = norm(cell("dependent_pillar")) == want_pillar
         is_outbound = norm(cell("asking_pillar")) == want_pillar
         if not (is_inbound or is_outbound):
             continue
-        row_quarter = norm(cell("quarter"))
-        if row_quarter and row_quarter != want_quarter:
+        named = True
+        label = cell("key") or f"row {number}"
+
+        raw_quarter = cell("quarter")
+        if raw_quarter:
+            try:
+                row_quarter = parse_quarter(raw_quarter)
+            except ValueError:
+                warnings.append(f"{label}: Quarter '{raw_quarter}' not understood — skipped")
+                continue
+            if row_quarter != want_quarter:
+                continue
+        else:
+            warnings.append(f"{label}: no Quarter — included for {quarter}")
+
+        if is_inbound and is_outbound:
+            warnings.append(f"{label}: asked of and by {pillar} itself — not a cross-pillar ask, skipped")
+            continue
+        if is_inbound and not cell("asking_pillar"):
+            warnings.append(f"{label}: no Asking Pillar — skipped")
+            continue
+        if is_outbound and not cell("dependent_pillar"):
+            warnings.append(f"{label}: no Dependent Pillar — skipped")
             continue
 
         ask = {field: (cell(field) or None) for field in COLUMNS}
         ask["row"] = number
-        label = f"row {number}"
-        if not row_quarter:
-            warnings.append(f"{label}: no Quarter — included for {quarter}")
+
+        status = KNOWN_STATUSES.get(norm(ask["status"]))
+        if status:
+            ask["status"] = status
+        elif not ask["status"]:
+            ask["status"] = NO_STATUS
+            warnings.append(f"{label}: no Ask Status — not drawn")
+        else:
+            warnings.append(f"{label}: unknown Ask Status '{ask['status']}' — not drawn")
+
+        if not (ask["l2_key"] or ask["l2_name"]):
+            warnings.append(f"{label}: no Capability L2 — shown as '(no L2 in sheet)'")
+        if is_inbound and not (ask["l1_key"] or ask["l1_name"]):
+            warnings.append(f"{label}: no Initiative L1 — its lane is named after {ask['asking_pillar']}")
+
         if not ask["key"]:
             warnings.append(f"{label}: '{ask['ask']}' has no Dependency Ticket")
-        else:
-            label = ask["key"]
+        elif not JIRA_KEY_RE.match(ask["key"]):
+            warnings.append(f"{label}: Dependency Ticket is not a single Jira key — treated as none")
+            ask["ticket_raw"], ask["key"] = ask["key"], None
+        if ask["key"]:
+            ask["url"] = BROWSE_BASE + ask["key"]
+
         if ask["need_by"] and not ISO_DATE_RE.match(ask["need_by"]):
             warnings.append(f"{label}: Need-By '{ask['need_by']}' is not YYYY-MM-DD — treated as no date")
             ask["need_by"] = None
+
         if lookup is not None and ask["key"]:
             info = lookup.get(ask["key"])
             if info:
@@ -140,6 +220,11 @@ def build_asks(sheet, pillar, quarter, jira=None):
                 warnings.append(f"{label}: not found in the Jira lookup")
         (inbound if is_inbound else outbound).append(ask)
 
+    if not named:
+        # Most often the deck's pillar name is not how the sheet spells it
+        # ("Data Foundations" vs "Data Foundation"). Stop rather than render an
+        # empty asks section: the agent asks the user which name is theirs.
+        raise PillarNotFound(pillar, sorted(seen.values(), key=str.casefold))
     return {"inbound": inbound, "outbound": outbound}, warnings
 
 
@@ -162,6 +247,9 @@ def main(argv=None):
 
     try:
         asks, warnings = build_asks(sheet, args.pillar, data.get("quarter"), jira)
+    except PillarNotFound as err:
+        print(f"parse_asks.py: {err}", file=sys.stderr)
+        return 3
     except ValueError as err:
         print(f"parse_asks.py: {err}", file=sys.stderr)
         return 2
@@ -170,12 +258,11 @@ def main(argv=None):
     with open(args.pillar_data, "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=2, ensure_ascii=False)
 
-    planned = [a for a in asks["inbound"] if a["status"] in ("Committed", "In Discussion")]
-    print(
-        f"asks: {len(asks['inbound'])} inbound ({len(planned)} Committed or In Discussion), "
-        f"{len(asks['outbound'])} outbound",
-        file=sys.stderr,
-    )
+    by_status = {}
+    for ask in asks["inbound"]:
+        by_status[ask["status"]] = by_status.get(ask["status"], 0) + 1
+    summary = ", ".join(f"{n} {s}" for s, n in sorted(by_status.items(), key=lambda kv: str(kv[0]))) or "none"
+    print(f"asks: {len(asks['inbound'])} inbound ({summary}), {len(asks['outbound'])} outbound", file=sys.stderr)
     for warning in warnings:
         print("warning: " + warning, file=sys.stderr)
     return 0

@@ -43,18 +43,18 @@ into a presentable deck is manual. This skill reads Jira and produces the deck.
    not read from `excluded`, so a capability that somehow still draws nothing
    can be listed there.
 
-When cross-pillar asks are included (SKILL.md Step 2b), two slides follow the
-pillar's own plan and detail slides, and the coverage slide gains ask blocks:
+When the deck has cross-pillar asks (SKILL.md Step 2b), two slides mirror the
+pillar's own:
 
-- A **supporting other pillars** plan slide in the same swimlane form: one lane per
-  asking pillar's L1, one bar per asking L2 labelled with the requesting pillar,
-  badged with how many of our L3s it depends on, in the month of the latest
-  need-by. Our own plan slides stay free of other pillars' initiatives.
-- A **Cross-pillar dependencies** slide: every Committed / In Discussion L3 we
-  deliver, grouped by the asking L2, with its ask status, team, Jira status,
-  assignee, need-by and priority, plus what this pillar is waiting on from others.
-- Coverage blocks for asks still New, asks at risk (Committed in the sheet but not
-  started in Jira, or no assignee), and this pillar's own asks of others.
+- Right after the pillar's plan slides, a **supporting other pillars** plan slide
+  in the same swimlane form: one lane per asking pillar's L1, headed
+  by that pillar's name and coloured by it; one bar per asking L2, badged with how
+  many of our L3 tickets it depends on, in the month of the latest need-by. Our
+  own plan slides stay free of other pillars' initiatives.
+- Right after the L1 detail slides, a **Cross-pillar dependencies** slide: one line per Committed / In Discussion L3
+  (ask status, ticket, what it delivers, our team, date), grouped by asking L2,
+  then what this pillar waits on from others. Spills onto `(cont.)` slides.
+- Coverage blocks for asks not on the plan, asks at risk, and our asks of others.
 
 On request, the same deck is also imported into Google Drive as a native Google
 Slides file (SKILL.md Step 6). The PPTX stays the source of truth: the Slides copy
@@ -122,6 +122,31 @@ the grouped deck with rclone and has Drive convert it on upload. rclone is used
 rather than the Drive MCP because the MCP takes uploads inline as base64, and a
 branded deck is too large to pass through a tool call reliably.
 
+## Cross-pillar asks
+
+Source: the P&T Pillar-to-Pillar Asks list (see
+[`references/pillar_config.md`](references/pillar_config.md#cross-pillar-asks-list)).
+`scripts/parse_asks.py` keeps rows where the Pillar is the **Dependent Pillar**
+(`inbound` — work we deliver) or the **Asking Pillar** (`outbound` — work we wait
+on), for the deck's quarter. Columns are found by header text, in any order, with
+the header in any of the first five rows. A row asked of and by the same Pillar is
+skipped with a warning.
+
+| Rule | Behaviour |
+| ---- | --------- |
+| Quarter cell | `Q4 2026`, `2026 Q4`, `Q4-2026` all match; blank is kept with a warning; anything else is skipped with a warning |
+| Ask Status | Normalized to Committed / In Discussion / New; other values are kept verbatim and warned; blank becomes `(no status)` |
+| Blank cells | A row with no Asking Pillar (inbound) or Dependent Pillar (outbound) is skipped; no L1 / L2 shows as `(no L1 in sheet)` / `(no L2 in sheet)`; all warned. Line breaks inside a cell are collapsed |
+| Colours | One per requesting pillar, shared by both asks slides; the four-colour palette cycles, so a fifth pillar repeats the first (its lane header still names it) |
+| Drawn | Inbound: Committed and In Discussion only; every other status (or a blank one) is listed on the coverage slide. Outbound asks are listed on the dependencies slide in any status, with their status chip |
+| Dependency Ticket | Must be one Jira key; anything else (`A-1, A-2`) is kept as `ticket_raw`, not linked, warned |
+| Need-By | `YYYY-MM-DD` only; otherwise treated as none, warned. The Jira due date is shown as "Jira due", never as a need-by |
+| Bar month | Latest need-by of the L2's asks; none → spans badged `TBD`; all before the quarter → spans badged `Late` and listed at risk; after the quarter → `Later` column on the asks slide only |
+| At risk | Planned ask with no ticket; need-by before the quarter; Committed but Jira status category "To Do"; no Jira assignee (only when the Jira lookup ran) |
+
+The dependencies slide deliberately omits Jira status, assignee and priority:
+they are only shown where they signal risk, on the coverage slide.
+
 ## Failure modes
 
 | Symptom                                                                | Cause                                                                                                                                                                    | Fix                                                                                                                                                                                                                                                                                            |
@@ -145,3 +170,6 @@ branded deck is too large to pass through a tool call reliably.
 | `import_slides.js` exits 5, `holds 2 files named ...` | The folder has two files with the same title, e.g. one uploaded by hand | Remove or rename the extra file in Drive and re-run |
 | Drive shows two `Pillar Plans` folders | Under `drive.file`, rclone cannot see a folder the user made by hand, so it creates its own | Use rclone's folder, or set `PQP_SLIDES_FOLDER` to a different name |
 | Jira keys and link chips are blue and underlined in Google Slides | Google Slides applies its own hyperlink styling on conversion | Expected; the PPTX keeps its grey links. No fix needed |
+| `parse_asks.py` exits 3, `no row names '…'` | The Pillar is spelled differently in the asks list (e.g. `Data Foundation` vs `Data Foundations`), or it has no asks at all | Show the user the printed names and ask which is theirs, then record it in `pillar_config.md`. If none is theirs, continue without the asks section and say so |
+| `parse_asks.py` exits 2, `missing column(s)` | The Asks tab's header row changed or was not in the first five rows of the range read | Re-read the whole tab; if a header was renamed, update `COLUMNS` in `parse_asks.py` |
+| The asks section is missing from the deck | No Committed / In Discussion inbound asks, or Step 2b was skipped | Check the `parse_asks.py` report; unplanned asks are on the coverage slide |
