@@ -1,5 +1,5 @@
 ---
-name: ai-quality-workiva
+name: ai-quality
 description: Use when designing, reviewing, evaluating, launching, or improving Workiva AI product experiences, including Product Briefs, AI PDLC, AI Feature Registry, AI UX Quality Checklist issues, UMUX Lite, AI Quality and Experience Scorecard preparation, Agent Factory, evaluation strategy, trust patterns, implementation levers, or AI Product Quality risks.
 ---
 

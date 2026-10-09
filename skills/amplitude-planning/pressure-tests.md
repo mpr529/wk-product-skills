@@ -1,6 +1,6 @@
 # Pressure Tests
 
-Use these scenarios to test whether the `wk-amplitude-planning` skill prevents tracking-plan-first behavior, event sprawl, unsafe data capture, and weak COE handoff.
+Use these scenarios to test whether the `amplitude-planning` skill prevents tracking-plan-first behavior, event sprawl, unsafe data capture, and weak COE handoff.
 
 For each test, the expected behavior is that the agent coaches the PM toward GSM clarity and the smallest valuable signal set before producing or approving event details.
 

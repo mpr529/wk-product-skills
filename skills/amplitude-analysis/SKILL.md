@@ -1,5 +1,5 @@
 ---
-name: wk-amplitude-analysis
+name: amplitude-analysis
 description: Use when PMs or product teams are interpreting Amplitude data, reviewing dashboards, comparing live results against an ANALYTICS-PLAN.md, assessing whether business questions were answered, or deciding what product action to take from analytics after instrumentation is live.
 ---
 
@@ -7,7 +7,7 @@ description: Use when PMs or product teams are interpreting Amplitude data, revi
 
 ## Draft Status
 
-This skill is a draft pending COE review. It is the downstream companion to `wk-amplitude-planning`.
+This skill is a draft pending COE review. It is the downstream companion to `amplitude-planning`.
 
 ## Role
 
@@ -42,7 +42,7 @@ Use this skill when the user asks to:
 - Decide whether to iterate product behavior, instrumentation, dashboards, or research.
 - Summarize analytics findings for PM, Engineering, COE, UXR, Product Ops, or leadership.
 
-Do not use this skill to draft the initial plan. Use `wk-amplitude-planning` for GSM-to-events planning and tracking plan creation.
+Do not use this skill to draft the initial plan. Use `amplitude-planning` for GSM-to-events planning and tracking plan creation.
 
 ## Required Inputs
 
@@ -142,7 +142,7 @@ Useful | Useful with changes | Not ready
 
 ## Boundaries
 
-Do not propose new tracking plans from scratch; hand that back to `wk-amplitude-planning`.
+Do not propose new tracking plans from scratch; hand that back to `amplitude-planning`.
 
 Do not infer causation from correlation unless the evidence supports it.
 

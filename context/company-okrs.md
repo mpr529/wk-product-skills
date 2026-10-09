@@ -12,7 +12,7 @@ This file contains two layers of OKRs that product initiatives align to:
 1. **Company OKRs (Workiva Org-Wide)** — the four objectives set at the full Workiva company level.
 2. **Product & Technology Team OKRs** — the four objectives set within the Product & Technology organization, which cascade from and support the company OKRs above.
 
-Skills in this repo — particularly `opportunity-proposal-workiva` (Tech OKRs field, Definition of Success) and `product-brief-workiva` (Measuring Success Objective) — reference these OKRs as the planning-system language that connects individual initiatives to company strategy.
+Skills in this repo — particularly `opportunity-proposal` (Tech OKRs field, Definition of Success) and `product-brief` (Measuring Success Objective) — reference these OKRs as the planning-system language that connects individual initiatives to company strategy.
 
 When writing an Opportunity Proposal or Product Brief, use the objective names and KR language below. Do not paraphrase or invent OKR language — cite what's here.
 

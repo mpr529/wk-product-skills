@@ -1,5 +1,5 @@
 ---
-name: wk-amplitude-planning
+name: amplitude-planning
 description: Use when PMs are drafting or reviewing Amplitude analytics plans, turning GSM or success metrics into analytics events and properties, preparing product analytics instrumentation for Engineering or COE review, or reducing event and property sprawl in Workiva Amplitude plans.
 ---
 
@@ -17,7 +17,7 @@ Primary audience: PMs drafting Amplitude tracking plans.
 
 Secondary audiences: COE reviewers and PM/Engineering partners preparing instrumentation handoff.
 
-This skill owns planning. Use `wk-amplitude-analysis` when the user wants to interpret Amplitude data, review dashboards, compare results against an existing `ANALYTICS-PLAN.md`, or decide what the data says after instrumentation is live.
+This skill owns planning. Use `amplitude-analysis` when the user wants to interpret Amplitude data, review dashboards, compare results against an existing `ANALYTICS-PLAN.md`, or decide what the data says after instrumentation is live.
 
 ## Core Behavior
 
@@ -42,7 +42,7 @@ Use this skill when the user asks to:
 - Reduce event volume, property sprawl, duplicated events, or over-granular analytics.
 - Evaluate whether proposed analytics instrumentation supports meaningful business questions.
 
-Do not use this skill for generic metric strategy unless Amplitude, analytics plans, tracking plans, instrumentation, analytics events, product usage data, or COE review is part of the task. Do not use this skill for post-launch data analysis; use `wk-amplitude-analysis`.
+Do not use this skill for generic metric strategy unless Amplitude, analytics plans, tracking plans, instrumentation, analytics events, product usage data, or COE review is part of the task. Do not use this skill for post-launch data analysis; use `amplitude-analysis`.
 
 ## Required Context
 
@@ -133,7 +133,7 @@ Use pseudonymized identifiers only where needed, such as `user_resource_id`, `or
 
 When drafting or revising an analytics plan, use [ANALYTICS-PLAN.md](ANALYTICS-PLAN.md).
 
-The artifact is intended to be created as `ANALYTICS-PLAN.md` in the target project's repo so it can be reviewed by PM, Engineering, and COE and used as input to follow-on skills such as `wk-amplitude-analysis`.
+The artifact is intended to be created as `ANALYTICS-PLAN.md` in the target project's repo so it can be reviewed by PM, Engineering, and COE and used as input to follow-on skills such as `amplitude-analysis`.
 
 The artifact replaces the old workbook-style output. Do not tell PMs to fill in the workbook unless the user explicitly asks for workbook compatibility.
 

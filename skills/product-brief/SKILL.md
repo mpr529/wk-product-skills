@@ -1,5 +1,5 @@
 ---
-name: wk-product-brief
+name: product-brief
 description: Guides PMs through writing a complete, high-quality Workiva Product Brief — from problem statement through approvals. Use when starting, drafting, reviewing, or pressure-testing any section of a Product Brief. Applies Workiva-specific process conventions including JTBD problem framing, GSM metrics, KPR standards, AI Use & Quality requirements, the Amplitude tracking plan template, and the Pre-EAP → EAP → Beta → LA → GA launch milestone framework.
 ---
 
@@ -320,7 +320,7 @@ Once the Product Adoption framework is established and socialized at Workiva, ea
 
 For now, note which GSM metrics are **leading indicators** (they predict future outcomes) vs. **lagging indicators** (they measure past results). Leading indicators belong in the Primary and Supporting slots. Lagging indicators (revenue impact, renewal rate) are context, not success criteria for a Product Brief.
 
-*See: [product-adoption-workiva](../product-adoption-workiva/SKILL.md)*
+*See: [product-adoption](../product-adoption/SKILL.md)*
 
 ---
 
@@ -456,7 +456,7 @@ Metric Tagging
 
 ### AI Use & Quality
 
-Capture the decisions made during AI quality planning. If these decisions have not yet been made, run the ai-quality-workiva skill before completing this section.
+Capture the decisions made during AI quality planning. If these decisions have not yet been made, run the ai-quality skill before completing this section.
 
 **At Early Draft:** Focus on AI fit rationale and initial risk considerations. Do not invent testing details before the solution is defined and agreed on.
 
@@ -830,9 +830,9 @@ A brief that says `Early Draft` when it's actually `In Development` gives review
 
 ## Related Skills
 
-- **wk-opportunity-proposal** — For identifying the broader opportunity of the product
-- **jtbd-workiva** — For going deeper on the Jobs-to-be-Done framing and ODI methodology used in problem statements
-- **product-adoption-workiva** — For the adoption measurement framework that informs success criteria
+- **opportunity-proposal** — For identifying the broader opportunity of the product
+- **jtbd** — For going deeper on the Jobs-to-be-Done framing and ODI methodology used in problem statements
+- **product-adoption** — For the adoption measurement framework that informs success criteria
 
 ---
 

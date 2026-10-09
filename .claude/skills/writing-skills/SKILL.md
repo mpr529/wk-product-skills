@@ -280,8 +280,8 @@ wc -w skills/path/SKILL.md
 **When writing documentation that references other skills:**
 
 Use the skill name only, with explicit requirement markers:
-- ✅ Good: `**REQUIRED SUB-SKILL:** Use product-brief-workiva`
-- ✅ Good: `**REQUIRED BACKGROUND:** You MUST understand jtbd-workiva`
+- ✅ Good: `**REQUIRED SUB-SKILL:** Use product-brief`
+- ✅ Good: `**REQUIRED BACKGROUND:** You MUST understand jtbd`
 - ❌ Bad: `See skills/some-skill` (unclear if required)
 - ❌ Bad: `@skills/some-skill/SKILL.md` (force-loads, burns context)
 

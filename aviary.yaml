@@ -4,7 +4,7 @@
 # Each exclude entry is a JavaScript regex tested with RegExp.test() against
 # repo-relative paths (not gitignore globs). The (^|/)evals/ pattern matches
 # an evals/ directory segment at any nesting level (e.g.
-# product-discovery-workiva/evals/ once skill-creator fixtures land here).
+# product-discovery/evals/ once skill-creator fixtures land here).
 # See Workiva/gha-security-scanner src/main.ts walk() for semantics.
 #
 # Pre-emptive config: wk-product-skills is flat (<skill-name>/SKILL.md) and
