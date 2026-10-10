@@ -534,11 +534,14 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
     const nameH = Math.max(0.2, rowH - 0.08 - eyebrowH);
     // An eyebrowed chip loses height to the eyebrow, and a lane holding one bar is
     // short: step its name down to 9pt before truncating. Plain chips are unchanged.
+    // Its width estimate is also less conservative (0.9 vs 0.78 of the chip): the
+    // stepped-down bold name measures close to the estimator's character width.
+    const nameFitW = nameW * (init.eyebrow ? 0.9 : 0.78);
     let nameFont = 11;
-    let initName = lib.fitTextToBox(init.name, nameW * 0.78, Math.max(0.2, nameH - 0.02), nameFont);
+    let initName = lib.fitTextToBox(init.name, nameFitW, Math.max(0.2, nameH - 0.02), nameFont);
     while (init.eyebrow && initName !== init.name && nameFont > 9) {
       nameFont -= 1;
-      initName = lib.fitTextToBox(init.name, nameW * 0.78, Math.max(0.2, nameH - 0.02), nameFont);
+      initName = lib.fitTextToBox(init.name, nameFitW, Math.max(0.2, nameH - 0.02), nameFont);
     }
     slide.addText(initName, {
       x: MX + 0.14,
@@ -1085,6 +1088,55 @@ function buildOverview(pres, { page }) {
 
     y += cardH + lib.OVERVIEW_CARD_GAP;
   });
+  if (page.band) addOtherWorkBand(pres, slide, page.band);
+}
+
+// The overview's closing band ('separate' layout): the work this pillar does
+// outside its own L1s. Each row names the host first — the L1 our L2s sit under,
+// or the pillar our L3s support — then our work, so no other team's L1 reads as
+// one of ours. Rows and the "+N more" overflow come from lib.otherBandLayout.
+function addOtherWorkBand(pres, slide, band) {
+  const slot = lib.OTHER_BAND_ROW_H + lib.OTHER_BAND_GAP;
+  let y = band.top;
+  slide.addText('Also delivering outside our initiatives', {
+    x: CARD_X, y, w: CARD_W, h: lib.OTHER_BAND_HEAD_H - 0.06,
+    fontFace: FONT, fontSize: 13, bold: true, color: 'C4C4C4', align: 'left', valign: 'middle', margin: 0,
+  });
+  y += lib.OTHER_BAND_HEAD_H;
+  const rows = band.rows.map((row) => ({
+    ...row,
+    accent:
+      row.kind === 'asks' ? askPillarColor(row.pillar) : typeof row.color === 'number' ? A4label(row.color) : '9AA0A6',
+  }));
+  if (band.more) {
+    rows.push({ accent: '9AA0A6', eyebrow: `+${band.more} more`, text: 'see the roadmap slides that follow' });
+  }
+  const eyebrowW = 3.6;
+  rows.forEach((row) => {
+    slide.addShape(pres.ShapeType.roundRect, {
+      x: CARD_X, y, w: CARD_W, h: lib.OTHER_BAND_ROW_H,
+      fill: { color: '2E2E2E' }, line: { color: '3F3F3F' }, rectRadius: 0.06,
+    });
+    slide.addShape(pres.ShapeType.rect, {
+      x: CARD_X, y, w: 0.08, h: lib.OTHER_BAND_ROW_H, fill: { color: row.accent }, line: { color: row.accent },
+    });
+    // One line (the box does not wrap); letter spacing widens the eyebrow, so
+    // fit it to 80% of its column.
+    const eyebrowLineH = (9.5 * lib.LINE_H_RATIO) / 72;
+    slide.addText(lib.fitTextToBox(String(row.eyebrow).toUpperCase(), eyebrowW * 0.8, eyebrowLineH, 9.5), {
+      x: CARD_X + 0.24, y, w: eyebrowW, h: lib.OTHER_BAND_ROW_H,
+      fontFace: FONT, fontSize: 9.5, bold: true, color: row.accent, charSpacing: 1.5,
+      align: 'left', valign: 'middle', margin: 0, wrap: false,
+    });
+    const textX = CARD_X + 0.24 + eyebrowW + 0.15;
+    const textW = CARD_X + CARD_W - 0.2 - textX;
+    const lineH = (12 * lib.LINE_H_RATIO) / 72;
+    slide.addText(lib.fitTextToBox(row.text, textW, lineH, 12), {
+      x: textX, y, w: textW, h: lib.OTHER_BAND_ROW_H,
+      fontFace: FONT, fontSize: 12, color: 'FFFFFF', align: 'left', valign: 'middle', margin: 0, wrap: false,
+    });
+    y += slot;
+  });
 }
 
 function buildDetail(pres, { initiative, page }) {
@@ -1096,7 +1148,9 @@ function buildDetail(pres, { initiative, page }) {
   slide.addText(lib.truncate(page.title, SLIDE_TITLE_MAX_CHARS), {
     x: MX,
     y: CONTENT_PAD,
-    w: SW - 2 * MX - 2.2,
+    // The key and status chip take the right 2.2"; a page with no single L1
+    // (our L2s under other initiatives) has neither.
+    w: SW - 2 * MX - (initiative.key ? 2.2 : 0),
     h: TITLE_H,
     fontFace: FONT,
     fontSize: 26,
@@ -1107,23 +1161,26 @@ function buildDetail(pres, { initiative, page }) {
     wrap: false,
     shrinkText: true,
   });
-  slide.addText(initiative.key, {
-    x: SW - MX - 2.1,
-    y: CONTENT_PAD + 0.06,
-    w: 1.2,
-    h: 0.34,
-    fontFace: FONT,
-    fontSize: 11,
-    color: C.foggy,
-    align: 'right',
-    valign: 'middle',
-    hyperlink: { url: initiative.url, tooltip: initiative.key },
-  });
-  addStatusChip(slide, {
-    x: SW - MX - 0.85,
-    y: CONTENT_PAD + 0.11,
-    status: initiative.status,
-  });
+  // The shared section for L2s under other L1s has no single L1 to link.
+  if (initiative.key) {
+    slide.addText(initiative.key, {
+      x: SW - MX - 2.1,
+      y: CONTENT_PAD + 0.06,
+      w: 1.2,
+      h: 0.34,
+      fontFace: FONT,
+      fontSize: 11,
+      color: C.foggy,
+      align: 'right',
+      valign: 'middle',
+      hyperlink: { url: initiative.url, tooltip: initiative.key },
+    });
+    addStatusChip(slide, {
+      x: SW - MX - 0.85,
+      y: CONTENT_PAD + 0.11,
+      status: initiative.status,
+    });
+  }
 
   let y = CONTENT_Y - 0.12;
 
@@ -1201,7 +1258,17 @@ function buildDetail(pres, { initiative, page }) {
       fill: { color: lib.statusStripe(capability.status) },
       line: { color: lib.statusStripe(capability.status) },
     });
-    slide.addText(lib.truncate(capability.name, CAPABILITY_NAME_MAX_CHARS), {
+    // A card in the shared section for L2s under other L1s names its host L1.
+    const hostTitle = capability.hostL1
+      ? lib.hostedCardTitle(lib.truncate(capability.name, CAPABILITY_NAME_MAX_CHARS), capability.hostL1, CARD_W - 3.0)
+      : null;
+    const cardTitle = hostTitle
+      ? [
+          { text: hostTitle.name, options: { bold: true, fontSize: 13, color: 'FFFFFF' } },
+          { text: hostTitle.host, options: { bold: false, fontSize: 10, color: C.foggy } },
+        ]
+      : lib.truncate(capability.name, CAPABILITY_NAME_MAX_CHARS);
+    slide.addText(cardTitle, {
       x: CARD_X + 0.24,
       y: y + bands.titleY + 0.06,
       w: CARD_W - 3.0,
@@ -1306,6 +1373,9 @@ function buildDetail(pres, { initiative, page }) {
 // places the bars, because whether a capability draws a bar depends on the
 // quarter's bounds and is therefore the renderer's question, not the parser's.
 function coverageBlocksFor(excluded, noBar) {
+  // Left out by request is opt-in (pillar_config.md), so it only appears in a deck
+  // that used it; every other block is always present.
+  const byRequest = excluded.capabilities_by_request || [];
   return [
     {
       heading: 'Initiatives excluded by status',
@@ -1323,6 +1393,14 @@ function coverageBlocksFor(excluded, noBar) {
         (e) => `${e.initiative} › ${e.key} — ${e.name} (${e.status})`
       ),
     },
+    ...(byRequest.length
+      ? [
+          {
+            heading: 'Capabilities left out by request',
+            lines: byRequest.map((e) => `${e.initiative} › ${e.key} — ${e.name} (${e.status}) · ${e.reason}`),
+          },
+        ]
+      : []),
     {
       heading: 'Active capabilities under an excluded initiative',
       lines: (excluded.capabilities_under_excluded_initiatives || []).map(
@@ -1461,7 +1539,15 @@ const bounds = lib.quarterBounds(data.quarter);
 // do not, the file has been hand-edited inconsistently and the deck would render
 // month columns that contradict its own data. Fail loud rather than pick one.
 lib.assertMonthsMatch(data.months, bounds);
-const columns = lib.resolveColumns(data.initiatives, bounds);
+// L1s the pillar does not own (parse_jira.py `owned: false`) host some of its
+// L2s. In the 'separate' layout they leave the overview cards, the pillar's
+// roadmap and the per-L1 detail slides, and get their own slides; 'inline' draws
+// them as the pillar's initiatives. See lib.splitInitiatives.
+const SPLIT = lib.splitInitiatives(data);
+// Each roadmap resolves its own columns, so a host L2 dated after the quarter
+// does not add an empty Later column to the pillar's roadmap.
+const columns = lib.resolveColumns(SPLIT.owned, bounds);
+const hostColumns = SPLIT.hosts.length ? lib.resolveColumns(SPLIT.hosts, bounds) : null;
 
 buildCover(deck, {
   title: `${data.pillar} Quarterly Plan`,
@@ -1601,7 +1687,9 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
         fill: { color },
         line: { color },
       });
-      slide.addText(`${group.init.name}  (${group.caps.length})`, {
+      // In the separate layout a host L1 is never presented as one of ours.
+      const hostNote = SPLIT.hosts.includes(group.init) ? ' — another initiative' : '';
+      slide.addText(`${group.init.name}${hostNote}  (${group.caps.length})`, {
         x: MX + 0.22,
         y: y + 0.02,
         w: CARD_W - 0.36,
@@ -1640,7 +1728,10 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
 // pillar's own roadmap slides, and a dependencies slide listing the L3s, placed
 // after the L1 detail slides. Layout, grouping and coverage rules live in
 // generate-lib.js.
-const ASKS = data.asks || { inbound: [], outbound: [] };
+// An ask on an L2 that is already on this pillar's roadmap is this pillar's own
+// work: it is not repeated on the asks slides, only noted on the coverage slide.
+const OWN_L2_KEYS = new Set(data.initiatives.flatMap((init) => init.capabilities.map((c) => c.key)));
+const ASKS = lib.splitOwnL2Asks(data.asks || { inbound: [], outbound: [] }, OWN_L2_KEYS);
 const HAS_ASKS = (ASKS.inbound || []).some(lib.isPlannedAsk);
 // One colour per REQUESTING pillar, in lib.askPillars() order, shared by the asks
 // plan slide and the dependencies slide. Like the plan's swimlane palette it
@@ -1758,14 +1849,23 @@ function buildDependencies(pres, asks) {
   });
 }
 
-lib
-  .overviewPages(data.initiatives, `${data.pillar} — Initiatives`)
-  .forEach((page) => buildOverview(deck, { page }));
+if (SPLIT.fallback) {
+  console.warn('warning: no initiative is the pillar\'s own, so the other-initiatives layout falls back to inline');
+}
+const OVERVIEW_TITLE = `${data.pillar} — Initiatives`;
+(SPLIT.layout === 'separate'
+  ? lib.overviewPagesWithBand(
+      SPLIT.owned,
+      lib.otherWorkRows(SPLIT.hosts, ASKS.inbound, SPLIT.owned.map((init) => init.color)),
+      OVERVIEW_TITLE
+    )
+  : lib.overviewPages(SPLIT.owned, OVERVIEW_TITLE)
+).forEach((page) => buildOverview(deck, { page }));
 
 buildPlan(deck, {
   title: `${data.pillar} — ${data.quarter}`,
   months: columns.labels,
-  initiatives: data.initiatives.map((init) => ({
+  initiatives: SPLIT.owned.map((init) => ({
     name: init.name,
     color: init.color,
     items: init.capabilities.flatMap((capability) =>
@@ -1776,6 +1876,19 @@ buildPlan(deck, {
 
 // Cross-pillar asks mirror the pillar's own slides: the asks roadmap follows the
 // pillar's roadmap slides, and the dependencies detail follows the L1 detail slides.
+const OTHER_TITLES = lib.otherInitiativeTitles(data.pillar, data.quarter);
+if (SPLIT.hosts.length) {
+  buildPlan(deck, {
+    title: OTHER_TITLES.roadmap,
+    months: hostColumns.labels,
+    initiatives: SPLIT.hosts.map((init) => ({
+      name: init.name,
+      eyebrow: init.key,
+      color: init.color,
+      items: init.capabilities.flatMap((capability) => itemsForCapability(capability, hostColumns, bounds)),
+    })),
+  });
+}
 if (HAS_ASKS) buildAskPlan(deck);
 
 const noBar = lib.capabilitiesWithoutBars(data.initiatives, bounds);
@@ -1784,16 +1897,22 @@ buildDatesNotSet(deck, {
   initiatives: data.initiatives,
 });
 
-data.initiatives.forEach((initiative) => {
+SPLIT.owned.forEach((initiative) => {
   lib.detailSlidesFor(initiative, 3, 4).forEach((page) => {
     buildDetail(deck, { initiative, page });
   });
 });
+if (SPLIT.hosts.length) {
+  const hosted = { name: OTHER_TITLES.detail };
+  lib.hostedDetailPages(SPLIT.hosts, hosted.name).forEach((page) => {
+    buildDetail(deck, { initiative: hosted, page });
+  });
+}
 
 buildDependencies(deck, ASKS);
 
 buildCoverage(deck, {
-  asks: data.asks,
+  asks: data.asks ? ASKS : undefined,
   bounds,
   excluded: data.excluded || {},
   // Undated and pre-quarter capabilities now draw a spanning bar, so this

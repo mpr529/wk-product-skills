@@ -156,6 +156,27 @@ test('planDependencyPages: a split card repeats its title, marked as continued',
   assert.ok(cards.slice(1).every((c) => c.cont && c.title === cards[0].title));
 });
 
+test('splitOwnL2Asks: an ask on one of our own L2s is not cross-pillar work', () => {
+  const asks = {
+    inbound: [ask({ key: 'A-1', l2_key: 'TPMO-33', asking_pillar: 'Financial Reporting' }), ask({ key: 'A-2' })],
+    outbound: [ask({ key: 'B-1' })],
+  };
+  const split = lib.splitOwnL2Asks(asks, new Set(['TPMO-33', 'TPMO-562']));
+  assert.deepStrictEqual(split.inbound.map((a) => a.key), ['A-2']);
+  assert.deepStrictEqual(split.own_l2.map((a) => a.key), ['A-1']);
+  assert.deepStrictEqual(split.outbound.map((a) => a.key), ['B-1']);
+  const lines = lib.askCoverageBlocks(split, BOUNDS).find((b) => b.heading.startsWith('Asks on our own L2s')).lines;
+  assert.deepStrictEqual(lines, ['A-1 — Financial Reporting on TPMO-33 · Activity Service queries at scale · In Discussion']);
+  // An own-L2 ask is never flagged at risk: it is not on the asks slides at all.
+  const risk = lib.askCoverageBlocks(split, BOUNDS).find((b) => b.heading === 'Asks at risk').lines;
+  assert.ok(risk.every((line) => !line.startsWith('A-1')));
+});
+
+test('splitOwnL2Asks: no own-L2 block when nothing matches', () => {
+  const split = lib.splitOwnL2Asks({ inbound: [ask()] }, new Set(['TPMO-1']));
+  assert.ok(!lib.askCoverageBlocks(split, BOUNDS).some((b) => b.heading.startsWith('Asks on our own L2s')));
+});
+
 function block(blocks, heading) {
   return blocks.find((b) => b.heading.startsWith(heading)).lines;
 }

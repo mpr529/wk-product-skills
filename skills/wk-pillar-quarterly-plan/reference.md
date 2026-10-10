@@ -43,6 +43,19 @@ into a presentable deck is manual. This skill reads Jira and produces the deck.
    not read from `excluded`, so a capability that somehow still draws nothing
    can be listed there.
 
+When some of the Pillar's L2s sit under L1s it does not own and the user chose
+the `separate` layout (the default), those L1s leave the slides above and get:
+
+- An **Also delivering outside our initiatives** band closing the overview: a row
+  per host L1 (its name, then our L2s under it) and a row per pillar we deliver L3s
+  to. It shares the last overview page only when every row fits there; otherwise
+  it takes a `(cont.)` page of its own.
+- An **our L2s under other initiatives** roadmap right after the Pillar's own, with
+  a lane per host L1 headed by its key.
+- One shared detail section after the Pillar's L1 detail slides, four cards a
+  page, each card naming its host L1. There is no Vision header: the host's
+  Vision is not the Pillar's to present.
+
 When the deck has cross-pillar asks (SKILL.md Step 2b), two slides mirror the
 pillar's own:
 
@@ -122,6 +135,34 @@ the grouped deck with rclone and has Drive convert it on upload. rclone is used
 rather than the Drive MCP because the MCP takes uploads inline as base64, and a
 branded deck is too large to pass through a tool call reliably.
 
+## L2s under other initiatives
+
+An L1 is the Pillar's own when it carries the Pillar's label. `parse_jira.py` sets
+`owned` on every initiative and lists the Pillar's own L1s first, so they take the
+first swimlane colours.
+
+| Rule | Behaviour |
+| ---- | --------- |
+| Ownership | Explicit `owned` on the `jira_raw.json` initiative wins (`true`/`false`, or those words as strings; anything else is warned and ignored); else the L1's `labels` contain `label` (case-insensitive); with no `label`, every L1 is owned |
+| Labels not fetched | An L1 with no `labels` field is treated as owned and warned — a missing field is never read as "not ours" |
+| Nothing owned | With no explicit `owned` flags and no fetched L1 carrying the label, every L1 is treated as owned and the report warns (a wrong label, or a Pillar that labels only Epics). When the Pillar's labelled L1s were all excluded, or every L1 is flagged `owned: false`, ownership is kept, the report says why, and the deck draws the hosts inline |
+| Host L1 status | A host L1's own status does not exclude it: our L2s under it keep their own status check, and the report notes the host's status |
+| Two parents | An L2 under one of our L1s and a host, or under two hosts, is shown once — under ours, else the first host — and warned. A host left with nothing is listed under initiatives with no eligible capabilities. Two of our own L1s sharing an L2 is left as it was |
+| Order and colour | Our own L1s first, then hosts, each in Jira order, in both layouts; colours follow that order. A host's band row is drawn neutral when an own L1 on the overview shows its colour |
+| Columns | The Pillar's roadmap and the host roadmap resolve their month columns separately, so a host L2 dated after the quarter adds `Later` only to the host roadmap |
+| Band | Only in `separate` with at least one host L1; then it also lists the pillars we deliver L3s to. A Pillar with asks but no hosts gets no band |
+| Layout | `other_initiatives` in `jira_raw.json`, `separate` or `inline`; anything else is warned and ignored. Unset, the deck uses `separate`, and the parse report asks for a choice |
+| No own L1 at render time | `separate` falls back to `inline` with a warning rather than open on an empty overview and roadmap |
+| Band overflow | A dedicated band page shows as many rows as fit and ends with `+N more`; a band sharing a page is never cut short |
+| Asks | An ask on one of our L2s under a host L1 is still our own L2: it is left off the asks slides, as for any own L2 |
+
+## Left out by request
+
+A capability listed under the Pillar in `pillar_config.md`'s "Left out by request"
+table goes into `jira_raw.json` as `exclude`. `parse_jira.py` drops it before any
+other rule and records it in `excluded.capabilities_by_request` with the reason; the
+coverage slide shows that block only when it is non-empty.
+
 ## Cross-pillar asks
 
 Source: the P&T Pillar-to-Pillar Asks list (see
@@ -142,6 +183,7 @@ skipped with a warning.
 | Dependency Ticket | Must be one Jira key; anything else (`A-1, A-2`) is kept as `ticket_raw`, not linked, warned |
 | Need-By | `YYYY-MM-DD` only; otherwise treated as none, warned. The Jira due date is shown as "Jira due", never as a need-by |
 | Bar month | Latest need-by of the L2's asks; none → spans badged `TBD`; all before the quarter → spans badged `Late` and listed at risk; after the quarter → `Later` column on the asks slide only |
+| Own L2 | An inbound ask on an L2 already on this Pillar's roadmap is this Pillar's own work: it is left off both asks slides and listed on the coverage slide instead |
 | At risk | Planned ask with no ticket; need-by before the quarter; Committed but Jira status category "To Do"; no Jira assignee (only when the Jira lookup ran) |
 
 The dependencies slide deliberately omits Jira status, assignee and priority:
@@ -173,3 +215,6 @@ they are only shown where they signal risk, on the coverage slide.
 | `parse_asks.py` exits 3, `no row names '…'` | The Pillar is spelled differently in the asks list (e.g. `Data Foundation` vs `Data Foundations`), or it has no asks at all | Show the user the printed names and ask which is theirs, then record it in `pillar_config.md`. If none is theirs, continue without the asks section and say so |
 | `parse_asks.py` exits 2, `missing column(s)` | The Asks tab's header row changed or was not in the first five rows of the range read | Re-read the whole tab; if a header was renamed, update `COLUMNS` in `parse_asks.py` |
 | The asks section is missing from the deck | No Committed / In Discussion inbound asks, or Step 2b was skipped | Check the `parse_asks.py` report; unplanned asks are on the coverage slide |
+| Another team's L1 shows as one of the Pillar's initiatives | `label` missing from `jira_raw.json`, the L1 carries the Pillar's label, or the layout is `inline` | Add `label`, set `"owned": false` on that initiative, or choose `separate` |
+| One of the Pillar's own L1s shows under "other initiatives" | The L1 does not carry the Pillar's label in Jira | Add the label in Jira, or set `"owned": true` on that initiative in `jira_raw.json` |
+| Parse warns `no included initiative carries the pillar label` | The label in `pillar_config.md` is wrong, or this Pillar labels Epics but not L1s | Confirm the label with the user; for a Pillar with no L1s of its own, use `inline` |

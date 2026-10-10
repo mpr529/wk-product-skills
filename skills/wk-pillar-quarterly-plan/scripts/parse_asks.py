@@ -57,7 +57,14 @@ HEADER_SEARCH_ROWS = 5
 # The ask statuses the sheet uses, by normalized spelling. Committed and In
 # Discussion are the planned ones; generate-lib.js PLANNED_ASK_STATUSES holds the
 # same two and decides what is drawn. Anything else is kept verbatim and warned.
-KNOWN_STATUSES = {"committed": "Committed", "in discussion": "In Discussion", "new": "New"}
+KNOWN_STATUSES = {
+    "committed": "Committed",
+    "in discussion": "In Discussion",
+    "new": "New",
+    "not committed": "Not Committed",
+}
+# Ticket cells that mean "no ticket yet", not a malformed key.
+NO_TICKET_WORDS = {"tbd", "n/a", "na", "none", "-", "—", "tbc"}
 NO_STATUS = "(no status)"
 
 
@@ -159,7 +166,8 @@ def build_asks(sheet, pillar, quarter, jira=None):
         if not (is_inbound or is_outbound):
             continue
         named = True
-        label = cell("key") or f"row {number}"
+        # Name warnings by the ticket only when it is one: "TBD" is not a label.
+        label = cell("key").upper() if JIRA_KEY_RE.match(cell("key").upper()) else f"row {number}"
 
         raw_quarter = cell("quarter")
         if raw_quarter:
@@ -185,6 +193,12 @@ def build_asks(sheet, pillar, quarter, jira=None):
 
         ask = {field: (cell(field) or None) for field in COLUMNS}
         ask["row"] = number
+        # Jira keys are upper case; the sheet sometimes is not ("tpmo-36").
+        for field in ("key", "l1_key", "l2_key"):
+            if ask[field] and JIRA_KEY_RE.match(ask[field].upper()):
+                ask[field] = ask[field].upper()
+        if ask["key"] and norm(ask["key"]) in NO_TICKET_WORDS:
+            ask["key"] = None
 
         status = KNOWN_STATUSES.get(norm(ask["status"]))
         if status:

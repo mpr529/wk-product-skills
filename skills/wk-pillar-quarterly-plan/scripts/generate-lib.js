@@ -346,6 +346,174 @@ function overviewPages(initiatives, title, opts = {}) {
   }));
 }
 
+// ---------------------------------------------------------------------------
+// Work under other initiatives
+//
+// An L1 the pillar does not own (parse_jira.py `owned: false`) is on the plan only
+// because one of the pillar's L2s sits under it. Two layouts, chosen by the user
+// and carried as pillar_data.json `other_initiatives`:
+//
+// - 'separate' (default): the overview's cards and the pillar's roadmap hold only
+//   the pillar's own L1s. The overview closes with a band naming the work done
+//   outside them. The host L1s get their own roadmap slide, and their L2s share
+//   one detail section whose cards name the host instead of showing a host
+//   Vision header. Another team's L1 never reads as one of ours.
+// - 'inline': every L1 is drawn as one of the pillar's initiatives, as before
+//   `owned` existed.
+
+const OTHER_INITIATIVE_LAYOUTS = ['separate', 'inline'];
+const DEFAULT_OTHER_INITIATIVES = 'separate';
+
+// { layout, owned, hosts }. layout is 'none' when every L1 is the pillar's own.
+// 'separate' needs at least one L1 of the pillar's own to lead with; without one
+// it falls back to 'inline' (fallback: true) rather than open on empty slides.
+function splitInitiatives(data) {
+  const all = (data && data.initiatives) || [];
+  const hosts = all.filter((init) => init.owned === false && (init.capabilities || []).length > 0);
+  if (!hosts.length) return { layout: 'none', owned: all, hosts: [], fallback: false };
+  const owned = all.filter((init) => !hosts.includes(init));
+  const chosen = OTHER_INITIATIVE_LAYOUTS.includes(data.other_initiatives)
+    ? data.other_initiatives
+    : DEFAULT_OTHER_INITIATIVES;
+  if (chosen === 'inline' || !owned.length) {
+    return { layout: 'inline', owned: all, hosts: [], fallback: chosen !== 'inline' };
+  }
+  return { layout: 'separate', owned, hosts, fallback: false };
+}
+
+// The overview band's rows: one per host L1 (its name, then our L2s under it),
+// then one per pillar we deliver L3s to (planned inbound asks only).
+//
+// A host row takes its L1's swimlane colour, linking it to the host roadmap,
+// unless one of the pillar's own L1s on the overview has that colour (the
+// palette cycles after four); it is then null and drawn neutral.
+function otherWorkRows(hosts, inbound, ownColors = []) {
+  const taken = new Set(ownColors);
+  const rows = (hosts || []).map((init) => ({
+    kind: 'host',
+    key: init.key,
+    color: taken.has(init.color) ? null : init.color,
+    eyebrow: init.name || init.key,
+    text: (init.capabilities || []).map((c) => [c.name, c.key && `(${c.key})`].filter(Boolean).join(' ')).join('  ·  '),
+  }));
+  askPillars(inbound).forEach((pillar) => {
+    const l2s = [];
+    (inbound || [])
+      .filter((a) => isPlannedAsk(a) && a.asking_pillar === pillar)
+      .forEach((a) => {
+        const name = a.l2_name || a.l2_key || NO_L2;
+        if (!l2s.includes(name)) l2s.push(name);
+      });
+    rows.push({
+      kind: 'asks',
+      pillar,
+      eyebrow: `Supporting ${pillar || 'another pillar'}`,
+      text: `our L3s on ${l2s.join('  ·  ')}`,
+    });
+  });
+  return rows;
+}
+
+const OTHER_BAND_HEAD_H = 0.34;
+const OTHER_BAND_ROW_H = 0.42;
+const OTHER_BAND_GAP = 0.1;
+// Cards sharing a page with the band keep at least this height (three lines of
+// Vision) rather than the bare readable minimum.
+const OTHER_BAND_CARD_MIN_H = 1.2;
+
+// How many band rows fit in `maxH`; when not all do, the last slot becomes a
+// "+N more" row so nothing is dropped silently. `height` is the band's full
+// height including its heading. null when not even one row fits.
+function otherBandLayout(rows, maxH) {
+  const list = rows || [];
+  if (!list.length) return { rows: [], more: 0, height: 0 };
+  const slot = OTHER_BAND_ROW_H + OTHER_BAND_GAP;
+  const fit = Math.floor((maxH - OTHER_BAND_HEAD_H + 1e-9) / slot);
+  if (fit < 1) return null;
+  const shown = list.length <= fit ? list : list.slice(0, fit - 1);
+  const more = list.length - shown.length;
+  return { rows: shown, more, height: OTHER_BAND_HEAD_H + (shown.length + (more ? 1 : 0)) * slot };
+}
+
+// Overview pages for the 'separate' layout: the pillar's own L1 cards, with the
+// band of outside work under the LAST page's cards when every row fits there
+// with those cards still OTHER_BAND_CARD_MIN_H tall. Otherwise the band gets a
+// "(cont.)" page of its own, where it has the full height: a shared band is never
+// cut down to a "+N more" stub.
+function overviewPagesWithBand(owned, rows, title, opts = {}) {
+  const pages = overviewPages(owned, title, opts);
+  if (!rows || !rows.length) return pages;
+  const top = opts.top !== undefined ? opts.top : OVERVIEW_TOP;
+  const bottom = opts.bottom !== undefined ? opts.bottom : OVERVIEW_BOTTOM;
+  const gap = opts.gap !== undefined ? opts.gap : OVERVIEW_CARD_GAP;
+  const last = pages[pages.length - 1];
+  if (last) {
+    const k = last.initiatives.length;
+    const room = bottom - top - k * OTHER_BAND_CARD_MIN_H - k * gap;
+    const band = otherBandLayout(rows, room);
+    if (band && !band.more) {
+      last.cardH = overviewCardHeight(k, { ...opts, bottom: bottom - band.height });
+      // Directly under the cards: a sparse page keeps the band next to them
+      // rather than pinned to the bottom.
+      last.band = { ...band, top: top + k * last.cardH + (k - 1) * gap + OTHER_BAND_GAP };
+      return pages;
+    }
+  }
+  pages.push({
+    title: pages.length ? `${title} (cont.)` : title,
+    isContinuation: pages.length > 0,
+    initiatives: [],
+    cardH: 0,
+    band: { ...otherBandLayout(rows, bottom - top), top },
+  });
+  return pages;
+}
+
+// Slide titles for the host L1 slides. The roadmap title is 28pt across the
+// full width and a "(cont.)" may follow it, so a long pillar name drops "our
+// L2s" rather than wrap into the month headers.
+const OTHER_TITLE_MAX_CHARS = 60;
+function otherInitiativeTitles(pillar, quarter) {
+  const full = `${pillar} — ${quarter}: our L2s under other initiatives`;
+  return {
+    roadmap: full.length <= OTHER_TITLE_MAX_CHARS ? full : `${pillar} — ${quarter}: under other initiatives`,
+    detail: `${pillar} — our L2s under other initiatives`,
+  };
+}
+
+// Detail pages for the pillar's L2s under other L1s: one shared section, four
+// cards a page, no Vision header (the host's Vision is not the pillar's to
+// present). Each capability carries `hostL1` so its card can name the host.
+function hostedDetailPages(hosts, title) {
+  const capabilities = (hosts || []).flatMap((init) =>
+    (init.capabilities || []).map((c) => ({
+      ...c,
+      hostL1: { key: init.key, name: init.name, url: init.url },
+    }))
+  );
+  // Four cards a page; a lone leftover is folded back by starting with three.
+  const first = capabilities.length > 4 && capabilities.length % 4 === 1 ? 3 : 4;
+  return detailSlidesFor({ name: title, capabilities }, first, 4).map((page) => ({
+    ...page,
+    showHeader: false,
+    headerVision: '',
+  }));
+}
+
+// A hosted card's title line: our L2's name, then the L1 that hosts it. The host
+// gives way first, down to just its key, so the L2 name keeps its room; only then
+// is the name shortened. Widths use the deck's one character estimate.
+function hostedCardTitle(name, host, boxW, nameFont = 13, hostFont = 10) {
+  const width = (text, font) => (String(text).length * font * CHAR_W_RATIO) / 72;
+  const full = host.name ? `   under ${host.name} (${host.key})` : `   under ${host.key}`;
+  const short = `   under ${host.key}`;
+  const nameText = String(name || '');
+  const hostText = width(nameText, nameFont) + width(full, hostFont) <= boxW ? full : short;
+  const nameRoom = Math.max(0.5, boxW - width(hostText, hostFont));
+  const maxChars = Math.max(4, Math.floor((nameRoom * 72) / (nameFont * CHAR_W_RATIO)));
+  return { name: truncate(nameText, maxChars), host: hostText };
+}
+
 
 
 function detailSource(primary, raw) {
@@ -1183,6 +1351,20 @@ function planDependencyPages(sections, opts = {}) {
   return pages;
 }
 
+// Moves inbound asks whose asking L2 is one of this pillar's own L2s (it is on the
+// pillar's roadmap already) into `own_l2`, so the asks slides do not show the same
+// L2 twice. `ownKeys` is a Set of the deck's capability keys.
+function splitOwnL2Asks(asks, ownKeys) {
+  const inbound = (asks && asks.inbound) || [];
+  const isOwn = (a) => !!a.l2_key && ownKeys.has(a.l2_key);
+  return {
+    ...asks,
+    inbound: inbound.filter((a) => !isOwn(a)),
+    own_l2: inbound.filter(isOwn),
+    outbound: (asks && asks.outbound) || [],
+  };
+}
+
 // Coverage-slide blocks for asks. Checks that need Jira data only run for asks
 // whose L3 was looked up (`jira_status` set), so a run without the Jira step does
 // not flag every ask as unassigned. `bounds` dates the overdue check.
@@ -1220,6 +1402,16 @@ function askCoverageBlocks(asks, bounds) {
         return out;
       }),
     },
+    ...((asks.own_l2 || []).length
+      ? [
+          {
+            heading: 'Asks on our own L2s (on our roadmap, not repeated)',
+            lines: asks.own_l2.map(
+              (a) => `${askRef(a)} — ${joinParts([`${a.asking_pillar || '?'} on ${a.l2_key}`, a.ask, a.status])}`
+            ),
+          },
+        ]
+      : []),
     {
       heading: 'Our asks of other pillars',
       lines: outbound.map((a) => {
@@ -1232,6 +1424,19 @@ function askCoverageBlocks(asks, bounds) {
 }
 
 module.exports = {
+  OTHER_INITIATIVE_LAYOUTS,
+  DEFAULT_OTHER_INITIATIVES,
+  OTHER_BAND_HEAD_H,
+  OTHER_BAND_ROW_H,
+  OTHER_BAND_GAP,
+  OTHER_BAND_CARD_MIN_H,
+  splitInitiatives,
+  otherWorkRows,
+  otherBandLayout,
+  overviewPagesWithBand,
+  otherInitiativeTitles,
+  hostedDetailPages,
+  hostedCardTitle,
   PLANNED_ASK_STATUSES,
   isPlannedAsk,
   shortDate,
@@ -1248,6 +1453,7 @@ module.exports = {
   DEPENDENCY_CARD_HEAD_H,
   DEPENDENCY_ROW_H,
   askCoverageBlocks,
+  splitOwnL2Asks,
   MONTH_ABBR,
   quarterBounds,
   assertMonthsMatch,

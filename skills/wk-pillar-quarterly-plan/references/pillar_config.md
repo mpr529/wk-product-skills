@@ -74,3 +74,24 @@ For a Pillar not listed, try the deck's Pillar name. If `parse_asks.py` exits 3 
 prints every pillar name the sheet uses: ask the user which one is theirs, then
 offer to add the row here, the same way as a newly confirmed label.
 
+## L2s under other initiatives
+
+How a Pillar wants its L2s under L1s it does not own shown (SKILL.md Inputs):
+`separate` or `inline`. Copy the value into `jira_raw.json` as
+`"other_initiatives"`, and each ownership override onto that initiative's entry as
+`"owned": true` / `false`. Ask the first time the parse report lists such L1s, and
+add a row only when the user agrees to have the answer remembered.
+
+| Pillar | Layout | Ownership overrides | Recorded |
+| ------ | ------ | ------------------- | -------- |
+
+## Left out by request
+
+Capabilities the user asked to keep out of a Pillar's deck. Copy them into
+`jira_raw.json` as `"exclude": [{"key": "...", "reason": "..."}]`; `parse_jira.py`
+drops them and the coverage slide lists them with the reason. Add a row only when
+the user asks, and remove it when they say the capability is back in scope.
+
+| Pillar           | Capability | Reason                              | Requested  |
+| ---------------- | ---------- | ----------------------------------- | ---------- |
+| Data Foundations | TPMO-993   | Snowflake Shared Table GA — not relevant in 2026 Q4 | 2026-10-09 |

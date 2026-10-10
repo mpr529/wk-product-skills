@@ -832,6 +832,197 @@ class TestBuildPillarData(unittest.TestCase):
             self.assertEqual(len(matching), 1, (slot, warnings))
 
 
+class TestExcludeByRequest(unittest.TestCase):
+    def _raw(self, exclude):
+        raw = {
+            "pillar": "Data Foundations",
+            "quarter": "2026 Q4",
+            "initiatives": [
+                dict(
+                    _issue("TPMO-240", "Non-Initiative", "In Progress", "h2. Vision\nv"),
+                    capabilities=[
+                        _issue("TPMO-993", "Snowflake Shared Table GA", "Not Started", "h2. Scope\ns"),
+                        _issue("TPMO-1466", "CDC Modernization", "In Progress", "h2. Scope\ns"),
+                    ],
+                )
+            ],
+        }
+        if exclude is not None:
+            raw["exclude"] = exclude
+        return raw
+
+    def test_excluded_capability_is_dropped_and_listed_with_its_reason(self):
+        data = pj.build_pillar_data(self._raw([{"key": "tpmo-993", "reason": "not relevant this quarter"}]))
+        keys = [c["key"] for c in data["initiatives"][0]["capabilities"]]
+        self.assertEqual(keys, ["TPMO-1466"])
+        self.assertEqual(
+            data["excluded"]["capabilities_by_request"],
+            [{"initiative": "TPMO-240", "key": "TPMO-993", "name": "Snowflake Shared Table GA",
+              "status": "Not Started", "reason": "not relevant this quarter"}],
+        )
+        # It is not double-counted as undated, and not as excluded by status.
+        self.assertNotIn("TPMO-993", [c["key"] for c in data["excluded"]["capabilities_without_dates"]])
+        self.assertEqual(data["excluded"]["capabilities_by_status"], [])
+
+    def test_key_is_always_present(self):
+        self.assertEqual(pj.build_pillar_data(self._raw(None))["excluded"]["capabilities_by_request"], [])
+
+    def test_excluding_every_capability_drops_the_initiative_as_having_none(self):
+        data = pj.build_pillar_data(self._raw([{"key": "TPMO-993"}, {"key": "TPMO-1466"}]))
+        self.assertEqual(data["initiatives"], [])
+        self.assertEqual([e["key"] for e in data["excluded"]["initiatives_no_capabilities"]], ["TPMO-240"])
+        self.assertEqual({e["reason"] for e in data["excluded"]["capabilities_by_request"]}, {"left out by request"})
+
+
+class TestOwnership(unittest.TestCase):
+    """L1s the pillar does not own, which only host its L2s (reference.md "Work
+    under other initiatives")."""
+
+    def _raw(self, label="data_foundation", **extra):
+        def init(key, name, labels, **flags):
+            issue = dict(
+                _issue(key, name, "In Progress", "h2. Vision\nv", labels=labels),
+                capabilities=[_issue(key + "1", name + " cap", "In Progress", "h2. Scope\ns")],
+            )
+            issue.update(flags)
+            return issue
+
+        raw = {
+            "pillar": "Data Foundations",
+            "quarter": "2026 Q4",
+            "initiatives": [
+                init("TPMO-240", "Non-Initiative", []),
+                init("TPMO-1270", "Analytics Repositories", ["Data_Foundation", "platform"]),
+                init("TPMO-1436", "Optimize UX", ["ux"]),
+                init("TPMO-35", "Structured Data", ["data_foundation"]),
+            ],
+        }
+        if label is not None:
+            raw["label"] = label
+        raw.update(extra)
+        return raw
+
+    def _owned(self, data):
+        return [(init["key"], init["owned"]) for init in data["initiatives"]]
+
+    def test_owned_by_label_case_insensitively_and_own_l1s_first(self):
+        data = pj.build_pillar_data(self._raw())
+        self.assertEqual(
+            self._owned(data),
+            [("TPMO-1270", True), ("TPMO-35", True), ("TPMO-240", False), ("TPMO-1436", False)],
+        )
+        # Colours follow the new order: the pillar's own lanes take the first ones.
+        self.assertEqual([init["color"] for init in data["initiatives"]], [0, 1, 2, 3])
+        self.assertEqual(data["label"], "data_foundation")
+
+    def test_no_label_means_every_l1_is_owned_in_jira_order(self):
+        data = pj.build_pillar_data(self._raw(label=None))
+        self.assertEqual(
+            self._owned(data),
+            [("TPMO-240", True), ("TPMO-1270", True), ("TPMO-1436", True), ("TPMO-35", True)],
+        )
+        self.assertIsNone(data["label"])
+
+    def test_explicit_owned_flag_wins_over_the_label(self):
+        raw = self._raw()
+        raw["initiatives"][0]["owned"] = True  # TPMO-240, unlabelled
+        raw["initiatives"][1]["owned"] = False  # TPMO-1270, labelled
+        owned = dict(self._owned(pj.build_pillar_data(raw)))
+        self.assertTrue(owned["TPMO-240"])
+        self.assertFalse(owned["TPMO-1270"])
+
+    def test_labels_not_fetched_is_never_read_as_unlabelled(self):
+        raw = self._raw()
+        del raw["initiatives"][2]["fields"]["labels"]  # TPMO-1436
+        data = pj.build_pillar_data(raw)
+        self.assertTrue(dict(self._owned(data))["TPMO-1436"])
+        self.assertTrue(any("TPMO-1436: no labels field" in w for w in data["warnings"]))
+
+    def test_nothing_owned_falls_back_to_all_owned_with_a_warning(self):
+        data = pj.build_pillar_data(self._raw(label="sm"))
+        self.assertTrue(all(owned for _, owned in self._owned(data)))
+        self.assertTrue(any("no fetched initiative carries the pillar label 'sm'" in w for w in data["warnings"]))
+
+    def test_own_l1_excluded_by_status_does_not_promote_the_hosts(self):
+        raw = self._raw()
+        for issue in raw["initiatives"]:
+            if issue["key"] in ("TPMO-1270", "TPMO-35"):
+                issue["fields"]["status"] = {"name": "Done"}
+        data = pj.build_pillar_data(raw)
+        self.assertEqual(self._owned(data), [("TPMO-240", False), ("TPMO-1436", False)])
+        self.assertTrue(any("every initiative carrying 'data_foundation' is excluded" in w for w in data["warnings"]))
+
+    def test_explicit_owned_false_everywhere_is_honoured(self):
+        raw = self._raw(label=None)
+        for issue in raw["initiatives"]:
+            issue["owned"] = False
+        data = pj.build_pillar_data(raw)
+        self.assertTrue(all(not owned for _, owned in self._owned(data)))
+        self.assertTrue(any('marked "owned": false' in w for w in data["warnings"]))
+
+    def test_owned_as_a_string_is_read_and_anything_else_is_warned(self):
+        raw = self._raw()
+        raw["initiatives"][0]["owned"] = "True"  # TPMO-240
+        raw["initiatives"][2]["owned"] = "maybe"  # TPMO-1436, falls back to its label
+        data = pj.build_pillar_data(raw)
+        owned = dict(self._owned(data))
+        self.assertTrue(owned["TPMO-240"])
+        self.assertFalse(owned["TPMO-1436"])
+        self.assertTrue(any("TPMO-1436: \"owned\" is 'maybe'" in w for w in data["warnings"]))
+
+    def test_a_host_l1_status_does_not_drop_our_l2s(self):
+        raw = self._raw()
+        raw["initiatives"][2]["fields"]["status"] = {"name": "Closed"}  # TPMO-1436, a host
+        data = pj.build_pillar_data(raw)
+        self.assertIn("TPMO-1436", [init["key"] for init in data["initiatives"]])
+        self.assertEqual(data["excluded"]["initiatives_by_status"], [])
+        self.assertTrue(any("TPMO-1436 Optimize UX is Closed, but it is not the pillar's own" in w for w in data["warnings"]))
+
+    def test_an_l2_under_an_own_l1_and_a_host_is_shown_once_under_ours(self):
+        raw = self._raw()
+        shared = _issue("TPMO-777", "Shared", "In Progress", "h2. Scope\ns")
+        raw["initiatives"][0]["capabilities"].append(copy.deepcopy(shared))  # TPMO-240, a host
+        raw["initiatives"][3]["capabilities"].append(copy.deepcopy(shared))  # TPMO-35, ours
+        data = pj.build_pillar_data(raw)
+        parents = [init["key"] for init in data["initiatives"] if "TPMO-777" in [c["key"] for c in init["capabilities"]]]
+        self.assertEqual(parents, ["TPMO-35"])
+        self.assertTrue(any("TPMO-777 sits under TPMO-35 and TPMO-240" in w for w in data["warnings"]))
+
+    def test_an_l2_under_two_own_l1s_is_left_as_it_was(self):
+        raw = self._raw(label=None)
+        shared = _issue("TPMO-777", "Shared", "In Progress", "h2. Scope\ns")
+        raw["initiatives"][1]["capabilities"].append(copy.deepcopy(shared))
+        raw["initiatives"][3]["capabilities"].append(copy.deepcopy(shared))
+        data = pj.build_pillar_data(raw)
+        self.assertEqual(sum("TPMO-777" in [c["key"] for c in i["capabilities"]] for i in data["initiatives"]), 2)
+
+    def test_a_host_left_with_only_duplicates_is_dropped_and_reported(self):
+        raw = self._raw()
+        raw["initiatives"][0]["capabilities"] = copy.deepcopy(raw["initiatives"][3]["capabilities"])  # TPMO-240 holds only TPMO-35's L2
+        data = pj.build_pillar_data(raw)
+        self.assertNotIn("TPMO-240", [init["key"] for init in data["initiatives"]])
+        self.assertIn("TPMO-240", [e["key"] for e in data["excluded"]["initiatives_no_capabilities"]])
+
+    def test_layout_is_validated_and_passed_through(self):
+        self.assertIsNone(pj.build_pillar_data(self._raw())["other_initiatives"])
+        self.assertEqual(pj.build_pillar_data(self._raw(other_initiatives=" Inline "))["other_initiatives"], "inline")
+        data = pj.build_pillar_data(self._raw(other_initiatives="sideways"))
+        self.assertIsNone(data["other_initiatives"])
+        self.assertTrue(any("other_initiatives 'sideways'" in w for w in data["warnings"]))
+
+    def test_report_names_the_host_l1s_and_asks_for_a_layout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raw_path, out_path = Path(tmp) / "raw.json", Path(tmp) / "out.json"
+            raw_path.write_text(json.dumps(self._raw()), encoding="utf-8")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(pj.main(["parse_jira.py", str(raw_path), str(out_path)]), 0)
+        report = err.getvalue()
+        self.assertIn("other initiatives: 2 L1s are not the pillar's own", report)
+        self.assertIn("TPMO-240 Non-Initiative, TPMO-1436 Optimize UX", report)
+        self.assertIn("not chosen — ask the user", report)
+
+
 class TestMain(unittest.TestCase):
     """Stdlib-only coverage of the CLI entry point (Finding 7)."""
 

@@ -3,6 +3,8 @@
   "quarter": "2026 Q4",
   "months": ["Oct", "Nov", "Dec"],
   "generated": "2026-09-29",
+  "label": null,
+  "other_initiatives": null,
   "initiatives": [
     {
       "key": "TPMO-30",
@@ -10,6 +12,7 @@
       "name": "AI Platform",
       "status": "In Progress",
       "color": 0,
+      "owned": true,
       "vision": "Workiva is where finance and compliance teams trust AI to act for them, because every action is capable, secure and explainable.",
       "vision_raw": "Workiva is the platform where enterprise finance and compliance teams trust AI to act on their behalf.",
       "capabilities": [
@@ -175,6 +178,7 @@
       "url": "https://jira.atl.workiva.net/browse/TPMO-32",
       "name": "Intelligent Orchestration",
       "status": "Scoping",
+      "owned": true,
       "vision": "Complex reporting workflows that used to need human coordination run as coordinated agents.",
       "vision_raw": "Complex financial and reporting workflows handled by specialized agents working together.",
       "capabilities": [
@@ -289,7 +293,8 @@
         "name": "Dev E2E Evaluation",
         "status": "Discovery"
       }
-    ]
+    ],
+    "capabilities_by_request": []
   },
   "warnings": []
 }

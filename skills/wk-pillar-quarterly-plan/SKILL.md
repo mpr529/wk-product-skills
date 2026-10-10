@@ -114,6 +114,17 @@ Ask for whatever the user did not give:
 - **Cross-pillar asks** — on by default: Step 2b reads the P&T Pillar-to-Pillar
   Asks list for the Pillar. Skip it only when the user says so, or when the Google
   Sheets connector is unavailable (say the asks section was skipped).
+- **L2s under other teams' L1s** — ask only when it applies: the user raises it,
+  or the Step 2 parse report prints an `other initiatives:` line. Some of a
+  Pillar's L2s can sit under an L1 it does not own (a company-wide L1, or another
+  pillar's). Offer two layouts, using the Pillar's recorded answer in
+  [`pillar_config.md`](references/pillar_config.md#l2s-under-other-initiatives)
+  instead of asking when there is one:
+  - **separate** (recommended) — the overview cards, the roadmap and the per-L1
+    detail slides hold only the Pillar's own L1s. The host L1s get a roadmap slide
+    of their own and one shared detail section whose cards name the host, and the
+    overview closes with an "Also delivering outside our initiatives" band.
+  - **inline** — every L1 is drawn as one of the Pillar's initiatives.
 
 ## Step 1 — Fetch from Jira
 
@@ -162,7 +173,7 @@ not switch unless the user says the label is on the Capabilities (Epics).
   5. Still pass every status through. `parse_jira.py` filters, and the coverage
      slide reports what it dropped.
 
-For each Initiative read `summary, status, description, issuelinks`. Capabilities
+For each Initiative read `summary, status, description, issuelinks, labels`. Capabilities
 are the `inwardIssue` entries on `issuelinks` where `type.name == "Contents"`.
 Batch-fetch every capability with `summary, status, description, issuetype,
 customfield_39724, customfield_39725`.
@@ -171,12 +182,16 @@ customfield_39724, customfield_39725`.
 link points at something that is not an Epic. It keeps the issue either way, so
 a raw file written without the field still parses.
 
-Write `jira_raw.json` verbatim — no interpretation at this stage:
+Write `jira_raw.json` verbatim — no interpretation at this stage — plus the Pillar's
+`exclude` list from [pillar_config.md](references/pillar_config.md#left-out-by-request),
+its `label` when it resolved by label, and its `other_initiatives` layout once
+chosen (see Inputs):
 
 ```json
 {
   "pillar": "Intelligence",
   "quarter": "2026 Q4",
+  "label": "pxf",
   "initiatives": [
     { "key": "TPMO-30", "fields": { "...": "..." },
       "capabilities": [ { "key": "TPMO-403", "fields": { "...": "..." } } ] }
@@ -186,6 +201,25 @@ Write `jira_raw.json` verbatim — no interpretation at this stage:
 
 Include every initiative and every capability you found, in any status —
 `parse_jira.py` does the status filtering so the coverage slide can report it.
+
+`parse_jira.py` treats an L1 as the Pillar's own when it carries `label`. With
+no `label` every L1 is the Pillar's own.
+
+**L1s that only host the Pillar's L2s.** Only the Capability-label path brings
+them in: a labelled Epic's parent that lacks the label.
+
+- A Pillar labelled on both levels (`pillar_config.md` says "also on
+  Capabilities") runs both paths and merges them. Take the labelled L1s with all
+  their children, then each labelled Epic whose parent is not already in the
+  file, nested under that parent.
+- Under a host L1, include only the Pillar's labelled Epics, never its other
+  children: those are another team's L2s.
+- When the user names an L1 that hosts some of their L2s, fetch it, set
+  `"owned": false` on its entry, and nest only the L2s they name. `"owned":
+  true` does the opposite for an unlabelled L1 they say is theirs. Use any
+  ownership overrides recorded in `pillar_config.md`.
+- A Pillar that labels only its Epics: leave `label` out. None of its L1s would
+  carry it, every run would warn, and its L1s are drawn as its own either way.
 
 **Append to the file as you fetch; never transcribe at the end.** MCP results
 come back inline in the conversation, and a batch of capability descriptions is
@@ -212,6 +246,17 @@ python3 scripts/parse_jira.py jira_raw.json pillar_data.json
 
 Read the parse report on stderr. Every `warning:` line is a Jira data problem worth
 mentioning to the user — do not silently ignore them.
+
+When the report prints `other initiatives: N L1s are not the pillar's own …
+Layout: not chosen`, ask the user how to show them (Inputs: separate or inline),
+naming the L1s it lists — before Step 2b. Write the answer into `jira_raw.json`
+as `"other_initiatives"`, re-run this step, and offer to record it in
+[`pillar_config.md`](references/pillar_config.md#l2s-under-other-initiatives).
+Re-running this step rewrites `pillar_data.json` and drops its asks, so if 2b
+already ran, run it again. Left unset, the deck uses `separate`. If the report
+warns `no fetched initiative carries the pillar label`, the label is probably
+wrong, or the Pillar labels only its Epics: confirm with the user before
+building.
 
 ### Step 2b — Cross-pillar asks
 
@@ -287,6 +332,13 @@ is the same size, while the legend key is deliberately larger;
 link chips appear wherever `pillar_data.json` has a link; the coverage slide's
 exclusion counts match the parse report. **Capabilities with no plan bar** stays
 empty, because those capabilities now have a spanning bar.
+
+With L2s under other L1s in the `separate` layout: no host L1 has an overview
+card, a lane on the Pillar's roadmap, or a detail slide of its own. The overview
+ends with the **Also delivering outside our initiatives** band, or carries it on a
+`(cont.)` page when the cards fill the first. The **our L2s under other
+initiatives** roadmap has a lane per host L1 headed by its key, and the shared
+detail section names each card's host.
 
 With asks: the **supporting other pillars** slide has a lane per asking L1 headed
 by its pillar, a bar per asking L2 badged with its L3 count; our own plan slides
@@ -465,6 +517,9 @@ Deliver the `slides_url` alongside the local PPTX and PDF, and pass on any
 - `test/test_stage1_extract.py` — asset destination and overwrite-safety tests.
 - `test/test_parse_asks.py`, `test/asks.test.js` — asks parsing, layout, coverage,
   and a rendered fit check; fixtures are real Asks-tab rows and their L3 tickets.
+- `test/other-initiatives.test.js` — L1s that only host the Pillar's L2s: the
+  layout split, the overview band and its overflow, the shared detail section,
+  and a rendered check of both layouts.
 - `test/import-slides.test.js` — `import_slides.js` against a stand-in rclone:
   the upload arguments, the printed link, and each failure exit code. No network
   or Google sign-in needed.
@@ -483,8 +538,7 @@ Deliver the `slides_url` alongside the local PPTX and PDF, and pass on any
   `null` when its raw source is empty.
 - **Drawing New asks as commitments.** Only Committed / In Discussion inbound asks get a bar.
 - **Uploading the deck through the Drive MCP as base64**, or sharing it with
-  `rclone link`. Use `scripts/import_slides.js`; it keeps the file private to
-  its owner.
+  `rclone link`. Use `scripts/import_slides.js`; it keeps the file private.
 
 The full symptom → cause → fix table is in
 [reference.md](reference.md#failure-modes).

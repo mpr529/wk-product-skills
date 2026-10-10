@@ -494,7 +494,43 @@ def build_capability(issue, quarter, warnings):
     }
 
 
-def build_initiative(issue, capabilities, quarter, warnings, color):
+# How the deck shows the pillar's L2s that sit under an L1 it does not own. The
+# user picks one (SKILL.md Step 2); this file only validates it and passes it on.
+# See reference.md "Work under other initiatives".
+OTHER_INITIATIVE_LAYOUTS = ("separate", "inline")
+
+
+def _owned(issue, label, warnings):
+    """Whether the pillar owns this L1.
+
+    An explicit `owned` flag in jira_raw.json wins. Otherwise, with a pillar
+    label, the L1 is the pillar's own when it carries that label. With no label
+    every L1 is the pillar's own, which is how the deck behaved before `owned`.
+    """
+    flag = issue.get("owned")
+    if isinstance(flag, str) and flag.strip().lower() in ("true", "false"):
+        flag = flag.strip().lower() == "true"
+    if isinstance(flag, bool):
+        return flag
+    if flag is not None:
+        warnings.append(
+            "%s: \"owned\" is %r, not true or false — ignored" % (issue.get("key", ""), flag)
+        )
+    if not label:
+        return True
+    labels = (issue.get("fields") or {}).get("labels")
+    if labels is None:
+        # Not fetched is not the same as unlabelled: never demote an L1 on a
+        # missing field.
+        warnings.append(
+            "%s: no labels field in jira_raw.json — treated as the pillar's own; "
+            "fetch `labels` to tell" % issue.get("key", "")
+        )
+        return True
+    return label.casefold() in {str(item).casefold() for item in labels}
+
+
+def build_initiative(issue, capabilities, quarter, warnings, color, owned=True):
     key = issue.get("key", "")
     preamble, sections = split_sections(_description_of(issue))
     vision_raw = l1_vision(
@@ -508,6 +544,9 @@ def build_initiative(issue, capabilities, quarter, warnings, color):
         "name": _summary_of(issue),
         "status": _status_of(issue),
         "color": color,
+        # False when the L1 is not the pillar's: it is on the plan only because
+        # one of the pillar's L2s sits under it.
+        "owned": owned,
         # An initiative carries `vision` only — see the SINGLE-NARRATIVE MODEL
         # note above. There is deliberately no `scope`/`scope_raw` key here.
         "vision": None,
@@ -552,11 +591,48 @@ def build_pillar_data(raw, warnings=None):
     excluded_caps = []
     excluded_orphan_caps = []
     undated_caps = []
+    # Capabilities the user asked to leave out (pillar_config.md "Left out by
+    # request"), carried in jira_raw.json as `exclude: [{key, reason}]`. They are
+    # dropped before any other rule and named on the coverage slide with the
+    # reason, so leaving one out never makes it vanish unaccounted for.
+    by_request = {
+        str(item.get("key", "")).strip().upper(): item.get("reason") or "left out by request"
+        for item in raw.get("exclude") or []
+        if item.get("key")
+    }
+    excluded_by_request = []
+    label = str(raw.get("label") or "").strip()
+    layout = str(raw.get("other_initiatives") or "").strip().lower() or None
+    if layout and layout not in OTHER_INITIATIVE_LAYOUTS:
+        warnings.append(
+            "other_initiatives '%s' is not one of %s — ignored"
+            % (raw.get("other_initiatives"), ", ".join(OTHER_INITIATIVE_LAYOUTS))
+        )
+        layout = None
 
-    for issue in raw.get("initiatives") or []:
+    raw_initiatives = raw.get("initiatives") or []
+    # For the "nothing owned" check below: an explicit flag, or the label on any
+    # fetched L1 (even one excluded by status), means ownership was decided on
+    # purpose and must not be overridden.
+    explicit_owned = any("owned" in issue for issue in raw_initiatives)
+    label_on_any = bool(label) and any(
+        label.casefold()
+        in {str(item).casefold() for item in ((issue.get("fields") or {}).get("labels") or [])}
+        for issue in raw_initiatives
+    )
+
+    for issue in raw_initiatives:
         key = issue.get("key", "")
         initiative_status = _status_of(issue)
-        if initiative_status not in ELIGIBLE_STATUSES:
+        owned = _owned(issue, label, warnings)
+        if initiative_status not in ELIGIBLE_STATUSES and not owned:
+            # Another team's L1 that only hosts our L2s: its status is theirs to
+            # set. Our L2s under it keep their own status check below.
+            warnings.append(
+                "%s %s is %s, but it is not the pillar's own and only hosts its L2s "
+                "— they stay on the plan" % (key, _summary_of(issue), initiative_status)
+            )
+        elif initiative_status not in ELIGIBLE_STATUSES:
             excluded_by_status.append(
                 {"key": key, "name": _summary_of(issue), "status": initiative_status}
             )
@@ -584,6 +660,18 @@ def build_pillar_data(raw, warnings=None):
             continue
         eligible = []
         for cap_issue in issue.get("capabilities") or []:
+            cap_key = str(cap_issue.get("key", "")).upper()
+            if cap_key in by_request:
+                excluded_by_request.append(
+                    {
+                        "initiative": key,
+                        "key": cap_issue.get("key", ""),
+                        "name": _summary_of(cap_issue),
+                        "status": _status_of(cap_issue),
+                        "reason": by_request[cap_key],
+                    }
+                )
+                continue
             if _status_of(cap_issue) in ELIGIBLE_STATUSES:
                 capability = build_capability(cap_issue, quarter, warnings)
                 eligible.append(capability)
@@ -619,14 +707,70 @@ def build_pillar_data(raw, warnings=None):
         if not eligible:
             excluded_no_caps.append({"key": key, "name": _summary_of(issue)})
             continue
-        color = len(initiatives) % PALETTE_SIZE
-        initiatives.append(build_initiative(issue, eligible, quarter, warnings, color))
+        initiatives.append(build_initiative(issue, eligible, quarter, warnings, 0, owned))
+
+    if initiatives and not any(init["owned"] for init in initiatives):
+        if explicit_owned:
+            warnings.append(
+                "every included initiative is marked \"owned\": false — the deck "
+                "draws them as the pillar's own (inline)"
+            )
+        elif label_on_any:
+            warnings.append(
+                "every initiative carrying '%s' is excluded (by status, or with no "
+                "eligible capabilities); only L1s that host the pillar's L2s remain, "
+                "so the deck draws them inline" % label
+            )
+        else:
+            # More likely a wrong label, or a pillar that labels only its Epics,
+            # than a pillar with no initiatives of its own.
+            warnings.append(
+                "no fetched initiative carries the pillar label '%s' — every "
+                "initiative is treated as the pillar's own. Check the label in "
+                "pillar_config.md; if this pillar labels only its Epics, leave "
+                "`label` out of jira_raw.json" % label
+            )
+            for init in initiatives:
+                init["owned"] = True
+    # The pillar's own L1s first, then the L1s that only host its L2s, each group
+    # in Jira order; colours follow that order so the pillar's own lanes always
+    # take the first palette colours.
+    initiatives.sort(key=lambda init: not init["owned"])
+
+    # An L2 under both one of the pillar's L1s and a host L1 (or under two host
+    # L1s) is shown once: under the first in this order, so the pillar's own L1
+    # wins. An L2 under two of the pillar's own L1s is left as it was.
+    first_parent = {}
+    dropped = set()
+    for init in initiatives:
+        kept = []
+        for capability in init["capabilities"]:
+            parent = first_parent.setdefault(capability["key"], init)
+            if parent is init or init["owned"]:
+                kept.append(capability)
+                continue
+            dropped.add((init["key"], capability["key"]))
+            warnings.append(
+                "%s sits under %s and %s — shown once, under %s"
+                % (capability["key"], parent["key"], init["key"], parent["key"])
+            )
+        init["capabilities"] = kept
+    for init in [i for i in initiatives if not i["capabilities"]]:
+        initiatives.remove(init)
+        excluded_no_caps.append({"key": init["key"], "name": init["name"]})
+    undated_caps[:] = [c for c in undated_caps if (c["initiative"], c["key"]) not in dropped]
+
+    for index, init in enumerate(initiatives):
+        init["color"] = index % PALETTE_SIZE
 
     return {
         "pillar": raw.get("pillar") or "",
         "quarter": "%d Q%d" % (year, quarter_num),
         "months": months,
         "generated": datetime.date.today().isoformat(),
+        "label": label or None,
+        # None until the user picks; generate.js then defaults to "separate".
+        "other_initiatives": layout,
         "initiatives": initiatives,
         "excluded": {
             "initiatives_by_status": excluded_by_status,
@@ -635,6 +779,7 @@ def build_pillar_data(raw, warnings=None):
             "capabilities_under_excluded_initiatives": excluded_orphan_caps,
             # Always present, empty list when unused, so renderers need no guard.
             "capabilities_without_dates": undated_caps,
+            "capabilities_by_request": excluded_by_request,
         },
         "warnings": warnings,
     }
@@ -663,16 +808,31 @@ def main(argv):
         "capabilities, %d capabilities by status, %d capabilities under "
         "excluded initiatives, %d capabilities with no EAP or GA date "
         "(detail card only, no plan bar; the deck's \"no plan bar\" count "
-        "also includes capabilities whose every date precedes the quarter)"
+        "also includes capabilities whose every date precedes the quarter), "
+        "%d capabilities left out by request"
         % (
             len(excluded["initiatives_by_status"]),
             len(excluded["initiatives_no_capabilities"]),
             len(excluded["capabilities_by_status"]),
             len(excluded["capabilities_under_excluded_initiatives"]),
             len(excluded["capabilities_without_dates"]),
+            len(excluded["capabilities_by_request"]),
         ),
         file=sys.stderr,
     )
+    hosts = [init for init in data["initiatives"] if not init["owned"]]
+    if hosts:
+        print(
+            "other initiatives: %d L1s are not the pillar's own and only host its "
+            "L2s: %s. Layout: %s"
+            % (
+                len(hosts),
+                ", ".join("%s %s" % (init["key"], init["name"]) for init in hosts),
+                data["other_initiatives"]
+                or "not chosen — ask the user (SKILL.md Step 2); the deck defaults to separate",
+            ),
+            file=sys.stderr,
+        )
     for warning in data["warnings"]:
         print("warning: " + warning, file=sys.stderr)
     return 0

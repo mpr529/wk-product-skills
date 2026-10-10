@@ -228,6 +228,27 @@ class TestBuildAsks(unittest.TestCase):
         _, warnings = pa.build_asks(edited(own), "Data Foundation", "2026 Q4")
         self.assertFalse(any("DPLT-2239" in w for w in warnings))
 
+    def test_not_committed_is_a_known_unplanned_status(self):
+        rows = edited(lambda header, rows: rows[1].__setitem__(header.index("Ask Status"), "Not Committed"))
+        asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        self.assertEqual(asks["inbound"][0]["status"], "Not Committed")
+        self.assertEqual(warnings, [])
+
+    def test_tbd_ticket_means_no_ticket_and_warns_by_row(self):
+        rows = edited(lambda header, rows: rows[1].__setitem__(header.index("Dependency Ticket (team L3 epic)"), "TBD"))
+        asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        self.assertIsNone(asks["inbound"][0]["key"])
+        self.assertNotIn("ticket_raw", asks["inbound"][0])
+        self.assertEqual(warnings, ["row 3: 'Data landing zone for Arcadia data' has no Dependency Ticket"])
+
+    def test_lower_case_keys_are_upper_cased(self):
+        def lower(header, rows):
+            rows[1][header.index("Dependency Ticket (team L3 epic)")] = "dplt-2239"
+            rows[1][header.index("Capability L2 Jira Key")] = "tpmo-739"
+        asks, _ = pa.build_asks(edited(lower), "Data Foundation", "2026 Q4")
+        self.assertEqual(asks["inbound"][0]["key"], "DPLT-2239")
+        self.assertEqual(asks["inbound"][0]["l2_key"], "TPMO-739")
+
     def test_empty_sheet(self):
         asks, warnings = pa.build_asks({"values": []}, "Data Foundation", "2026 Q4")
         self.assertEqual(asks, {"inbound": [], "outbound": []})
