@@ -839,6 +839,9 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
       color: textOn(li.c),
       align: 'center',
       valign: 'middle',
+      // One line, edge to edge: with the default inset, "No L3" wraps in Slides.
+      margin: 0,
+      wrap: false,
     });
     lx += 0.6;
     slide.addText(li.t, {

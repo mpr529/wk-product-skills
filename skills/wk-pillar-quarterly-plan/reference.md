@@ -198,7 +198,7 @@ skipped with a warning.
 | Colours | One per requesting pillar, shared by both asks slides; the four-colour palette cycles, so a fifth pillar repeats the first (its lane header still names it) |
 | Drawn | Inbound: Committed and In Discussion only; every other status (or a blank one) is listed on the coverage slide. Outbound asks are listed on the dependencies slide in any status, with their status chip |
 | Dependency Ticket | Must be one Jira key; anything else (`A-1, A-2`) is kept as `ticket_raw`, not linked, warned |
-| L3 count | Distinct ticket keys only: a row with no Dependency Ticket, or a `ticket_raw` cell, is an ask with no L3 yet. A dated bar is badged `n L3`, or `No L3` when there is none; a spanning `TBD` / `Late` bar keeps that badge and ends its label with `· n L3` or `· no L3 yet` |
+| L3 count | Distinct ticket keys only: a row with no Dependency Ticket, or a `ticket_raw` cell, is an ask with no L3 yet. A bar is badged `n L3`, or `No L3` when there is none. A spanning bar with L3s keeps `TBD` / `Late` and ends its label `· n L3`; with none, `No L3` takes the chip and the label ends `· no need-by date` or `· need-by before the quarter` |
 | Need-By | `YYYY-MM-DD` only; otherwise treated as none, warned. The Jira due date is shown as "Jira due", never as a need-by |
 | Bar month | Latest need-by of the L2's asks; none → spans badged `TBD`; all before the quarter → spans badged `Late` and listed at risk; after the quarter → `Later` column on the asks slide only |
 | Own L2 | An inbound ask on an L2 already on this Pillar's roadmap is this Pillar's own work: it is left off both asks slides and listed on the coverage slide instead |

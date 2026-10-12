@@ -1199,10 +1199,10 @@ function askNotStarted(ask) {
 function askTicketCount(asks) {
   return new Set((asks || []).map((a) => a.key).filter(Boolean)).size;
 }
-// The chip on a dated bar whose asks name no L3, and the label suffix on a
-// spanning (TBD / Late) bar with none.
+// The chip on any bar whose asks name no L3. On a spanning bar it displaces the
+// TBD / Late chip, whose meaning moves into the label.
 const NO_L3_KIND = 'No L3';
-const NO_L3_LABEL = 'no L3 yet';
+const NO_L3_DATE_LABEL = { TBD: 'no need-by date', Late: 'need-by before the quarter' };
 
 // Asking pillars of the planned inbound asks, in first-seen order. The asks plan
 // slide and the dependencies slide both colour by this order, so a pillar keeps
@@ -1256,12 +1256,15 @@ function askLanes(inbound, columns, bounds) {
       const needBy = l2.asks.map((a) => a.need_by).filter(Boolean).sort().pop();
       const bucket = needBy ? bucketOf(needBy, bounds) : 'undated';
       if (bucket === 'undated' || bucket === 'earlier') {
-        // The chip says what is wrong with the date; the L3 count moves into the
-        // label so a spanning bar still says whether there is any L3 behind it.
-        const kind = bucket === 'undated' ? 'TBD' : 'Late';
-        const count = tickets ? `${tickets} L3` : NO_L3_LABEL;
+        // A spanning bar has one chip and two things to say. No L3 behind a
+        // planned ask is the bigger gap, so it takes the chip and the date problem
+        // moves into the label; with L3s, the chip says what is wrong with the
+        // date and the count moves into the label.
+        const dateKind = bucket === 'undated' ? 'TBD' : 'Late';
+        const kind = tickets ? dateKind : NO_L3_KIND;
+        const suffix = tickets ? `${tickets} L3` : NO_L3_DATE_LABEL[dateKind];
         return {
-          label: `${label} · ${count}`,
+          label: `${label} · ${suffix}`,
           status,
           spanAll: true,
           deliveryMonth: 0,
