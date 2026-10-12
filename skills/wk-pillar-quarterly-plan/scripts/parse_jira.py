@@ -130,6 +130,11 @@ QUARTER_RE = re.compile(r"^(?:(\d{4})[ \-_]*Q([1-4])|Q([1-4])[ \-_]*(\d{4}))$", 
 ISO_DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 YEAR_QUARTER_RE = re.compile(r"\b(\d{4})[ \-_]*Q([1-4])\b", re.I)
 MONTH_DAY_RE = re.compile(r"^\s*(\d{2})-(\d{2})\s*$")
+# US-style dates as TPMO tickets write them, month first: 12/15/2026, 10/19/2026.
+# The year must have four digits; MM/DD/YY stays a warning (see
+# jira_field_map.md). Text after the date ("(tentative ...)") is dropped from the
+# slot and reported, so the date still places the milestone.
+US_DATE_RE = re.compile(r"^\s*(\d{1,2})/(\d{1,2})/(\d{4})(?!\d)(.*)$", re.S)
 
 NO_DATE_WORDS = {"", "no", "n/a", "na", "none", "tbd", "-", "—"}
 YES_WORDS = {"yes", "y"}
@@ -188,6 +193,21 @@ def normalize_date(raw, quarter):
         year, quarter_num = int(year_quarter.group(1)), int(year_quarter.group(2))
         end = quarter_end(year, quarter_num)
         return _slot(end.isoformat(), "%d Q%d" % (year, quarter_num), "quarter"), None
+
+    us_date = US_DATE_RE.match(text)
+    if us_date:
+        month, day, year, rest = us_date.groups()
+        try:
+            found = datetime.date(int(year), int(month), int(day))
+        except ValueError:
+            return (
+                _slot(display=text[:DISPLAY_TRIM]),
+                "unparseable date %r (impossible calendar date)" % (text,),
+            )
+        note = None
+        if rest.strip(" -–—:,"):
+            note = "read %r as %s; the text after the date is not shown" % (text[:40], found.isoformat())
+        return _slot(found.isoformat(), _display_day(found), "day"), note
 
     month_day = MONTH_DAY_RE.match(text)
     if month_day:
@@ -555,11 +575,12 @@ def build_initiative(issue, capabilities, quarter, warnings, color, owned=True):
     }
 
 
-def _has_plan_date(capability):
-    """True when the capability has an EAP or a GA date at all.
+def _has_plan_date(capability, show_c0=False):
+    """True when the capability has an EAP or a GA date at all (or a C0 date, when
+    the pillar shows Customer Zero on the plan — `show_c0`).
 
-    Only these two milestones can place a bar on the plan slide; C0 and Beta
-    appear on the detail card only. A capability with neither can never draw a bar,
+    Only those milestones can place a bar on the plan slide; Beta, and C0 when it is
+    not shown, appear on the detail card only. A capability with none can never draw a bar,
     whatever quarter is being rendered, which is why it is recorded here.
 
     THIS IS A PARSE-TIME RECORD, NOT THE SLIDE'S RULE. Whether a capability actually
@@ -571,7 +592,7 @@ def _has_plan_date(capability):
     duplicate the quarter-relative rule here, or the two will drift.
     """
     milestones = capability.get("milestones") or {}
-    for name in ("eap", "ga"):
+    for name in ("c0", "eap", "ga") if show_c0 else ("eap", "ga"):
         slot = milestones.get(name) or {}
         if slot.get("date"):
             return True
@@ -602,6 +623,14 @@ def build_pillar_data(raw, warnings=None):
     }
     excluded_by_request = []
     label = str(raw.get("label") or "").strip()
+    # Customer Zero badges on the plan: the user's choice, asked when any
+    # capability has a C0 date (SKILL.md Step 2). None until chosen; off then.
+    show_c0 = raw.get("show_c0")
+    if isinstance(show_c0, str) and show_c0.strip().lower() in ("true", "false"):
+        show_c0 = show_c0.strip().lower() == "true"
+    if show_c0 is not None and not isinstance(show_c0, bool):
+        warnings.append("show_c0 %r is not true or false — ignored" % (show_c0,))
+        show_c0 = None
     layout = str(raw.get("other_initiatives") or "").strip().lower() or None
     if layout and layout not in OTHER_INITIATIVE_LAYOUTS:
         warnings.append(
@@ -686,7 +715,7 @@ def build_pillar_data(raw, warnings=None):
                 # showing its dates as "—". Removing either entry breaks one of the
                 # two: drop it from `initiatives` and it loses its card; drop it from
                 # `excluded` and it vanishes from the deck unaccounted for.
-                if not _has_plan_date(capability):
+                if not _has_plan_date(capability, show_c0 is True):
                     undated_caps.append(
                         {
                             "initiative": key,
@@ -771,6 +800,8 @@ def build_pillar_data(raw, warnings=None):
         "label": label or None,
         # None until the user picks; generate.js then defaults to "separate".
         "other_initiatives": layout,
+        # None until the user picks; generate.js then leaves C0 off the plan.
+        "show_c0": show_c0,
         "initiatives": initiatives,
         "excluded": {
             "initiatives_by_status": excluded_by_status,
@@ -806,7 +837,7 @@ def main(argv):
     print(
         "excluded: %d initiatives by status, %d initiatives with no eligible "
         "capabilities, %d capabilities by status, %d capabilities under "
-        "excluded initiatives, %d capabilities with no EAP or GA date "
+        "excluded initiatives, %d capabilities with no %s date "
         "(detail card only, no plan bar; the deck's \"no plan bar\" count "
         "also includes capabilities whose every date precedes the quarter), "
         "%d capabilities left out by request"
@@ -816,10 +847,28 @@ def main(argv):
             len(excluded["capabilities_by_status"]),
             len(excluded["capabilities_under_excluded_initiatives"]),
             len(excluded["capabilities_without_dates"]),
+            "C0, EAP or GA" if data["show_c0"] else "EAP or GA",
             len(excluded["capabilities_by_request"]),
         ),
         file=sys.stderr,
     )
+    c0_keys = [
+        cap["key"]
+        for init in data["initiatives"]
+        for cap in init["capabilities"]
+        if ((cap.get("milestones") or {}).get("c0") or {}).get("date")
+    ]
+    if c0_keys:
+        choice = {True: "yes", False: "no"}.get(data["show_c0"])
+        print(
+            "customer zero: %d capabilities have a C0 date: %s. C0 on the plan: %s"
+            % (
+                len(c0_keys),
+                ", ".join(c0_keys),
+                choice or "not chosen — ask the user (SKILL.md Step 2); the deck leaves C0 off the plan",
+            ),
+            file=sys.stderr,
+        )
     hosts = [init for init in data["initiatives"] if not init["owned"]]
     if hosts:
         print(

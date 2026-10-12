@@ -1023,6 +1023,59 @@ class TestOwnership(unittest.TestCase):
         self.assertIn("not chosen — ask the user", report)
 
 
+class TestCustomerZero(unittest.TestCase):
+    """C0 on the plan is opt-in (`show_c0`); US-style four-digit-year dates parse."""
+
+    def test_us_date_with_a_four_digit_year(self):
+        slot, warning = pj.normalize_date("12/15/2026", (2026, 4))
+        self.assertEqual((slot["date"], slot["precision"], slot["display"]), ("2026-12-15", "day", "Dec 15, 2026"))
+        self.assertIsNone(warning)
+
+    def test_us_date_keeps_the_date_and_reports_trailing_text(self):
+        slot, warning = pj.normalize_date("10/19/2026 (tentative, pending review)", (2026, 4))
+        self.assertEqual(slot["date"], "2026-10-19")
+        self.assertIn("the text after the date is not shown", warning)
+
+    def test_impossible_us_date_warns_without_a_date(self):
+        slot, warning = pj.normalize_date("2/30/2026", (2026, 4))
+        self.assertIsNone(slot["date"])
+        self.assertIn("impossible calendar date", warning)
+
+    def _raw(self, **extra):
+        cap = _issue("TPMO-2", "C0 only", "In Progress", "h2. Scope\ns\nh2. Customer Zero Date\n12/15/2026\n")
+        raw = {
+            "pillar": "Data Foundations",
+            "quarter": "2026 Q4",
+            "initiatives": [dict(_issue("TPMO-1", "Init", "In Progress", "h2. Vision\nv"), capabilities=[cap])],
+        }
+        raw.update(extra)
+        return raw
+
+    def test_a_c0_only_capability_counts_as_dated_only_when_c0_is_shown(self):
+        off = pj.build_pillar_data(self._raw())
+        self.assertIsNone(off["show_c0"])
+        self.assertEqual([c["key"] for c in off["excluded"]["capabilities_without_dates"]], ["TPMO-2"])
+        on = pj.build_pillar_data(self._raw(show_c0=True))
+        self.assertTrue(on["show_c0"])
+        self.assertEqual(on["excluded"]["capabilities_without_dates"], [])
+        self.assertEqual(on["initiatives"][0]["capabilities"][0]["milestones"]["c0"]["date"], "2026-12-15")
+
+    def test_show_c0_accepts_true_false_strings_and_warns_on_anything_else(self):
+        self.assertFalse(pj.build_pillar_data(self._raw(show_c0="False"))["show_c0"])
+        data = pj.build_pillar_data(self._raw(show_c0="sometimes"))
+        self.assertIsNone(data["show_c0"])
+        self.assertTrue(any("show_c0 'sometimes'" in w for w in data["warnings"]))
+
+    def test_report_names_c0_capabilities_and_asks_for_a_choice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            raw_path, out_path = Path(tmp) / "raw.json", Path(tmp) / "out.json"
+            raw_path.write_text(json.dumps(self._raw()), encoding="utf-8")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(pj.main(["parse_jira.py", str(raw_path), str(out_path)]), 0)
+        self.assertIn("customer zero: 1 capabilities have a C0 date: TPMO-2. C0 on the plan: not chosen", err.getvalue())
+
+
 class TestMain(unittest.TestCase):
     """Stdlib-only coverage of the CLI entry point (Finding 7)."""
 

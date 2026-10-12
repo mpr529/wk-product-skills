@@ -137,6 +137,7 @@ neither is ever reported as missing.
 | ------------------------------------------------- | --------------------------------------------------------------- |
 | `2026-08-31`                                      | `date` `2026-08-31`, precision `day`                            |
 | `2026-Q4`                                         | last day of that quarter, precision `quarter`                   |
+| `12/15/2026` (month first, four-digit year)       | `date` `2026-12-15`, precision `day`; text after it is dropped and warned |
 | `08-31`                                           | year inferred from the target quarter's year, precision `month` |
 | `Yes`                                             | no date, display `Planned — TBD`                                |
 | `No`, `N/A`, `na`, `none`, `tbd`, `-`, `—`, empty | no date, display `—`                                            |
@@ -151,8 +152,9 @@ badged `TBD`, and is listed on the Dates not set slide. A capability whose every
 date precedes the quarter draws one bar across every column, badged `Prior`.
 Neither bar claims a month, and neither can create a `Later` column. A
 pre-quarter EAP with an in-quarter GA keeps one bar, badged `GA`, in its GA
-month. The detail card still shows every date. Only EAP and GA place a bar: C0
-and Beta never do, so a capability carrying only those is treated as undated.
+month. The detail card still shows every date. Only EAP and GA place a bar, plus
+C0 when the Pillar shows it on the roadmap (`show_c0`); Beta never does. A
+capability carrying none of those is treated as undated.
 
 `MM/DD/YY` (e.g. `12/31/26`) is deliberately **not** an accepted form. A
 two-digit year is ambiguous, and guessing it wrong puts a wrong date on an

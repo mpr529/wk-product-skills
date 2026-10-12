@@ -135,6 +135,22 @@ the grouped deck with rclone and has Drive convert it on upload. rclone is used
 rather than the Drive MCP because the MCP takes uploads inline as base64, and a
 branded deck is too large to pass through a tool call reliably.
 
+## Customer Zero on the roadmap
+
+`show_c0` in `jira_raw.json` (`true`/`false`, or those words as strings) puts C0 on
+the plan; `parse_jira.py` passes it through and lists the capabilities with a C0
+date in its report so the agent can ask. Off or unset, the plan is exactly as
+before C0: EAP and GA only.
+
+| Rule | Behaviour |
+| ---- | --------- |
+| Badge | `C0`, in its own month; first in the key (the first step of delivery) |
+| Shared month | EAP or GA in the same month supersedes C0 — one chip per bar |
+| C0 only | Draws a C0-badged bar; not listed on Dates not set |
+| Before the quarter | Not drawn, like EAP and GA; after the quarter, it can add `Later` |
+| Key | `Customer Zero` appears only when C0 is shown and some capability has a C0 date |
+| Dates | `MM/DD/YYYY` is read (month first); `MM/DD/YY` stays a warning |
+
 ## L2s under other initiatives
 
 An L1 is the Pillar's own when it carries the Pillar's label. `parse_jira.py` sets
@@ -215,6 +231,7 @@ they are only shown where they signal risk, on the coverage slide.
 | `parse_asks.py` exits 3, `no row names '…'` | The Pillar is spelled differently in the asks list (e.g. `Data Foundation` vs `Data Foundations`), or it has no asks at all | Show the user the printed names and ask which is theirs, then record it in `pillar_config.md`. If none is theirs, continue without the asks section and say so |
 | `parse_asks.py` exits 2, `missing column(s)` | The Asks tab's header row changed or was not in the first five rows of the range read | Re-read the whole tab; if a header was renamed, update `COLUMNS` in `parse_asks.py` |
 | The asks section is missing from the deck | No Committed / In Discussion inbound asks, or Step 2b was skipped | Check the `parse_asks.py` report; unplanned asks are on the coverage slide |
+| C0 dates are on the detail cards but not the roadmap | `show_c0` is unset or `false` (the default) | Ask the user, then set `"show_c0": true` in `jira_raw.json` and re-parse |
 | Another team's L1 shows as one of the Pillar's initiatives | `label` missing from `jira_raw.json`, the L1 carries the Pillar's label, or the layout is `inline` | Add `label`, set `"owned": false` on that initiative, or choose `separate` |
 | One of the Pillar's own L1s shows under "other initiatives" | The L1 does not carry the Pillar's label in Jira | Add the label in Jira, or set `"owned": true` on that initiative in `jira_raw.json` |
 | Parse warns `no included initiative carries the pillar label` | The label in `pillar_config.md` is wrong, or this Pillar labels Epics but not L1s | Confirm the label with the user; for a Pillar with no L1s of its own, use `inline` |

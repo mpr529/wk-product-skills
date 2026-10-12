@@ -90,50 +90,66 @@ function isRenderableBucket(bucket) {
   return bucket !== 'earlier' && bucket !== 'undated';
 }
 
+// Customer Zero (C0) on the plan is a per-pillar choice (pillar_data.json
+// `show_c0`). Every function below that places, buckets or explains bars takes
+// `opts.c0`; without it they consider EAP and GA only, exactly as before C0.
+function planMilestoneNames(opts = {}) {
+  return opts.c0 ? ['c0', 'eap', 'ga'] : ['eap', 'ga'];
+}
+
+// The reason noBarReason() gives a capability with none of the plan's dates. The
+// Dates not set slide and the spanning TBD bar both match on it.
+function noDateReason(opts = {}) {
+  return opts.c0 ? 'no C0, EAP or GA date' : 'no EAP or GA date';
+}
+
 // THE one place that decides which of a capability's milestones may be drawn.
 // bucketsForCapability() (which builds the columns) and planItemsFor() (which
 // builds the bars) both go through it, so they cannot disagree about a milestone
-// and trip indexOf()'s throw.
-function renderableMilestoneDates(capability, bounds) {
+// and trip indexOf()'s throw. C0 is null unless `opts.c0`.
+function renderableMilestoneDates(capability, bounds, opts = {}) {
   const milestones = capability.milestones || {};
   const keep = (date) => (date && isRenderableBucket(bucketOf(date, bounds)) ? date : null);
-  return { eap: keep(dateOf(milestones.eap)), ga: keep(dateOf(milestones.ga)) };
+  return {
+    c0: opts.c0 ? keep(dateOf(milestones.c0)) : null,
+    eap: keep(dateOf(milestones.eap)),
+    ga: keep(dateOf(milestones.ga)),
+  };
 }
 
-// Every bucket a capability's DRAWABLE EAP/GA milestones occupy. A capability with
+// Every bucket a capability's DRAWABLE milestones occupy. A capability with
 // no drawable milestone occupies no bucket at all — it returns [] and therefore
 // contributes no column and no bar. It is not dropped from the deck: it keeps its
 // detail card and is listed on the coverage slide by capabilitiesWithoutBars().
-function bucketsForCapability(capability, bounds) {
-  const { eap, ga } = renderableMilestoneDates(capability, bounds);
-  const buckets = [];
-  if (eap) buckets.push(bucketOf(eap, bounds));
-  if (ga) buckets.push(bucketOf(ga, bounds));
-  return buckets;
+function bucketsForCapability(capability, bounds, opts = {}) {
+  const { c0, eap, ga } = renderableMilestoneDates(capability, bounds, opts);
+  return [c0, eap, ga].filter(Boolean).map((date) => bucketOf(date, bounds));
 }
 
 // Why a capability draws no bar, phrased for the reader — or null when it does draw
 // one. The coverage slide prints this verbatim, so the slide states the REASON and
 // not merely the fact.
-function noBarReason(capability, bounds) {
-  if (bucketsForCapability(capability, bounds).length > 0) return null;
+function noBarReason(capability, bounds, opts = {}) {
+  if (bucketsForCapability(capability, bounds, opts).length > 0) return null;
   const milestones = capability.milestones || {};
-  const eap = dateOf(milestones.eap);
-  const ga = dateOf(milestones.ga);
-  if (!eap && !ga) return 'no EAP or GA date';
-  if (eap && ga) return 'EAP and GA both dated before the quarter';
-  return `${eap ? 'EAP' : 'GA'} dated before the quarter`;
+  const dated = planMilestoneNames(opts)
+    .filter((name) => dateOf(milestones[name]))
+    .map((name) => name.toUpperCase());
+  if (!dated.length) return noDateReason(opts);
+  if (dated.length === 1) return `${dated[0]} dated before the quarter`;
+  const list = `${dated.slice(0, -1).join(', ')} and ${dated[dated.length - 1]}`;
+  return `${list} ${dated.length === 2 ? 'both' : 'all'} dated before the quarter`;
 }
 
 // Every eligible capability that draws NO bar on the plan, with its reason.
 // This is the single source for the coverage slide's "no bar" block, derived from
 // the same bucketing that places the bars, so the block cannot drift from the
 // slide it accounts for.
-function capabilitiesWithoutBars(initiatives, bounds) {
+function capabilitiesWithoutBars(initiatives, bounds, opts = {}) {
   const rows = [];
   (initiatives || []).forEach((initiative) => {
     (initiative.capabilities || []).forEach((capability) => {
-      const reason = noBarReason(capability, bounds);
+      const reason = noBarReason(capability, bounds, opts);
       if (!reason) return;
       rows.push({
         initiative: initiative.key || initiative.name || '',
@@ -153,11 +169,11 @@ function capabilitiesWithoutBars(initiatives, bounds) {
 // build columns from a different (e.g. empty or partial) list and then pass
 // planItemsFor() a capability whose bucket wasn't seen, indexOf() below will throw
 // rather than silently misplacing the item in an unrelated column.
-function resolveColumns(initiatives, bounds) {
+function resolveColumns(initiatives, bounds, opts = {}) {
   const used = new Set();
   (initiatives || []).forEach((init) => {
     (init.capabilities || []).forEach((capability) => {
-      bucketsForCapability(capability, bounds).forEach((bucket) => used.add(bucket));
+      bucketsForCapability(capability, bounds, opts).forEach((bucket) => used.add(bucket));
     });
   });
 
@@ -197,62 +213,70 @@ function resolveColumns(initiatives, bounds) {
 
 let ROW_SEQ = 0;
 
-// Returns ZERO, one or two plan items for a capability. Only DRAWABLE
-// milestones count (renderableMilestoneDates drops anything dated before the
-// quarter): zero items when nothing is drawable, one when the drawable milestones
-// land in the same column or only one is drawable, two when a drawable EAP/GA pair
-// straddles columns.
+// Returns ZERO or more plan items for a capability, one per month column its
+// DRAWABLE milestones occupy (renderableMilestoneDates drops anything dated before
+// the quarter): zero when nothing is drawable, one when every drawable milestone
+// lands in the same column, more when they straddle columns.
 //
 // A pre-quarter EAP with an in-quarter GA therefore yields ONE GA-badged bar in the
 // GA column — not a row-pinned pair whose EAP half has nowhere to go.
 //
-// `row` (from ROW_SEQ) is only meaningful as an equality/grouping key that links an
-// EAP item to its paired GA item for the same capability when they land in different
-// columns. Values are not dense and are not absolute vertical positions — do not treat
-// `row` as a layout/row index when rendering the slide.
-function planItemsFor(capability, columns, bounds) {
-  const { eap, ga } = renderableMilestoneDates(capability, bounds);
+// With `opts.c0`, Customer Zero gets its own badge in its own month: it shows
+// progress ahead of EAP and GA. In a month EAP or GA already occupies, the later
+// milestone supersedes it (as GA supersedes EAP), so a bar never carries two chips.
+// A capability whose only date is C0 still draws a C0-badged bar.
+//
+// `row` (from ROW_SEQ) is only meaningful as an equality/grouping key that links
+// the items of one capability when they land in different columns. Values are not
+// dense and are not absolute vertical positions — do not treat `row` as a
+// layout/row index when rendering the slide.
+function planItemsFor(capability, columns, bounds, opts = {}) {
+  const { c0, eap, ga } = renderableMilestoneDates(capability, bounds, opts);
   const base = { label: capability.name, status: capability.status, key: capability.key };
+  const colOf = (date) => columns.indexOf(bucketOf(date, bounds));
 
-  if (eap && ga) {
-    const eapCol = columns.indexOf(bucketOf(eap, bounds));
-    const gaCol = columns.indexOf(bucketOf(ga, bounds));
-    if (eapCol === gaCol) {
-      // Both milestones share a column, so there is one bar and one badge.
-      //
-      // Inside the quarter, GA supersedes EAP: the month is the delivery month
-      // and GA is what lands in it.
-      //
-      // In `Later`, the column spans everything after the quarter, so the badge
-      // should answer "what is the next major milestone?" rather than "what is
-      // the biggest one eventually?". When EAP genuinely precedes GA, EAP is
-      // next and GA could be far beyond it. An EAP and GA on the same date have
-      // no "next", so GA still wins.
-      // Ask the resolved column for its label rather than looking up the
-      // 'later' bucket: indexOf() throws for a bucket this deck never rendered,
-      // and a plan with nothing after the quarter has no Later column at all.
-      const inLater = columns.labels[gaCol] === 'Later';
-      const kind = inLater && eap < ga ? 'EAP' : 'GA';
-      return [{ ...base, column: gaCol, milestones: [{ column: gaCol, kind }] }];
-    }
-    const row = ROW_SEQ++;
-    return [
-      { ...base, row, column: eapCol, milestones: [{ column: eapCol, kind: 'EAP' }] },
-      { ...base, row, column: gaCol, milestones: [{ column: gaCol, kind: 'GA' }] },
-    ];
+  const milestones = [];
+  if (eap && ga && colOf(eap) === colOf(ga)) {
+    // Both milestones share a column, so there is one bar and one badge.
+    //
+    // Inside the quarter, GA supersedes EAP: the month is the delivery month
+    // and GA is what lands in it.
+    //
+    // In `Later`, the column spans everything after the quarter, so the badge
+    // should answer "what is the next major milestone?" rather than "what is
+    // the biggest one eventually?". When EAP genuinely precedes GA, EAP is
+    // next and GA could be far beyond it. An EAP and GA on the same date have
+    // no "next", so GA still wins.
+    // Ask the resolved column for its label rather than looking up the
+    // 'later' bucket: indexOf() throws for a bucket this deck never rendered,
+    // and a plan with nothing after the quarter has no Later column at all.
+    const gaCol = colOf(ga);
+    const inLater = columns.labels[gaCol] === 'Later';
+    milestones.push({ column: gaCol, kind: inLater && eap < ga ? 'EAP' : 'GA' });
+  } else {
+    if (eap) milestones.push({ column: colOf(eap), kind: 'EAP' });
+    if (ga) milestones.push({ column: colOf(ga), kind: 'GA' });
   }
-  if (ga) {
-    const col = columns.indexOf(bucketOf(ga, bounds));
-    return [{ ...base, column: col, milestones: [{ column: col, kind: 'GA' }] }];
-  }
-  if (eap) {
-    const col = columns.indexOf(bucketOf(eap, bounds));
-    return [{ ...base, column: col, milestones: [{ column: col, kind: 'EAP' }] }];
+  if (c0 && !milestones.some((m) => m.column === colOf(c0))) {
+    milestones.unshift({ column: colOf(c0), kind: 'C0' });
   }
   // No drawable milestone: NO bar. Such a capability is not placed in Later (or
   // anywhere else) on the plan — it appears only on its initiative's detail
   // slide, with its dates shown as they are, and on the coverage slide.
-  return [];
+  if (!milestones.length) return [];
+
+  // Left to right, whatever order the dates came in (a GA dated before its C0 is
+  // a Jira data problem, but it still draws in column order).
+  const items = milestones
+    .sort((a, b) => a.column - b.column)
+    .map((m) => ({ ...base, column: m.column, milestones: [m] }));
+  if (items.length > 1) {
+    const row = ROW_SEQ++;
+    items.forEach((item) => {
+      item.row = row;
+    });
+  }
+  return items;
 }
 
 const STATUS_STRIPE = {
@@ -1424,6 +1448,8 @@ function askCoverageBlocks(asks, bounds) {
 }
 
 module.exports = {
+  planMilestoneNames,
+  noDateReason,
   OTHER_INITIATIVE_LAYOUTS,
   DEFAULT_OTHER_INITIATIVES,
   OTHER_BAND_HEAD_H,

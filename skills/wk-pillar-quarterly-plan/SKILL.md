@@ -125,6 +125,16 @@ Ask for whatever the user did not give:
     of their own and one shared detail section whose cards name the host, and the
     overview closes with an "Also delivering outside our initiatives" band.
   - **inline** — every L1 is drawn as one of the Pillar's initiatives.
+- **Customer Zero on the roadmap** — ask only when it applies: the user raises it,
+  or the Step 2 parse report prints a `customer zero:` line. Use the Pillar's
+  recorded answer in
+  [`pillar_config.md`](references/pillar_config.md#customer-zero-on-the-roadmap)
+  instead of asking when there is one.
+  - **show** — C0 gets a badge in its own month on the roadmap and leads the key,
+    showing progress ahead of EAP and GA. A capability whose only date is C0
+    still gets a bar.
+  - **hide** (the default when unanswered) — the roadmap places EAP and GA only.
+  - Either way, C0 stays on the detail cards.
 
 ## Step 1 — Fetch from Jira
 
@@ -184,8 +194,8 @@ a raw file written without the field still parses.
 
 Write `jira_raw.json` verbatim — no interpretation at this stage — plus the Pillar's
 `exclude` list from [pillar_config.md](references/pillar_config.md#left-out-by-request),
-its `label` when it resolved by label, and its `other_initiatives` layout once
-chosen (see Inputs):
+its `label` when it resolved by label, and its `other_initiatives` layout and
+`show_c0` choice once chosen (see Inputs):
 
 ```json
 {
@@ -258,6 +268,12 @@ warns `no fetched initiative carries the pillar label`, the label is probably
 wrong, or the Pillar labels only its Epics: confirm with the user before
 building.
 
+When the report prints `customer zero: N capabilities have a C0 date … C0 on the
+plan: not chosen`, ask whether to show C0 on the roadmap (Inputs). Ask in the
+same message as the layout question when both apply. Write `"show_c0": true` or
+`false` into `jira_raw.json` and re-parse the same way. Left unset, C0 stays off
+the plan.
+
 ### Step 2b — Cross-pillar asks
 
 L3 work this Pillar delivers for other pillars' L2s, and what it waits on from
@@ -325,7 +341,8 @@ Inspect every page. Confirm: no clipped or overflowing text; EAP/GA badges sit i
 the right month column; the columns are the quarter's three months, plus `Later`
 only when something is genuinely dated after the quarter (there is no `TBD` column
 and no `Earlier` column). A capability with no in-quarter date still draws one
-bar across every column: `TBD` when it has no EAP or GA date, `Prior` when every
+bar across every column: `TBD` when it has no EAP or GA date (no C0, EAP or GA
+date with `show_c0`), `Prior` when every
 date it has is before the quarter. Undated capabilities are also listed on the
 **Dates not set** slide. Every EAP/GA badge ON A BAR
 is the same size, while the legend key is deliberately larger;
@@ -345,9 +362,9 @@ by its pillar, a bar per asking L2 badged with its L3 count; our own plan slides
 carry no ask lanes; the **Cross-pillar dependencies** rows stay one line; and the
 coverage ask blocks match the `parse_asks.py` report.
 
-### Four plan-slide behaviours that look like bugs but are not
+### Plan-slide behaviours that look like bugs but are not
 
-All four are deliberate. Do not "fix" them, and do say so if a reviewer asks.
+All of these are deliberate. Do not "fix" them, and do say so if a reviewer asks.
 
 - **GA only when EAP and GA share a month column.** When a capability's EAP and
   GA fall in the same column, the plan draws a single `GA` badge and no `EAP`
@@ -369,6 +386,11 @@ All four are deliberate. Do not "fix" them, and do say so if a reviewer asks.
   detail card. When every date a capability has precedes the quarter, it draws one
   bar across every column, badged `Prior`, so the swimlane is not empty and the
   bar does not claim a month.
+- **C0 yields to EAP or GA in a shared month** (with `show_c0`). A C0 in a
+  month that already holds EAP or GA draws no badge there: the later milestone
+  supersedes it, as GA supersedes EAP, so a bar never carries two chips. The C0
+  date stays on the detail card. A C0 in a month of its own gets its own bar,
+  on the same row as the capability's other bars.
 - **The legend key is bigger than the badges on the bars.** That is deliberate,
   not a leftover. A bar chip competes with that bar's label for width, so it is
   held to a uniform 0.384" x 0.16"; the legend sits in open space below the grid,
@@ -517,6 +539,8 @@ Deliver the `slides_url` alongside the local PPTX and PDF, and pass on any
 - `test/test_stage1_extract.py` — asset destination and overwrite-safety tests.
 - `test/test_parse_asks.py`, `test/asks.test.js` — asks parsing, layout, coverage,
   and a rendered fit check; fixtures are real Asks-tab rows and their L3 tickets.
+- `test/customer-zero.test.js` — C0 placement with `show_c0` on and off, the
+  no-bar reasons, and a rendered check of the key.
 - `test/other-initiatives.test.js` — L1s that only host the Pillar's L2s: the
   layout split, the overview band and its overflow, the shared detail section,
   and a rendered check of both layouts.
@@ -533,7 +557,7 @@ Deliver the `slides_url` alongside the local PPTX and PDF, and pass on any
   after each call — that is retyping Jira from memory.
 - **Claiming visual QA when `soffice` or `pdftoppm` is missing.** Verify
   structurally and say the visual pass was skipped.
-- **"Fixing" the four deliberate plan-slide behaviours** documented in Step 5.
+- **"Fixing" the deliberate plan-slide behaviours** documented in Step 5.
 - **Inventing narrative text.** Compress only what Jira says; leave a field
   `null` when its raw source is empty.
 - **Drawing New asks as commitments.** Only Committed / In Discussion inbound asks get a bar.

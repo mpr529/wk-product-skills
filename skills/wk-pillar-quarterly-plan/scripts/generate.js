@@ -72,6 +72,7 @@ const C = {
 };
 
 function milestoneBadgeColor(kind) {
+  if (kind === 'C0') return C.foggy;
   if (kind === 'GA') return C.paper;
   if (kind === 'TBD') return C.plasticCheese;
   if (kind === 'Prior') return 'D6D6D6';
@@ -373,6 +374,13 @@ const PLAN_LEGEND = {
     { c: C.plasticCheese, t: 'Dates not set', swatch: 'TBD', tw: 1.3 },
     { c: 'D6D6D6', t: 'Before this quarter', swatch: 'Prior', tw: 1.55 },
   ],
+};
+
+// With Customer Zero on the plan (`show_c0`), C0 leads the key: it is the first
+// step of delivery.
+const PLAN_LEGEND_C0 = {
+  status: PLAN_LEGEND.status,
+  badges: [{ c: C.foggy, t: 'Customer Zero', swatch: 'C0', tw: 1.4 }, ...PLAN_LEGEND.badges],
 };
 
 function buildPlan(pres, { title, months, initiatives, labelW: labelWArg, legend }) {
@@ -1544,10 +1552,18 @@ lib.assertMonthsMatch(data.months, bounds);
 // roadmap and the per-L1 detail slides, and get their own slides; 'inline' draws
 // them as the pillar's initiatives. See lib.splitInitiatives.
 const SPLIT = lib.splitInitiatives(data);
+// Customer Zero badges on the plan are opt-in per pillar (`show_c0`, asked when
+// any capability has a C0 date). Off, the plan places EAP and GA only; C0 still
+// shows on the detail cards either way.
+const PLAN_OPTS = { c0: data.show_c0 === true };
+const HAS_C0 =
+  PLAN_OPTS.c0 &&
+  data.initiatives.some((init) => init.capabilities.some((c) => ((c.milestones || {}).c0 || {}).date));
+const ROADMAP_LEGEND = HAS_C0 ? PLAN_LEGEND_C0 : PLAN_LEGEND;
 // Each roadmap resolves its own columns, so a host L2 dated after the quarter
 // does not add an empty Later column to the pillar's roadmap.
-const columns = lib.resolveColumns(SPLIT.owned, bounds);
-const hostColumns = SPLIT.hosts.length ? lib.resolveColumns(SPLIT.hosts, bounds) : null;
+const columns = lib.resolveColumns(SPLIT.owned, bounds, PLAN_OPTS);
+const hostColumns = SPLIT.hosts.length ? lib.resolveColumns(SPLIT.hosts, bounds, PLAN_OPTS) : null;
 
 buildCover(deck, {
   title: `${data.pillar} Quarterly Plan`,
@@ -1561,7 +1577,7 @@ buildCover(deck, {
 // across every column. No in-quarter date is badged TBD. Dates that all fall
 // before the quarter are badged Prior, which is not a month claim.
 function itemsForCapability(capability, columns, bounds) {
-  const dated = lib.planItemsFor(capability, columns, bounds).map((item) => ({
+  const dated = lib.planItemsFor(capability, columns, bounds, PLAN_OPTS).map((item) => ({
     label: item.label,
     status: item.status,
     row: item.row,
@@ -1569,8 +1585,8 @@ function itemsForCapability(capability, columns, bounds) {
     milestones: item.milestones.map((m) => ({ month: m.column, kind: m.kind })),
   }));
   if (dated.length) return dated;
-  const reason = lib.noBarReason(capability, bounds);
-  if (reason === 'no EAP or GA date') {
+  const reason = lib.noBarReason(capability, bounds, PLAN_OPTS);
+  if (reason === lib.noDateReason(PLAN_OPTS)) {
     return [
       {
         label: capability.name,
@@ -1648,7 +1664,9 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
       valign: 'middle',
     });
     slide.addText(
-      'These capabilities are on the plan chart as a bar across every column. EAP and GA are not set yet.',
+      `These capabilities are on the plan chart as a bar across every column. ${
+        PLAN_OPTS.c0 ? 'C0, EAP and GA are' : 'EAP and GA are'
+      } not set yet.`,
       {
         x: MX,
         y: CONTENT_PAD + TITLE_H + 0.02,
@@ -1865,6 +1883,7 @@ const OVERVIEW_TITLE = `${data.pillar} — Initiatives`;
 buildPlan(deck, {
   title: `${data.pillar} — ${data.quarter}`,
   months: columns.labels,
+  legend: ROADMAP_LEGEND,
   initiatives: SPLIT.owned.map((init) => ({
     name: init.name,
     color: init.color,
@@ -1881,6 +1900,7 @@ if (SPLIT.hosts.length) {
   buildPlan(deck, {
     title: OTHER_TITLES.roadmap,
     months: hostColumns.labels,
+    legend: ROADMAP_LEGEND,
     initiatives: SPLIT.hosts.map((init) => ({
       name: init.name,
       eyebrow: init.key,
@@ -1891,9 +1911,9 @@ if (SPLIT.hosts.length) {
 }
 if (HAS_ASKS) buildAskPlan(deck);
 
-const noBar = lib.capabilitiesWithoutBars(data.initiatives, bounds);
+const noBar = lib.capabilitiesWithoutBars(data.initiatives, bounds, PLAN_OPTS);
 buildDatesNotSet(deck, {
-  rows: noBar.filter((row) => row.reason === 'no EAP or GA date'),
+  rows: noBar.filter((row) => row.reason === lib.noDateReason(PLAN_OPTS)),
   initiatives: data.initiatives,
 });
 

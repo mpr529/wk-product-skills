@@ -85,6 +85,15 @@ add a row only when the user agrees to have the answer remembered.
 | Pillar | Layout | Ownership overrides | Recorded |
 | ------ | ------ | ------------------- | -------- |
 
+## Customer Zero on the roadmap
+
+Whether a Pillar shows C0 badges on its roadmap (SKILL.md Inputs). Copy the value
+into `jira_raw.json` as `"show_c0"`. Ask the first time the parse report lists C0
+dates, and add a row only when the user agrees to have the answer remembered.
+
+| Pillar | Show C0 | Recorded |
+| ------ | ------- | -------- |
+
 ## Left out by request
 
 Capabilities the user asked to keep out of a Pillar's deck. Copy them into
