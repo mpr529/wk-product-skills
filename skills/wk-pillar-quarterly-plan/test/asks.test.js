@@ -62,6 +62,24 @@ test('askLanes: the badge counts distinct L3 tickets', () => {
   assert.deepStrictEqual(lane.items[0].milestones, [{ month: 2, kind: '2 L3' }]);
 });
 
+test('askLanes: asks with no L3 ticket are never counted as one', () => {
+  // A sheet row with no Dependency Ticket, or a cell that is not one key, is not an L3.
+  const none = lanesFor([ask({ key: null, row: 11 }), ask({ key: null, ticket_raw: 'A-1, A-2', row: 12 })]);
+  assert.deepStrictEqual(none[0].items[0].milestones, [{ month: 2, kind: 'No L3' }]);
+  const mixed = lanesFor([ask({ key: 'A-1' }), ask({ key: null, row: 14 })]);
+  assert.deepStrictEqual(mixed[0].items[0].milestones, [{ month: 2, kind: '1 L3' }]);
+  assert.strictEqual(lib.askTicketCount([ask({ key: 'A-1' }), ask({ key: 'A-1' }), ask({ key: null })]), 1);
+});
+
+test('askLanes: a spanning TBD or Late bar carries the L3 count in its label', () => {
+  const undated = lanesFor([ask({ key: null, need_by: null, row: 11 })]);
+  assert.strictEqual(undated[0].items[0].label, 'TPMO-94 Enhanced Audit Logs · no L3 yet');
+  assert.deepStrictEqual(undated[0].items[0].milestones, [{ month: 0, kind: 'TBD' }]);
+  const late = lanesFor([ask({ key: 'A-1', need_by: '2026-08-01' }), ask({ key: 'A-2', need_by: '2026-07-01' })]);
+  assert.strictEqual(late[0].items[0].label, 'TPMO-94 Enhanced Audit Logs · 2 L3');
+  assert.deepStrictEqual(late[0].items[0].milestones, [{ month: 0, kind: 'Late' }]);
+});
+
 test('askLanes: the bar sits in the month of the latest need-by', () => {
   const [lane] = lanesFor([ask({ key: 'A-1', need_by: '2026-10-05' }), ask({ key: 'A-2', need_by: '2026-11-20' })]);
   assert.strictEqual(lane.items[0].deliveryMonth, 1);

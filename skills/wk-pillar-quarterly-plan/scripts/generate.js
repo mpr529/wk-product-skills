@@ -76,6 +76,7 @@ function milestoneBadgeColor(kind) {
   if (kind === 'GA') return C.paper;
   if (kind === 'TBD') return C.plasticCheese;
   if (kind === 'Prior') return 'D6D6D6';
+  if (kind === 'No L3') return 'F4A3A3';
   if (/L3$/.test(kind)) return C.steel;
   if (kind === 'Late') return 'A33B32';
   return '9AA0A6';
@@ -1766,7 +1767,8 @@ const ASK_LEGEND = {
     { c: lib.statusStripe('In Discussion'), t: 'Ask in discussion', tw: 1.5 },
   ],
   badges: [
-    { c: C.steel, t: 'Our L3s on this L2, at the latest need-by', swatch: 'L3', tw: 3.3 },
+    { c: C.steel, t: 'Our L3s, at the latest need-by', swatch: 'L3', tw: 2.55 },
+    { c: 'F4A3A3', t: 'No L3 ticket yet', swatch: 'No L3', tw: 1.4 },
     { c: C.plasticCheese, t: 'No need-by date', swatch: 'TBD', tw: 1.45 },
     { c: 'A33B32', t: 'Need-by before this quarter', swatch: 'Late', tw: 2.3 },
   ],

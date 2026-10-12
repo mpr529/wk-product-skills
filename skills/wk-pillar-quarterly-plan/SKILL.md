@@ -358,7 +358,9 @@ initiatives** roadmap has a lane per host L1 headed by its key, and the shared
 detail section names each card's host.
 
 With asks: the **supporting other pillars** slide has a lane per asking L1 headed
-by its pillar, a bar per asking L2 badged with its L3 count; our own plan slides
+by its pillar, a bar per asking L2 badged with its L3 count (`No L3` when its
+asks name no L3 ticket; a spanning `TBD` or `Late` bar carries the count in its
+label instead); our own plan slides
 carry no ask lanes; the **Cross-pillar dependencies** rows stay one line; and the
 coverage ask blocks match the `parse_asks.py` report.
 

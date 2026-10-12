@@ -1193,6 +1193,17 @@ function askNotStarted(ask) {
   return NOT_STARTED_JIRA_STATUSES.includes(ask.jira_status);
 }
 
+// How many of our L3 epics an L2's asks name: distinct Jira keys only. A sheet
+// row with no Dependency Ticket, or one that is not a single key (`ticket_raw`),
+// is an ask with no L3 yet — never counted as one.
+function askTicketCount(asks) {
+  return new Set((asks || []).map((a) => a.key).filter(Boolean)).size;
+}
+// The chip on a dated bar whose asks name no L3, and the label suffix on a
+// spanning (TBD / Late) bar with none.
+const NO_L3_KIND = 'No L3';
+const NO_L3_LABEL = 'no L3 yet';
+
 // Asking pillars of the planned inbound asks, in first-seen order. The asks plan
 // slide and the dependencies slide both colour by this order, so a pillar keeps
 // one colour across the two slides.
@@ -1241,15 +1252,29 @@ function askLanes(inbound, columns, bounds) {
     items: [...lane.l2s.values()].map((l2) => {
       const label = [l2.key, l2.name].filter(Boolean).join(' ') || NO_L2;
       const status = l2.asks.some((a) => a.status === 'Committed') ? 'Committed' : 'In Discussion';
-      const tickets = new Set(l2.asks.map(askRef)).size;
+      const tickets = askTicketCount(l2.asks);
       const needBy = l2.asks.map((a) => a.need_by).filter(Boolean).sort().pop();
       const bucket = needBy ? bucketOf(needBy, bounds) : 'undated';
       if (bucket === 'undated' || bucket === 'earlier') {
+        // The chip says what is wrong with the date; the L3 count moves into the
+        // label so a spanning bar still says whether there is any L3 behind it.
         const kind = bucket === 'undated' ? 'TBD' : 'Late';
-        return { label, status, spanAll: true, deliveryMonth: 0, milestones: [{ month: 0, kind }] };
+        const count = tickets ? `${tickets} L3` : NO_L3_LABEL;
+        return {
+          label: `${label} · ${count}`,
+          status,
+          spanAll: true,
+          deliveryMonth: 0,
+          milestones: [{ month: 0, kind }],
+        };
       }
       const column = columns.indexOf(bucket);
-      return { label, status, deliveryMonth: column, milestones: [{ month: column, kind: `${tickets} L3` }] };
+      return {
+        label,
+        status,
+        deliveryMonth: column,
+        milestones: [{ month: column, kind: tickets ? `${tickets} L3` : NO_L3_KIND }],
+      };
     }),
   }));
 }
@@ -1448,6 +1473,8 @@ function askCoverageBlocks(asks, bounds) {
 }
 
 module.exports = {
+  askTicketCount,
+  NO_L3_KIND,
   planMilestoneNames,
   noDateReason,
   OTHER_INITIATIVE_LAYOUTS,
