@@ -1,5 +1,5 @@
 ---
-name: wk-set-up-dev-server
+name: set-up-dev-server
 description: Stashes local changes, aligns git, verifies registry auth and Node version, installs deps, runs the dev server on port 8080, opens Simple Browser, and troubleshoots failures. Use when starting local dev from scratch, prototyping, or fixing a broken pnpm monorepo environment.
 ---
 
@@ -886,7 +886,7 @@ done
 
 ## Related Skills
 
-- **local-prototyping-workspace-workiva** — Broader prototyping workspace context, environment checks, and extended troubleshooting when setup fails for non-Vite reasons.
+- **local-prototyping-workspace** — Broader prototyping workspace context, environment checks, and extended troubleshooting when setup fails for non-Vite reasons.
 - **create-skill** — if you want to capture project-specific dev conventions (e.g. alternate ports or scripts) as a separate skill.
 - **update-cursor-settings** — unrelated to git/server flow; use when the user asks to change editor preferences while prototyping.
 - **create-rule** — use for persistent repo-wide AI guidance (e.g. "always use monorepo root for pnpm") in `.cursor/rules` or `AGENTS.md`.

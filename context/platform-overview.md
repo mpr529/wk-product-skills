@@ -10,7 +10,7 @@ last_updated: 2026-05-16
 
 This file provides a stable description of what Workiva is, who it serves, and how the platform is positioned. It is intended to ground AI-assisted product work — so that discovery artifacts, opportunity proposals, research plans, and solution hypotheses are anchored in Workiva reality rather than generic SaaS assumptions.
 
-Skills that reference this file: `opportunity-proposal-workiva`, `product-brief-workiva`, and any skill that requires platform or company context.
+Skills that reference this file: `opportunity-proposal`, `product-brief`, and any skill that requires platform or company context.
 
 ---
 

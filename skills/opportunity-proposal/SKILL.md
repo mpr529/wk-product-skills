@@ -1,5 +1,5 @@
 ---
-name: opportunity-proposal-workiva
+name: opportunity-proposal
 description: "Guides PMs through writing a compelling Workiva Opportunity Proposal — the pre-planning document required before an initiative can be prioritized. Use when starting, drafting, reviewing, or pressure-testing an Opportunity Proposal. Covers all four sections: Executive Summary, Prioritization Context, Product Discovery, and Mock Announcement. Upstream of the Product Brief — what gets approved here becomes the foundation for everything the Product Brief documents."
 ---
 
@@ -394,8 +394,8 @@ An Opportunity Proposal written to ratify a decision that's already been made pr
 
 ## Related Skills
 
-- **product-brief-workiva** — The downstream document; the Product Brief executes what the OP proposed
-- **product-adoption-workiva** — For framing the Definition of Success using the five adoption dimensions
+- **product-brief** — The downstream document; the Product Brief executes what the OP proposed
+- **product-adoption** — For framing the Definition of Success using the five adoption dimensions
 - **strategic-storytelling** — For crafting the narrative arc of the Executive Summary and Mock Announcement
 - **positioning-craft** — For sharpening the Mock Announcement headline and customer benefits
 - **exec-comms** — For presenting the OP to VP-level audiences

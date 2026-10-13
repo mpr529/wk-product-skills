@@ -66,6 +66,41 @@ copy_skill_maybe() {
   WK_SKILL_SYNC_SEEN="$WK_SKILL_SYNC_SEEN${skill_name}:"
 }
 
+remove_retired_skill_dirs() {
+  dest_dir="$1"
+
+  # Previous product-skill directory names. Sync replaces a folder only when
+  # the name matches, so these leftovers would keep the old identifiers installed.
+  for name in \
+    ai-quality-workiva \
+    data-classification-workiva \
+    framing-slide-workiva \
+    jtbd-workiva \
+    local-prototyping-workspace-workiva \
+    opportunity-proposal-workiva \
+    product-adoption-workiva \
+    product-brief-workiva \
+    product-discovery-workiva \
+    prototype-usability-evaluation-workiva \
+    set-up-dev-server-workiva \
+    wcag-accessibility-review-workiva \
+    wk-amplitude-analysis \
+    wk-amplitude-planning \
+    wk-framing-slide \
+    wk-local-prototyping-workspace \
+    wk-opportunity-proposal \
+    wk-product-brief \
+    wk-prototype-usability-evaluation \
+    wk-set-up-dev-server \
+    wk-wcag-accessibility-review
+  do
+    if [ -d "$dest_dir/$name" ]; then
+      safe_rm_dir "$dest_dir/$name" "$dest_dir"
+      echo "Removed retired skill: $name from $dest_dir"
+    fi
+  done
+}
+
 sync_repo_skills_to() {
   WK_SKILL_SYNC_SEEN=":"
   dest="$1"
@@ -90,6 +125,8 @@ sync_repo_skills_to() {
       copy_skill_maybe "$dest" "$dir"
     done
   fi
+
+  remove_retired_skill_dirs "$dest"
 }
 
 trap cleanup_bootstrap EXIT

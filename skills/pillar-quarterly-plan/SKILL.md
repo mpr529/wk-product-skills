@@ -572,9 +572,9 @@ The full symptom → cause → fix table is in
 
 ## Related Skills
 
-- **[wk-framing-slide](../wk-framing-slide/SKILL.md)** — single-slide framing of a
+- **[framing-slide](../framing-slide/SKILL.md)** — single-slide framing of a
   problem; use it when one slide, not a quarterly deck, is what is wanted.
-- **[wk-product-brief](../wk-product-brief/SKILL.md)** — the brief behind a
+- **[product-brief](../product-brief/SKILL.md)** — the brief behind a
   Capability, often the target of a plan card's **Brief** link.
-- **[opportunity-proposal-workiva](../opportunity-proposal-workiva/SKILL.md)** —
+- **[opportunity-proposal](../opportunity-proposal/SKILL.md)** —
   upstream of the Initiatives and Capabilities this deck reports on.

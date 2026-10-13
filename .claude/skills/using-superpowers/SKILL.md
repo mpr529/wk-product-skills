@@ -31,7 +31,7 @@ If a user says "skip the JTBD section" and a skill says to include it, follow th
 
 **In Claude Code:** Use the `Skill` tool. Invoking a skill loads its content for you to follow. Don't use the Read tool on skill files when the `Skill` tool is available.
 
-**In Cursor:** Skills installed via the [sync-skills-to-user](../sync-skills-to-user/SKILL.md) flow live at `~/.cursor/skills/<skill-name>/SKILL.md` and Cursor surfaces them as available context in any project. There is no `Skill` tool to invoke — when a skill applies, announce which one you're using ("I'll use the product-brief-workiva skill to draft this section") and either follow the guidance already surfaced in your context, or use the Read tool on the SKILL.md path when you need the full content. Users can also `@` reference a skill file explicitly (e.g. `@product-brief-workiva/SKILL.md`). If the expected skill isn't visible, the user can run `/sync-skills-to-user` (or ask "sync skills to my user profile") to refresh `~/.cursor/skills/` from the latest GitHub copy.
+**In Cursor:** Skills installed via the [sync-skills-to-user](../sync-skills-to-user/SKILL.md) flow live at `~/.cursor/skills/<skill-name>/SKILL.md` and Cursor surfaces them as available context in any project. There is no `Skill` tool to invoke — when a skill applies, announce which one you're using ("I'll use the product-brief skill to draft this section") and either follow the guidance already surfaced in your context, or use the Read tool on the SKILL.md path when you need the full content. Users can also `@` reference a skill file explicitly (e.g. `@product-brief/SKILL.md`). If the expected skill isn't visible, the user can run `/sync-skills-to-user` (or ask "sync skills to my user profile") to refresh `~/.cursor/skills/` from the latest GitHub copy.
 
 **In Copilot CLI:** Use the `skill` tool. Skills are auto-discovered from installed plugins.
 
@@ -43,12 +43,12 @@ If a user says "skip the JTBD section" and a skill says to include it, follow th
 
 When more than one skill could apply, use this order:
 
-1. **Process skills first** — brainstorming, grill-me, product-discovery-workiva. These shape *how* you approach the task.
-2. **Substantive skills second** — product-brief-workiva, opportunity-proposal-workiva, loading-interaction-auditor, etc. These shape the deliverable.
+1. **Process skills first** — brainstorming, grill-me, product-discovery. These shape *how* you approach the task.
+2. **Substantive skills second** — product-brief, opportunity-proposal, loading-interaction-auditor, etc. These shape the deliverable.
 
 Examples:
 
-- "Help me draft an OP for X" → if X isn't yet well-defined, start with product-discovery-workiva or brainstorming to scope it; then move into opportunity-proposal-workiva for the document itself.
+- "Help me draft an OP for X" → if X isn't yet well-defined, start with product-discovery or brainstorming to scope it; then move into opportunity-proposal for the document itself.
 - "Review this prototype's loading states" → loading-interaction-auditor directly.
 - "Stress-test this design plan" → grill-me directly.
 

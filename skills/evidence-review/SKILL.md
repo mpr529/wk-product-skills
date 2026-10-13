@@ -563,7 +563,7 @@ Tell the user:
 - The evidence map: what is supported vs hypothesized vs assumed, and any tensions
 - The top learning-plan rows and who to talk to next
 - Suggest next steps, e.g.:
-  - "Feed these findings into `product-discovery-workiva` to ground your
+  - "Feed these findings into `product-discovery` to ground your
     interview plan in what's already known"
   - "Prior research covers the admin persona but not end-users; plan interviews
     for that segment"
@@ -578,7 +578,7 @@ Tell the user:
 ## Related skills
 
 **Works anywhere:**
-- `product-discovery-workiva` -- framework for running discovery (this skill
+- `product-discovery` -- framework for running discovery (this skill
   feeds evidence context into discovery planning)
 
 **Available in the PDLC repo:**

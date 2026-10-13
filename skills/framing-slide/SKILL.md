@@ -1,5 +1,5 @@
 ---
-name: wk-framing-slide
+name: framing-slide
 description: Generates structured project framing slides using Workiva's problem-focused template format. Use when starting projects, creating project proposals, presenting to stakeholders, or when the user mentions "framing slide", "project framing", "problem statement slide", or needs to communicate project context. Follows the When/Who/Why/So What structure with OKR and metrics integration.
 ---
 
@@ -367,8 +367,8 @@ How does this matter to:
 
 ## Related Skills
 
-- **wk-product-brief** — For detailed project planning after framing is approved
-- **wk-opportunity-proposal** — For business case development and funding requests
+- **product-brief** — For detailed project planning after framing is approved
+- **opportunity-proposal** — For business case development and funding requests
 
 ---
 
