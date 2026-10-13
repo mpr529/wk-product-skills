@@ -14,8 +14,15 @@ corepack enable
 corepack prepare pnpm@11.27.1 --activate
 
 # Install dependencies.
-# The committed .npmrc points to Workiva Artifactory. In Workiva-managed agents
-# with Artifactory credentials, omit --registry to use the private registry.
-# For credential-less environments the public npm registry works because the only
-# dependency (skills-ref) is published there and the lockfile pins integrity.
-pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/
+# The committed .npmrc points to Workiva Artifactory. The canonical Workiva
+# setup sources ~/.wk/profile (which sets NPM_CONFIG_USERCONFIG to point at
+# ~/.wk/config/npm.toml) so pnpm authenticates against Artifactory.
+# In credential-less Cloud Agent environments, fall back to the public npm
+# registry because skills-ref is published there and the lockfile pins integrity.
+if [ -f "$HOME/.wk/profile" ]; then
+  # shellcheck source=/dev/null
+  source "$HOME/.wk/profile"
+  pnpm install --frozen-lockfile
+else
+  pnpm install --frozen-lockfile --registry=https://registry.npmjs.org/
+fi
