@@ -1,0 +1,5 @@
+{
+  "name": "Workiva Product Skills",
+  "user": "ubuntu",
+  "install": "bash .cursor/install.sh"
+}
