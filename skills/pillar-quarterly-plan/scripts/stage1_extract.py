@@ -2,7 +2,7 @@
 """
 Stage 1 Asset Extractor — Workiva Slide Deck Generator Beta
 Reads assets.b64.md directly from disk. Base64 never enters Claude's context window.
-Run: python3 skills/wk-pillar-quarterly-plan/scripts/stage1_extract.py
+Run: python3 skills/pillar-quarterly-plan/scripts/stage1_extract.py
 """
 import base64, re, os, sys
 
@@ -18,7 +18,7 @@ def default_output_dir(home=None):
         home or os.path.expanduser("~"),
         ".cache",
         "wk-product-skills",
-        "wk-pillar-quarterly-plan",
+        "pillar-quarterly-plan",
         "assets",
     )
 

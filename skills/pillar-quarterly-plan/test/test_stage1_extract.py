@@ -14,7 +14,7 @@ class OutputDirectoryTests(unittest.TestCase):
     def test_default_output_is_skill_specific(self):
         self.assertEqual(
             stage1.default_output_dir("/Users/example"),
-            "/Users/example/.cache/wk-product-skills/wk-pillar-quarterly-plan/assets",
+            "/Users/example/.cache/wk-product-skills/pillar-quarterly-plan/assets",
         )
 
 
