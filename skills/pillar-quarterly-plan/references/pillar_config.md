@@ -10,14 +10,15 @@ If the user gives neither, ask. Never guess a Pillar and never invent keys.
 
 ## Pillar → Jira label
 
-| Pillar              | Label      |
-| ------------------- | ---------- |
-| Intelligence        | `pxf`      |
-| Platform            | `platform` |
-| GRC                 | `grc`      |
-| Sustainability      | `sm`       |
-| Financial Reporting | `fr`       |
-| Data Foundations    | `data_foundation` (also on Capabilities) |
+| Pillar                   | Label      |
+| ------------------------ | ---------- |
+| Intelligence             | `pxf`      |
+| Platform                 | `platform` |
+| GRC                      | `grc`      |
+| Sustainability           | `sm`       |
+| Financial Reporting      | `fr`       |
+| Data Foundations         | `data_foundation` (also on Capabilities) |
+| Reports and Productivity | `RP`       |
 
 This table is a starting point, not a verified Workiva-wide mapping. Confirm the
 label with the user on first use for a Pillar, and add rows here as they are
@@ -93,6 +94,7 @@ dates, and add a row only when the user agrees to have the answer remembered.
 
 | Pillar | Show C0 | Recorded |
 | ------ | ------- | -------- |
+| Reports and Productivity | yes | 2026-10-14 |
 
 ## Left out by request
 
