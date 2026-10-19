@@ -1,0 +1,201 @@
+"""Tests for build_roadmap.py: health, tentative dates, notes and the plan diff."""
+import copy
+import datetime
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.join(HERE, "..", "scripts")
+sys.path.insert(0, SCRIPTS)
+import build_roadmap  # noqa: E402
+
+PLAN_FIXTURE = os.path.join(HERE, "..", "..", "pillar-quarterly-plan", "test", "fixtures", "pillar_data_sustainability_2026q4.json")
+
+
+def load_plan():
+    with open(PLAN_FIXTURE, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def raw_for(data, health=None, descriptions=None):
+    """A jira_raw.json shaped like Step 1's, for the keys in `data`."""
+    health = health or {}
+    descriptions = descriptions or {}
+
+    def issue(key):
+        fields = {"description": descriptions.get(key, "")}
+        if key in health:
+            fields[build_roadmap.HEALTH_FIELD] = {"value": health[key]}
+        return {"key": key, "fields": fields}
+
+    return {"initiatives": [
+        dict(issue(i["key"]), capabilities=[issue(c["key"]) for c in i["capabilities"]])
+        for i in data["initiatives"]
+    ]}
+
+
+class HealthTest(unittest.TestCase):
+    def test_maps_delivery_status_values(self):
+        f = build_roadmap.HEALTH_FIELD
+        self.assertEqual(build_roadmap.health_of({f: {"value": "On Track (Green)"}}), "on_track")
+        self.assertEqual(build_roadmap.health_of({f: {"value": "At Risk (Yellow)"}}), "at_risk")
+        self.assertEqual(build_roadmap.health_of({f: {"value": "Critical (Red)"}}), "off_track")
+        self.assertIsNone(build_roadmap.health_of({f: None}))
+        self.assertIsNone(build_roadmap.health_of({}))
+
+
+class LooseDateTest(unittest.TestCase):
+    def test_two_digit_year_and_month_name(self):
+        self.assertEqual(build_roadmap.loose_date("12/15/26 (tentative)", 2026), datetime.date(2026, 12, 15))
+        self.assertEqual(build_roadmap.loose_date("Nov 20 target", 2026), datetime.date(2026, 11, 20))
+        self.assertEqual(build_roadmap.loose_date("December 1, 2027", 2026), datetime.date(2027, 12, 1))
+
+    def test_not_a_date(self):
+        self.assertIsNone(build_roadmap.loose_date("TBD", 2026))
+        self.assertIsNone(build_roadmap.loose_date("13/40/26", 2026))
+        self.assertIsNone(build_roadmap.loose_date("Planning in progress", 2026))
+
+
+class TentativeTest(unittest.TestCase):
+    def test_unparsed_heading_with_a_date_is_tentative(self):
+        issue = {"key": "TPMO-1401", "fields": {"description": "h2. Scope\nx\nh2. Customer Zero Date\n12/15/26 (tentative to be confirmed by Eng)\nh2. GA Date\nTBD"}}
+        slots = {"c0": {"date": None}, "eap": {"date": None}, "ga": {"date": None}}
+        out = build_roadmap.tentative_milestones(issue, slots, 2026)
+        self.assertEqual(list(out), ["c0"])
+        self.assertEqual(out["c0"]["date"], "2026-12-15")
+
+    def test_firm_date_wins(self):
+        issue = {"key": "K", "fields": {"description": "h2. Customer Zero Date\n12/15/26"}}
+        self.assertEqual(build_roadmap.tentative_milestones(issue, {"c0": {"date": "2026-12-01"}}, 2026), {})
+
+
+class BuildTest(unittest.TestCase):
+    def setUp(self):
+        self.data = load_plan()
+        self.caps = [c for i in self.data["initiatives"] for c in i["capabilities"]]
+        self.first = self.caps[0]["key"]
+
+    def test_health_notes_and_today(self):
+        raw = raw_for(self.data, health={self.first: "At Risk (Yellow)"})
+        notes = {"notes": [{"key": self.first, "note": "EAP Nov 30", "by": "A Person", "on": "2026-10-15"}]}
+        out = build_roadmap.build(self.data, raw, notes=notes, today=datetime.date(2026, 10, 19))
+        cap = next(c for i in out["initiatives"] for c in i["capabilities"] if c["key"] == self.first)
+        self.assertEqual(cap["health"], "at_risk")
+        self.assertEqual(out["notes"][0]["note"], "EAP Nov 30")
+        self.assertEqual(out["today"], "2026-10-19")
+        self.assertIsNone(out["changes"], "no baseline and no extra changes means no changes slide")
+        self.assertNotIn("health", self.caps[0], "the input is not modified")
+
+    def test_diff_against_the_plan(self):
+        baseline = copy.deepcopy(self.data)
+        baseline["generated"] = "2026-10-12"
+        removed = baseline["initiatives"][0]["capabilities"][-1]
+        dated = baseline["initiatives"][0]["capabilities"][0]
+        dated["milestones"]["ga"] = {"date": "2026-11-30"}
+        dated["status"] = "Scoping"
+        current = copy.deepcopy(self.data)
+        current["initiatives"][0]["capabilities"] = [c for c in current["initiatives"][0]["capabilities"] if c["key"] != removed["key"]]
+        current["initiatives"][0]["capabilities"].append(dict(removed, key="TPMO-NEW", name="Brand new"))
+        current["initiatives"][0]["capabilities"][0]["milestones"]["ga"] = {"date": "2026-12-31"}
+        out = build_roadmap.build(current, raw_for(current), baseline=baseline, notes={"changes": [{"kind": "OWNER", "key": "Team", "text": "moved"}]})
+        kinds = [(c["kind"], c["key"]) for c in out["changes"]]
+        self.assertIn(("ADDED", "TPMO-NEW"), kinds)
+        self.assertIn(("REMOVED", removed["key"]), kinds)
+        self.assertIn(("DATE", dated["key"]), kinds)
+        self.assertIn(("STATUS", dated["key"]), kinds)
+        self.assertEqual(kinds[-1], ("OWNER", "Team"), "extra change lines follow the computed ones")
+        date_line = next(c for c in out["changes"] if c["kind"] == "DATE")
+        self.assertIn("GA Nov 30 → Dec 31", date_line["text"])
+        self.assertEqual(out["baseline_generated"], "2026-10-12")
+
+    def test_ask_changes_group_by_asking_l2(self):
+        ask = lambda key, status: {"key": key, "row": 1, "asking_pillar": "Frameworks", "l2_key": "TPMO-94", "l2_name": "Audit Logs", "status": status, "need_by": "2026-12-15", "ask": "x"}
+        baseline = dict(copy.deepcopy(self.data), asks={"inbound": [ask("A-1", "In Discussion"), ask("A-2", "In Discussion")], "outbound": []})
+        current = dict(copy.deepcopy(self.data), asks={"inbound": [ask("A-1", "Committed"), ask("A-2", "Committed"), ask("A-3", "Committed")], "outbound": []})
+        out = build_roadmap.build(current, raw_for(current), baseline=baseline)
+        asks = [(c["key"], c["text"]) for c in out["changes"] if c["kind"] == "ASK"]
+        self.assertIn(("A-1 · A-2", "Frameworks ask on TPMO-94 Audit Logs: In Discussion → Committed."), asks)
+        self.assertTrue(any(k == "A-3" and "new ask" in t for k, t in asks))
+
+    def test_no_changes_is_an_empty_list(self):
+        out = build_roadmap.build(self.data, raw_for(self.data), baseline=copy.deepcopy(self.data))
+        self.assertEqual(out["changes"], [])
+
+
+class GuardsTest(unittest.TestCase):
+    def setUp(self):
+        self.data = load_plan()
+
+    def test_baseline_from_another_quarter_is_refused(self):
+        baseline = dict(copy.deepcopy(self.data), quarter="2026 Q3")
+        with self.assertRaisesRegex(ValueError, "quarter"):
+            build_roadmap.build(self.data, raw_for(self.data), baseline=baseline)
+
+    def test_baseline_without_asks_lists_no_ask_changes(self):
+        baseline = copy.deepcopy(self.data)
+        baseline.pop("asks", None)
+        current = dict(copy.deepcopy(self.data), asks={"inbound": [{"key": "A-1", "row": 1, "asking_pillar": "Frameworks", "l2_key": "TPMO-94", "status": "Committed"}], "outbound": []})
+        out = build_roadmap.build(current, raw_for(current), baseline=baseline)
+        self.assertEqual([c for c in out["changes"] if c["kind"] == "ASK"], [])
+
+    def test_a_capability_released_this_quarter_comes_back_as_done(self):
+        data = copy.deepcopy(self.data)
+        init = data["initiatives"][0]
+        data.setdefault("excluded", {}).setdefault("capabilities_by_status", []).append(
+            {"initiative": init["key"], "key": "TPMO-SHIPPED", "name": "Shipped", "status": "Done"})
+        raw = raw_for(data)
+        raw["initiatives"][0]["capabilities"].append({"key": "TPMO-SHIPPED", "fields": {
+            "summary": "Shipped", "status": {"name": "Done"}, "description": "h2. Scope\nx", "customfield_39725": "2026-10-09"}})
+        out = build_roadmap.build(data, raw, baseline=copy.deepcopy(dict(data, initiatives=[
+            dict(i, capabilities=i["capabilities"] + ([{"key": "TPMO-SHIPPED", "name": "Shipped", "status": "In Progress", "milestones": {"ga": {"date": "2026-10-09"}}}] if i is init else []))
+            for i in data["initiatives"]])), today=datetime.date(2026, 10, 19))
+        shipped = next(c for c in out["initiatives"][0]["capabilities"] if c["key"] == "TPMO-SHIPPED")
+        self.assertEqual(shipped["status"], "Done")
+        kinds = [(c["kind"], c["key"]) for c in out["changes"]]
+        self.assertIn(("STATUS", "TPMO-SHIPPED"), kinds)
+        self.assertNotIn(("REMOVED", "TPMO-SHIPPED"), kinds)
+
+    def test_closed_with_a_future_date_is_not_a_release(self):
+        data = copy.deepcopy(self.data)
+        data.setdefault("excluded", {}).setdefault("capabilities_by_status", []).append(
+            {"initiative": data["initiatives"][0]["key"], "key": "TPMO-X", "name": "Closed out", "status": "Closed"})
+        raw = raw_for(data)
+        raw["initiatives"][0]["capabilities"].append({"key": "TPMO-X", "fields": {
+            "summary": "Closed out", "status": {"name": "Closed"}, "description": "", "customfield_39725": "2026-12-31"}})
+        out = build_roadmap.build(data, raw, today=datetime.date(2026, 10, 19))
+        self.assertNotIn("TPMO-X", [c["key"] for i in out["initiatives"] for c in i["capabilities"]])
+
+    def test_old_release_is_not_re_added(self):
+        data = copy.deepcopy(self.data)
+        data.setdefault("excluded", {}).setdefault("capabilities_by_status", []).append(
+            {"initiative": data["initiatives"][0]["key"], "key": "TPMO-OLD", "name": "Old", "status": "Done"})
+        raw = raw_for(data)
+        raw["initiatives"][0]["capabilities"].append({"key": "TPMO-OLD", "fields": {
+            "summary": "Old", "status": {"name": "Done"}, "description": "", "customfield_39725": "2026-06-30"}})
+        out = build_roadmap.build(data, raw, today=datetime.date(2026, 10, 19))
+        self.assertNotIn("TPMO-OLD", [c["key"] for i in out["initiatives"] for c in i["capabilities"]])
+
+
+class CliTest(unittest.TestCase):
+    def test_writes_roadmap_data_and_warns_on_missing_health(self):
+        data = load_plan()
+        with tempfile.TemporaryDirectory() as d:
+            paths = {n: os.path.join(d, n) for n in ("pillar_data.json", "jira_raw.json", "roadmap_data.json")}
+            json.dump(data, open(paths["pillar_data.json"], "w"))
+            json.dump(raw_for(data), open(paths["jira_raw.json"], "w"))
+            run = subprocess.run(
+                [sys.executable, os.path.join(SCRIPTS, "build_roadmap.py"), paths["pillar_data.json"], paths["jira_raw.json"], paths["roadmap_data.json"], "--today", "2026-10-19"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn("warning: no Delivery Status", run.stderr)
+            out = json.load(open(paths["roadmap_data.json"]))
+            self.assertEqual(out["today"], "2026-10-19")
+
+
+if __name__ == "__main__":
+    unittest.main()
