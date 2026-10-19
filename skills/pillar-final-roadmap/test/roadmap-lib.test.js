@@ -76,47 +76,75 @@ const ask = (key, l2, status, need, pillar = 'Frameworks') => ({
   key, l2_key: l2, l2_name: `${l2} name`, l1_key: 'TPMO-9', asking_pillar: pillar, status, need_by: need, ask: `ask ${key}`,
 });
 
-test('askLanes: planned asks only, one row per asking L2, least-committed status wins', () => {
+test('commitmentLanes: a lane per asking pillar, a row per planned deliverable, by date', () => {
   const asks = {
     inbound: [
-      ask('A-1', 'TPMO-94', 'Committed', '2026-12-15'),
       ask('A-2', 'TPMO-94', 'In Discussion', '2026-12-15'),
-      ask('A-3', 'TPMO-92', 'Committed', '2026-12-15'),
+      ask('A-1', 'TPMO-94', 'Committed', '2026-11-01'),
+      ask('A-3', 'TPMO-92', 'Committed', null),
       ask('A-4', 'TPMO-1583', 'Needs Scoping', '2026-12-31', 'Sustainability'),
-      ask('A-5', 'TPMO-33', 'Committed', null, 'Financial Reporting'),
+      ask('A-5', 'TPMO-33', 'Committed', '2026-12-31', 'Financial Reporting'),
+      ask('A-6', 'TPMO-1590', 'Committed', '2026-12-31', 'Sustainability'),
     ],
     outbound: [],
   };
-  const lanes = lib.askLanes(asks, new Set(['TPMO-33']));
-  assert.deepStrictEqual(lanes.map((l) => l.pillar), ['Frameworks']);
-  const rows = lanes[0].rows;
-  assert.deepStrictEqual(rows.map((r) => [r.key, r.tickets, r.status]), [
-    ['TPMO-94', ['A-1', 'A-2'], 'In Discussion'],
-    ['TPMO-92', ['A-3'], 'Committed'],
+  const { inbound, outbound } = lib.commitmentLanes(asks, new Set(['TPMO-33']));
+  assert.deepStrictEqual(inbound.map((l) => l.pillar), ['Frameworks', 'Sustainability']);
+  assert.deepStrictEqual(inbound[0].rows.map((r) => [r.key, r.forKey, r.status, r.date]), [
+    ['A-1', 'TPMO-94', 'Committed', '2026-11-01'],
+    ['A-2', 'TPMO-94', 'In Discussion', '2026-12-15'],
+    ['A-3', 'TPMO-92', 'Committed', null],
   ]);
-  assert.deepStrictEqual(rows[0].needs, ['2026-12-15']);
+  assert.deepStrictEqual(inbound[1].rows.map((r) => r.key), ['A-6'], 'Needs Scoping is not drawn');
+  assert.deepStrictEqual(outbound, []);
 });
 
-test('outboundRows: need-by first, else the Jira due date', () => {
-  const rows = lib.outboundRows({ outbound: [
-    { key: 'INFSYS-1', ask: 'upgrade', l2_key: 'TPMO-1401', dependent_pillar: 'Platform Operations', status: 'In Discussion', need_by: null, jira_due: '2026-10-30' },
-    { key: 'X-2', ask: 'thing', l2_key: 'TPMO-1', dependent_pillar: 'Frameworks', status: 'Committed', need_by: '2026-11-15', jira_due: '2026-10-01' },
-  ] });
-  assert.deepStrictEqual(rows.map((r) => [r.date, r.dateKind]), [['2026-10-30', 'Jira due'], ['2026-11-15', 'Need-by']]);
+test('commitmentLanes: outbound asks lane by the pillar we asked, need-by first, else Jira due', () => {
+  const { outbound } = lib.commitmentLanes({ inbound: [], outbound: [
+    { key: 'INFSYS-1', ask: 'upgrade', l2_key: 'TPMO-1401', l2_name: 'BDH', dependent_pillar: 'Platform Operations', status: 'In Discussion', need_by: null, jira_due: '2026-10-30', jira_category: 'indeterminate' },
+    { key: 'X-2', ask: 'thing', l2_key: 'TPMO-1', dependent_pillar: 'Platform Operations', status: 'Committed', need_by: '2026-10-15', jira_due: '2026-10-01', jira_category: 'done' },
+  ] }, new Set());
+  assert.strictEqual(outbound.length, 1);
+  assert.deepStrictEqual(outbound[0].rows.map((r) => [r.key, r.date, r.dateKind, r.done]), [
+    ['X-2', '2026-10-15', 'Need-by', true],
+    ['INFSYS-1', '2026-10-30', 'Jira due', false],
+  ]);
 });
 
-test('paginateLanes: splits a long lane and marks the continuation', () => {
+test('paginateLanes: splits a lane only when it is too big for a page, evenly', () => {
+  const lanes = [{ name: 'A', rows: Array.from({ length: 14 }, (_, i) => i) }];
+  const pages = lib.paginateLanes(lanes, 10, 1);
+  assert.deepStrictEqual(pages.map((p) => p.map((l) => [l.name, l.rows.length, l.cont])), [[['A', 7, false]], [['A', 7, true]]]);
+  pages.forEach((p) => assert.ok(p.reduce((n, l) => n + 1 + l.rows.length, 0) <= 10));
+});
+
+test('paginateLanes: balances pages at lane boundaries', () => {
   const lanes = [
-    { name: 'A', rows: [1, 2, 3, 4, 5, 6, 7, 8] },
-    { name: 'B', rows: [1, 2, 3, 4, 5, 6] },
+    { name: 'SD', rows: [1, 2, 3, 4, 5] },
+    { name: 'AR', rows: [1, 2, 3, 4, 5, 6] },
+    { name: 'H1', rows: [1] },
+    { name: 'H2', rows: [1] },
   ];
-  const pages = lib.paginateLanes(lanes, 11, 1);
-  assert.strictEqual(pages.length, 2);
-  assert.deepStrictEqual(pages.map((p) => p.map((l) => [l.name, l.rows.length, l.cont])), [
-    [['A', 8, false], ['B', 1, false]],
-    [['B', 5, true]],
-  ]);
-  pages.forEach((p) => assert.ok(p.reduce((n, l) => n + 1 + l.rows.length, 0) <= 11));
+  const pages = lib.paginateLanes(lanes, 13.08, 0.79);
+  assert.deepStrictEqual(pages.map((p) => p.map((l) => l.name)), [['SD'], ['AR', 'H1', 'H2']]);
+  assert.ok(pages.every((p) => p.every((l) => !l.cont)), 'no lane split');
+});
+
+test('roadmapLayout: comfortable, then compact on one slide, then paginate', () => {
+  const sizes = { row: 0.38, lane: 0.3, compactRow: 0.28, compactLane: 0.26 };
+  const lanes = (n) => [{ name: 'A', rows: Array.from({ length: n }, (_, i) => i) }, { name: 'B', rows: [1, 2] }];
+  assert.deepStrictEqual([lib.roadmapLayout(lanes(8), 4.97, sizes).mode, lib.roadmapLayout(lanes(8), 4.97, sizes).pages.length], ['comfortable', 1]);
+  assert.deepStrictEqual([lib.roadmapLayout(lanes(13), 4.97, sizes).mode, lib.roadmapLayout(lanes(13), 4.97, sizes).pages.length], ['compact', 1]);
+  const big = lib.roadmapLayout(lanes(30), 4.97, sizes);
+  assert.strictEqual(big.mode, 'comfortable');
+  assert.ok(big.pages.length > 1);
+});
+
+test('shortAsk: first sentence, then the part before a colon or comma', () => {
+  assert.strictEqual(lib.shortAsk('Save Carbon data into the fact repo. First deliverable will be row level.'), 'Save Carbon data into the fact repo');
+  assert.strictEqual(lib.shortAsk('Ironcore multi-key support: re-key lifecycle discovery and re-encryption'), 'Ironcore multi-key support');
+  assert.strictEqual(lib.shortAsk('Upgrade ironcore to 2.0.1 to enable the virtual hosting option, the current version does not'), 'Upgrade ironcore to 2.0.1 to enable the virtual hosting option');
+  assert.strictEqual(lib.shortAsk('Cube support for NextGen Carbon BI'), 'Cube support for NextGen Carbon BI');
 });
 
 test('paginateLanes: everything on one page when it fits', () => {

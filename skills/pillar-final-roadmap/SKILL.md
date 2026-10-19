@@ -17,8 +17,9 @@ gaps. This deck is what goes to leadership after it: a few slides that say
 exactly when each L1/L2 lands and how healthy it is, in the same branded look.
 
 **Deck:** cover → initiative overview (the plan skill's slide) → dated roadmap
-per L1 → "also delivering" (L2s under other teams' L1s, asks we deliver, asks we
-depend on) → what changed since the plan (only with a baseline). Slide-by-slide
+(every L2 we own, by L1, including those under other teams' L1s) → cross-pillar
+commitments (what we deliver for other pillars, what we need from them) → what
+changed since the plan (only with a baseline). Slide-by-slide
 rules: [reference.md](reference.md).
 
 Not the plan skill's `PQP_VARIANT=final`, which trims the month-column plan
@@ -134,7 +135,8 @@ neither render is possible, say the visual pass was skipped. Check:
 - Every capability in `roadmap_data.json` is a row, with its key, status and health.
 - Markers sit in the month of their date; same-day markers sit side by side.
 - The current month is highlighted and the orange Today line is inside it.
-- Names and notes end in "…" rather than wrapping into the next row.
+- Names and notes end in "…" rather than wrapping into the next row; a pillar
+  that just overflows switches to compact one-line rows on a single slide.
 - With a baseline, the changes slide matches the Step 4 count.
 
 Deliver the PPTX (and PDF, and the Slides link when imported) with the counts:

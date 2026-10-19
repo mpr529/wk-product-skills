@@ -18,24 +18,31 @@ follow-on, built from the same Jira data and drawn in the same family.
    - Columns: the quarter's three months, the month after, then **Later**. The
      month holding today is tinted and labelled "This month"; the orange line is
      today.
-   - A lane per owned L1 (colour matches its overview card), a row per L2.
-   - Each row: name; then key (linked), Jira status, and a Delivery Status pill.
-   - Markers: C0 (purple), EAP (blue), GA (green), each on its exact date. Same-day
-     or close markers sit side by side, latest kept in its own month. A line joins
-     a row's first and last marker. The first milestone after the window is drawn
-     in Later as `GA Mar '27`. Milestones before the window are history and are
-     not drawn.
-   - Spills to `(cont.)` slides (a lane split across slides repeats its header).
-4. **`<Pillar> — also delivering`** (only when there is something to show):
-   - **Our L2s under other initiatives** — host-L1 L2s in the `separate` layout,
-     drawn like slide 3. In `inline` they are lanes on slide 3 instead.
-   - **For `<pillar>`** — a lane per asking pillar, a row per asking L2: its name
-     and key, our L3 ticket (or "N L3s"), the ask status pill, and an orange
-     **Need-by** marker per need-by date. Only Committed and In Discussion asks
-     are drawn, as in the plan deck; In Discussion draws hollow. Asks on our own
-     L2s are left out (those L2s are rows already).
-   - **We depend on** — our asks of other pillars, marked at need-by, else the
-     ticket's Jira due date.
+   - A lane per owned L1 (colour matches its overview card), then a lane per L1
+     we do not own that hosts some of our L2s, marked **UNDER** (the `separate`
+     layout; in `inline` those L1s are ordinary lanes). They are still our
+     roadmap, so they are here, not on the commitments slide.
+   - A row per L2: name, then key (linked), Jira status and a Delivery Status pill.
+   - Markers: C0 (purple), EAP (blue), GA (green), each on its exact date. Close
+     markers sit side by side, the latest kept in its own month. A line joins a
+     row's first and last marker. The first milestone after the window is drawn
+     in Later as `GA Mar '27`. Milestones before the window are not drawn.
+   - **Fitting, in order:** everything on one slide with two-line rows; else one
+     slide with compact one-line rows (key, name, health pill); else two-line rows
+     over as few slides as needed, balanced at lane boundaries, splitting a lane
+     (header repeated with `(cont.)`) only when it is too big for a slide. One
+     slide beats two for an executive read.
+4. **`<Pillar> — cross-pillar commitments`** (only when there are asks):
+   - **WE DELIVER FOR `<pillar>`** — a lane per pillar that asked us, a row per
+     deliverable (our L3): what it is (the ask's first clause), our ticket, who it
+     is for (their L2), the ask status, and one marker carrying the need-by date.
+     Only Committed and In Discussion asks, as in the plan deck; asks on our own
+     L2s are left out because those L2s are on the roadmap.
+   - **WE NEED FROM `<pillar>`** — our asks of other pillars, same row shape,
+     dated by need-by or else the ticket's Jira due date (`Oct 30 due`).
+   - Marker states: solid = Committed, hollow = In Discussion, `✓` = the ticket is
+     done, dashed = the date passed and it is not done. Undated rows say so.
+   - Same fitting rules as the roadmap.
 5. **What changed since the `<date>` plan** — when a baseline was given, or the
    notes file lists `changes`. Ten lines a slide. "Nothing on the roadmap moved"
    when a baseline produced no changes.
@@ -53,7 +60,7 @@ disappearing (and reads as a STATUS change, not REMOVED).
 | hollow `✓ GA` | Released: date passed and the capability is Done/Closed |
 | dashed `GA` | Date passed, capability not Done |
 | dashed `C0?` / `EAP?` / `GA?` | Tentative: the heading names a date the plan parse cannot read as firm (two-digit year, "Nov 20 target") |
-| hollow `Need-by` | Ask still In Discussion |
+| hollow date (cross-pillar) | Ask still In Discussion |
 
 Tentative dates are read only from the C0 / EAP / GA headings, only when there is
 no firm date, and never shown as firm.
@@ -81,8 +88,9 @@ and a Step 4 warning.
 ```
 
 - `notes` — drawn in italics in the widest empty stretch of that row's timeline,
-  ending `(Breanna, Oct 15)`. `key` is an L2 key or an ask's L3 ticket key. A note
-  that does not fit goes to the slide's speaker notes.
+  ending `(Breanna, Oct 15)`, and always copied in full to the slide's speaker
+  notes (a compact row has room for one line). `key` is an L2 key or an ask's L3
+  ticket key.
 - `changes` — extra lines for the What changed slide, for changes Jira does not
   show (ownership moves, re-plans agreed in a meeting). They follow the computed
   lines, or make the slide on their own when there is no baseline (titled "What
@@ -126,6 +134,6 @@ changes, change it here too.
 | Health pills missing | `customfield_37121` not fetched | Re-fetch with the field (Step 1) |
 | Every L2 listed as ADDED | Baseline from another pillar or quarter | Use the plan run's file for the same pillar and quarter |
 | A milestone you expected is not drawn | Date is before the window, or the heading is not a readable date | Check the Step 4 report; fix the date in Jira |
-| An ask is missing from "also delivering" | Status is not Committed or In Discussion, or it is on our own L2 | Expected; the plan deck's coverage slide lists those |
+| An ask is missing from the commitments slide | Status is not Committed or In Discussion, or it is on our own L2 | Expected; the plan deck's coverage slide lists those |
 | `Cannot find module .../pillar-quarterly-plan/...` | The plan skill is not installed alongside | Sync the whole skills library, not this folder alone |
 | A note never appears | Its key matches no L2 or ask ticket (Step 4 warns) | Fix the key in the notes file |

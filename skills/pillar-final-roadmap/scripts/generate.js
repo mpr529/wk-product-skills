@@ -1,7 +1,7 @@
 // Renders the final roadmap deck from roadmap_data.json (build_roadmap.py):
-// cover, the plan skill's initiative overview, a dated roadmap per lane set, an
-// "also delivering" roadmap for work outside the pillar's own L1s, and what
-// changed since the plan run.
+// cover, the plan skill's initiative overview, the dated roadmap of every L2 we
+// own, cross-pillar commitments in both directions, and what changed since the
+// plan run.
 //
 // The cover and overview are drawn the way pillar-quarterly-plan draws them, using
 // that skill's layout helpers, so the final roadmap reads as the same deck family.
@@ -215,6 +215,9 @@ const GRID = (() => {
 const LANE_H = 0.3;
 const MIN_ROW_H = 0.38;
 const MAX_ROW_H = 0.5;
+// Compact mode: one-line rows, so a pillar that just overflows stays on one slide.
+const COMPACT_LANE_H = 0.26;
+const COMPACT_ROW_H = 0.28;
 
 function todayX() {
   const loc = lib.locate(WIN, TODAY);
@@ -262,7 +265,7 @@ function marker(s, cx, y, text, style, opts = {}) {
   return w;
 }
 
-function laneHeader(s, y, lane, count) {
+function laneHeader(s, y, lane, count, LANE_H) {
   s.addShape(SHAPE.rect, { x: GRID.x0, y, w: GRID.x1 - GRID.x0, h: LANE_H, fill: { color: G.lane }, line: { color: G.line, width: 0.75 } });
   gridLines(s, y, LANE_H);
   s.addShape(SHAPE.roundRect, { x: GRID.x0 + 0.14, y: y + LANE_H / 2 - 0.06, w: 0.12, h: 0.12, fill: { color: lane.color }, line: { color: lane.color }, rectRadius: 0.02 });
@@ -278,7 +281,23 @@ function laneHeader(s, y, lane, count) {
 }
 
 // The label side of a row: a name line, then key · status · pill.
+// Compact rows: key and name on one line, the pill right-aligned in the label column.
+function compactLabel(s, y, rh, row) {
+  const pillW = row.pill ? row.pill.text.length * 0.058 + 0.18 : 0;
+  let x = GRID.x0 + 0.14;
+  if (row.key) {
+    s.addText(row.key, { x, y, w: 1.2, h: rh, fontFace: FONT, fontSize: 8.5, bold: true, color: C.foggy, valign: 'middle', margin: 0, ...(row.url ? { hyperlink: { url: row.url } } : {}) });
+    x += row.key.length * 0.07 + 0.1;
+  }
+  const nameW = GRID.x0 + GRID.labelW - 0.12 - pillW - 0.1 - x;
+  s.addText(plan.fitTextToBox(row.name || '', nameW * 1.1, (9 * plan.LINE_H_RATIO) / 72, 9), {
+    x, y, w: nameW, h: rh, fontFace: FONT, fontSize: 9, color: 'FFFFFF', valign: 'middle', margin: 0, wrap: false,
+  });
+  if (row.pill) outlinePill(s, GRID.x0 + GRID.labelW - 0.12 - pillW, y + rh / 2 - 0.085, row.pill.text, row.pill.color);
+}
+
 function rowLabel(s, y, rh, row) {
+  if (rh < MIN_ROW_H - 0.05) return compactLabel(s, y, rh, row);
   const nameH = rh * 0.42;
   s.addText(plan.fitTextToBox(row.name || '', (GRID.labelW - 0.2) * 1.1, (9.5 * plan.LINE_H_RATIO) / 72, 9.5), {
     x: GRID.x0 + 0.14, y: y + rh * 0.06, w: GRID.labelW - 0.2, h: nameH, fontFace: FONT, fontSize: 9.5, color: 'FFFFFF', valign: 'middle', margin: 0, wrap: false,
@@ -289,10 +308,16 @@ function rowLabel(s, y, rh, row) {
     s.addText(row.key, { x, y: my, w: 1.2, h: 0.18, fontFace: FONT, fontSize: 9.5, bold: true, color: C.foggy, valign: 'middle', margin: 0, ...(row.url ? { hyperlink: { url: row.url } } : {}) });
     x += row.key.length * 0.078 + 0.1;
   }
+  const pillW = row.pill ? row.pill.text.length * 0.058 + 0.18 : 0;
   if (row.meta) {
-    s.addShape(SHAPE.ellipse, { x, y: my + 0.06, w: 0.06, h: 0.06, fill: { color: C.blue }, line: { color: C.blue } });
-    s.addText(row.meta, { x: x + 0.1, y: my, w: 1.6, h: 0.18, fontFace: FONT, fontSize: 8, color: 'FFFFFF', valign: 'middle', margin: 0, wrap: false });
-    x += 0.12 + row.meta.length * 0.064 + 0.1;
+    const dot = row.metaDot !== false;
+    if (dot) s.addShape(SHAPE.ellipse, { x, y: my + 0.06, w: 0.06, h: 0.06, fill: { color: C.blue }, line: { color: C.blue } });
+    const mx = x + (dot ? 0.1 : 0);
+    // The meta text gives way to the pill: it is cut short rather than run under it.
+    const metaW = Math.max(0.4, GRID.x0 + GRID.labelW - 0.12 - pillW - 0.1 - mx);
+    const meta = plan.fitTextToBox(row.meta, metaW * 1.1, (8 * plan.LINE_H_RATIO) / 72, 8);
+    s.addText(meta, { x: mx, y: my, w: metaW, h: 0.18, fontFace: FONT, fontSize: 8, color: row.metaColor || 'FFFFFF', valign: 'middle', margin: 0, wrap: false });
+    x = mx + Math.min(metaW, meta.length * 0.064) + 0.1;
   }
   if (row.pill) outlinePill(s, x, my + 0.005, row.pill.text, row.pill.color);
 }
@@ -311,13 +336,13 @@ function drawRow(s, y, rh, row, notesOnPage) {
   const xs = placed.map((m) => m.x).concat(row.later ? [laterX] : []);
   if (xs.length > 1) {
     const first = placed[0] || row.later;
-    s.addShape(SHAPE.line, { x: Math.min(...xs), y: y + rh / 2, w: Math.max(...xs) - Math.min(...xs), h: 0, line: { color: (MARK[first.kind] || MARK.EAP).fill, width: 2, transparency: 35 } });
+    s.addShape(SHAPE.line, { x: Math.min(...xs), y: y + rh / 2, w: Math.max(...xs) - Math.min(...xs), h: 0, line: { color: (first.style || MARK[first.kind] || MARK.EAP).fill, width: 2, transparency: 35 } });
   }
   placed.forEach((m) => {
-    const label = `${m.released ? '✓ ' : ''}${m.kind}${m.tentative ? '?' : ''}`;
-    marker(s, m.x, my, label, MARK[m.kind], { hollow: m.released || m.hollow, dashed: m.passed || m.tentative });
+    const label = m.label || `${m.released ? '✓ ' : ''}${m.kind}${m.tentative ? '?' : ''}`;
+    marker(s, m.x, my, label, m.style || MARK[m.kind], { hollow: m.released || m.hollow, dashed: m.passed || m.tentative });
   });
-  if (row.later) marker(s, laterX, my, row.later.label || lib.laterLabel(row.later, YEAR), MARK[row.later.kind], { hollow: row.later.hollow });
+  if (row.later) marker(s, laterX, my, row.later.label || lib.laterLabel(row.later, YEAR), row.later.style || MARK[row.later.kind], { hollow: row.later.hollow });
 
   // A note (leadership call or a missing-date remark) goes in the widest empty
   // stretch of the timeline so it never sits on a marker.
@@ -332,30 +357,36 @@ function drawRow(s, y, rh, row, notesOnPage) {
       if (a - cursor > bestW) { bestW = a - cursor; best = [cursor, a]; }
       cursor = Math.max(cursor, b);
     });
+    if (notesOnPage) notesOnPage.push(`${row.key}: ${row.note}`);
     if (bestW >= 1.0) {
       // Up to two lines, so a leadership call is not cut off mid-sentence.
       const noteH = Math.min(rh - 0.06, (2 * 7.5 * plan.LINE_H_RATIO) / 72);
       s.addText(plan.fitTextToBox(row.note, bestW - 0.2, noteH, 7.5), {
         x: best[0] + 0.1, y: y + (rh - noteH) / 2, w: bestW - 0.2, h: noteH, fontFace: FONT, fontSize: 7.5, italic: true, color: row.noteColor || G.mute, valign: 'middle', margin: 0, wrap: true,
       });
-    } else if (notesOnPage) {
-      notesOnPage.push(`${row.key}: ${row.note}`);
     }
   }
 }
 
-function legend(s, y, extra) {
+function legend(s, y, extra, kind = 'milestones') {
   let x = MX;
   const item = (text, style, label, opts = {}) => {
     const w = marker(s, x + 0.25, y, text, style, opts);
     s.addText(label, { x: x + 0.25 + w / 2 + 0.06, y, w: 1.8, h: 0.21, fontFace: FONT, fontSize: 8, color: G.mute, valign: 'middle', margin: 0 });
     x += 0.25 + w / 2 + 0.14 + label.length * 0.058;
   };
-  item('C0', MARK.C0, 'Customer Zero');
-  item('EAP', MARK.EAP, 'Early access');
-  item('GA', MARK.GA, 'General availability');
-  item('✓ GA', MARK.GA, 'Released', { hollow: true });
-  item('GA', MARK.GA, 'Date passed, not released', { dashed: true });
+  if (kind === 'commitments') {
+    item('Dec 15', MARK['Need-by'], 'Committed, needed by', {});
+    item('Dec 15', MARK['Need-by'], 'Still In Discussion', { hollow: true });
+    item('✓ Dec 15', MARK['Need-by'], 'Delivered', { hollow: true });
+    item('Oct 1', MARK['Need-by'], 'Date passed, not delivered', { dashed: true });
+  } else {
+    item('C0', MARK.C0, 'Customer Zero');
+    item('EAP', MARK.EAP, 'Early access');
+    item('GA', MARK.GA, 'General availability');
+    item('✓ GA', MARK.GA, 'Released', { hollow: true });
+    item('GA', MARK.GA, 'Date passed, not released', { dashed: true });
+  }
   (extra || []).forEach((e) => item(e.text, e.style, e.label, e.opts));
   s.addText(`Jira as of ${lib.monthDay(TODAY)}`, { x: SW - MX - 3.7, y, w: 2.3, h: 0.21, fontFace: FONT, fontSize: 8, color: G.mute, align: 'right', valign: 'middle', margin: 0 });
 }
@@ -363,18 +394,21 @@ function legend(s, y, extra) {
 function roadmapSlides(title, lanes, opts = {}) {
   const usable = GRID.bottom - (GRID.top + GRID.headH);
   lanes.forEach((lane) => { if (lane.total === undefined) lane.total = lane.rows.length; });
-  const pages = lib.paginateLanes(lanes, usable / MIN_ROW_H, LANE_H / MIN_ROW_H);
-  pages.forEach((page, pi) => {
+  const layout = lib.roadmapLayout(lanes, usable, { row: MIN_ROW_H, lane: LANE_H, compactRow: COMPACT_ROW_H, compactLane: COMPACT_LANE_H });
+  const compact = layout.mode === 'compact';
+  const laneH = compact ? COMPACT_LANE_H : LANE_H;
+  layout.pages.forEach((page, pi) => {
     const s = darkSlide(pi ? `${title} (cont.)` : title);
     header(s, opts.firstLabel || 'INITIATIVE / CAPABILITY');
     const nRows = page.reduce((n, l) => n + l.rows.length, 0);
-    const rh = Math.max(MIN_ROW_H - 0.02, Math.min(MAX_ROW_H, (usable - page.length * LANE_H) / Math.max(1, nRows)));
+    const fit = (usable - page.length * laneH) / Math.max(1, nRows);
+    const rh = compact ? Math.min(MIN_ROW_H - 0.06, fit) : Math.max(MIN_ROW_H - 0.02, Math.min(MAX_ROW_H, fit));
     let y = GRID.top + GRID.headH;
     const overflowNotes = [];
     let tentative = false;
     page.forEach((lane) => {
-      laneHeader(s, y, lane, lane.total || lane.rows.length);
-      y += LANE_H;
+      laneHeader(s, y, lane, lane.total || lane.rows.length, laneH);
+      y += laneH;
       lane.rows.forEach((row) => {
         if ((row.marks || []).some((m) => m.tentative)) tentative = true;
         drawRow(s, y, rh, row, overflowNotes);
@@ -383,7 +417,7 @@ function roadmapSlides(title, lanes, opts = {}) {
     });
     const extra = (opts.legendExtra || []).slice();
     if (tentative) extra.unshift({ text: 'C0?', style: MARK.C0, label: 'Tentative in Jira', opts: { dashed: true } });
-    legend(s, y + 0.12, extra);
+    legend(s, y + 0.12, extra, opts.legend);
     const notes = [opts.notes, ...overflowNotes].filter(Boolean).join('\n');
     if (notes) s.addNotes(notes);
   });
@@ -427,35 +461,31 @@ const ASKS = plan.splitOwnL2Asks(data.asks || { inbound: [], outbound: [] }, OWN
 const ASK_PILLARS = plan.askPillars(ASKS.inbound);
 const askColor = (pillar) => ASK_PALETTE[Math.max(0, ASK_PILLARS.indexOf(pillar)) % ASK_PALETTE.length];
 
-function askRow(r) {
-  const marks = [];
-  let later = null;
-  r.needs.forEach((d) => {
-    const m = { kind: 'Need-by', date: d, hollow: r.status !== 'Committed' };
-    if (d > WIN.end) later = later || { ...m, label: `Need-by ${lib.monthDay(d)}` };
-    else if (d >= WIN.start) marks.push(m);
-  });
-  const note = r.tickets.map((t) => lib.noteFor(NOTES, t)).find(Boolean);
-  return {
-    key: r.key, url: r.key ? `https://jira.atl.workiva.net/browse/${r.key}` : null, name: r.name,
-    meta: r.tickets.length === 1 ? r.tickets[0] : r.tickets.length ? `${r.tickets.length} L3s` : 'no L3 yet',
-    pill: { text: r.status, color: ASK_STATUS_TONE[r.status] || G.mute },
-    marks, later, note: note ? noteText(note) : r.needs.length ? null : 'no need-by date',
-  };
-}
-
-function outboundRow(r) {
+// A cross-pillar deliverable: what it is, who it is for, and one marker that
+// carries its date. Committed draws solid, In Discussion hollow, delivered with a
+// check, and a passed date that is not delivered dashed.
+function deliverableRow(r) {
+  const style = r.direction === 'outbound' ? MARK['Jira due'] : MARK['Need-by'];
   const marks = [];
   let later = null;
   if (r.date) {
-    const m = { kind: r.dateKind, date: r.date, hollow: false };
-    if (r.date > WIN.end) later = { ...m, label: `${r.dateKind} ${lib.monthDay(r.date)}` };
+    const passed = r.date < TODAY && !r.done;
+    const m = {
+      kind: r.dateKind, date: r.date, style,
+      label: `${r.done ? '✓ ' : ''}${lib.monthDay(r.date)}${r.dateKind === 'Jira due' ? ' due' : ''}`,
+      hollow: r.done || r.status !== 'Committed', passed,
+    };
+    if (r.date > WIN.end) later = { ...m, label: `${lib.monthDay(r.date)} '${r.date.slice(2, 4)}` };
     else if (r.date >= WIN.start) marks.push(m);
   }
+  const forText = r.direction === 'outbound'
+    ? `for our ${r.forName || r.forKey}`
+    : `for ${r.forName || r.forKey}`;
   return {
-    key: r.forKey, url: r.forKey ? `https://jira.atl.workiva.net/browse/${r.forKey}` : null, name: r.name,
-    meta: r.key || 'no ticket', pill: { text: r.status || '—', color: ASK_STATUS_TONE[r.status] || G.mute },
-    marks, later, note: noteFor(r.key) || (r.date ? null : 'no date'),
+    key: r.key, url: r.key ? `https://jira.atl.workiva.net/browse/${r.key}` : null,
+    name: r.what, meta: forText, metaDot: false, metaColor: G.mute,
+    pill: { text: r.status || '—', color: ASK_STATUS_TONE[r.status] || G.mute },
+    marks, later, note: noteFor(r.key) || (r.date ? null : r.direction === 'outbound' ? 'no date yet' : 'no need-by date'),
   };
 }
 
@@ -503,29 +533,24 @@ const overviewTitle = `${data.pillar} — Initiatives`;
   : plan.overviewPages(SPLIT.owned, overviewTitle)
 ).forEach((page) => buildOverview(page, askColor));
 
-roadmapSlides(`${data.pillar} — ${data.quarter} roadmap`, SPLIT.owned.map((init) => capabilityLane(init)), {
-  notes: 'Markers sit on their Jira dates: EAP/GA from the date fields, C0 from the description. The orange line is today. A dashed marker with "?" is a date the Jira heading names but does not commit to.',
+// Our L2s under other teams' L1s are still our roadmap: they follow our own L1s
+// as lanes named for the host, and spill onto a (cont.) slide like any lane.
+roadmapSlides(`${data.pillar} — ${data.quarter} roadmap`, [
+  ...SPLIT.owned.map((init) => capabilityLane(init)),
+  ...SPLIT.hosts.map((init) => capabilityLane(init, { eyebrow: 'UNDER', color: C.lavender })),
+], {
+  notes: 'Markers sit on their Jira dates: EAP/GA from the date fields, C0 from the description. The orange line is today. A dashed marker with "?" is a date the Jira heading names but does not commit to. Lanes marked UNDER are our L2s that sit under another team\u2019s L1.',
 });
 
-const alsoLanes = [];
-if (SPLIT.hosts.length) {
-  alsoLanes.push({
-    name: 'Our L2s under other initiatives', color: C.lavender, unit: ['capability', 'capabilities'],
-    rows: SPLIT.hosts.flatMap((init) => init.capabilities.map(capabilityRow)),
-  });
-}
-lib.askLanes(ASKS, new Set()).forEach((lane) => {
-  alsoLanes.push({ eyebrow: `For ${lane.pillar}`.toUpperCase(), color: askColor(lane.pillar), unit: ['asking L2', 'asking L2s'], rows: lane.rows.map(askRow) });
-});
-const outbound = lib.outboundRows(ASKS);
-if (outbound.length) {
-  alsoLanes.push({ eyebrow: 'WE DEPEND ON', name: [...new Set(outbound.map((r) => r.pillar).filter(Boolean))].join(' · '), color: C.plasticCheese, unit: ['ask', 'asks'], rows: outbound.map(outboundRow) });
-}
-if (alsoLanes.length) {
-  roadmapSlides(`${data.pillar} — also delivering`, alsoLanes, {
-    firstLabel: 'L2 / ASKING L2',
-    legendExtra: ASKS.inbound.some(plan.isPlannedAsk) ? [{ text: 'Need-by', style: MARK['Need-by'], label: 'Ask need-by' }] : [],
-    notes: 'Our L2s under other teams’ L1s, then one row per asking L2 from the P&T asks list (Committed and In Discussion asks), then the asks we made of other pillars. A hollow need-by marker is an ask still In Discussion.',
+const COMMIT = lib.commitmentLanes(ASKS, new Set());
+const commitmentLanes = [
+  ...COMMIT.inbound.map((lane) => ({ eyebrow: 'WE DELIVER FOR', name: lane.pillar, color: askColor(lane.pillar), unit: ['deliverable', 'deliverables'], rows: lane.rows.map((r) => deliverableRow({ ...r, direction: 'inbound' })) })),
+  ...COMMIT.outbound.map((lane) => ({ eyebrow: 'WE NEED FROM', name: lane.pillar, color: C.plasticCheese, unit: ['ask', 'asks'], rows: lane.rows.map((r) => deliverableRow({ ...r, direction: 'outbound' })) })),
+];
+if (commitmentLanes.length) {
+  roadmapSlides(`${data.pillar} — cross-pillar commitments`, commitmentLanes, {
+    firstLabel: 'DELIVERABLE', legend: 'commitments',
+    notes: 'From the P&T asks list. WE DELIVER FOR: what other pillars need from us (Committed and In Discussion asks; asks on our own L2s are on the roadmap instead), one row per deliverable, marked at its need-by date. WE NEED FROM: our asks of other pillars, at their need-by or else the ticket\u2019s Jira due date.',
   });
 }
 

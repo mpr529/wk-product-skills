@@ -98,78 +98,117 @@ function healthOf(key) {
   return HEALTH[key] || null;
 }
 
-const ASK_RANK = ['Committed', 'In Discussion'];
+const DONE_CATEGORY = 'done';
 
-// Planned inbound asks (Committed / In Discussion, as the plan skill draws them)
-// grouped into one row per asking L2, lanes per asking pillar. Asks on our own L2s
-// are left out: those L2s are already rows on the roadmap.
-function askLanes(asks, ownKeys) {
-  const split = plan.splitOwnL2Asks(asks || {}, ownKeys || new Set());
-  const planned = (split.inbound || []).filter(plan.isPlannedAsk);
-  return plan.askPillars(planned).map((pillar) => {
-    const byL2 = new Map();
-    planned.filter((a) => a.asking_pillar === pillar).forEach((a) => {
-      const id = a.l2_key || `${a.l1_key}:${a.l2_name}`;
-      if (!byL2.has(id)) byL2.set(id, []);
-      byL2.get(id).push(a);
-    });
-    const rows = [...byL2.values()].map((list) => {
-      const status = list.map((a) => a.status).sort((x, y) => ASK_RANK.indexOf(y) - ASK_RANK.indexOf(x))[0];
-      const needs = [...new Set(list.map((a) => a.need_by).filter(Boolean))].sort();
-      return {
-        kind: 'ask',
-        key: list[0].l2_key || '',
-        name: list[0].l2_name || list[0].ask,
-        l1: list[0].l1_key,
-        tickets: list.map((a) => a.key).filter(Boolean),
-        status,
-        needs,
-        jira: [...new Set(list.map((a) => a.jira_status).filter(Boolean))],
-      };
-    });
-    return { kind: 'asks', pillar, l1s: [...new Set(rows.map((r) => r.l1).filter(Boolean))], rows };
-  });
+// One row per deliverable, sorted by date (undated last).
+function byDate(a, b) {
+  return (a.date || '9999').localeCompare(b.date || '9999') || String(a.key).localeCompare(String(b.key));
 }
 
-// Asks we made of other pillars, one row each.
-function outboundRows(asks) {
-  return ((asks && asks.outbound) || []).map((a) => ({
-    kind: 'outbound',
+// Cross-pillar commitments in both directions, as lanes:
+// - inbound: one lane per pillar that asked us, one row per deliverable (our L3),
+//   naming the L2 it is for. Only planned asks (Committed / In Discussion, as the
+//   plan deck draws them); asks on our own L2s are left out because those L2s are
+//   rows on the roadmap already.
+// - outbound: one lane per pillar we asked, one row per ask, dated by need-by or
+//   else the ticket's Jira due date.
+function commitmentLanes(asks, ownKeys) {
+  const split = plan.splitOwnL2Asks(asks || {}, ownKeys || new Set());
+  const row = (a, date, dateKind) => ({
     key: a.key || '',
-    name: a.ask,
-    forKey: a.l2_key,
-    pillar: a.dependent_pillar,
+    what: shortAsk(a.ask),
+    forKey: a.l2_key || '',
+    forName: a.l2_name || '',
     status: a.status,
-    date: a.need_by || a.jira_due || null,
-    dateKind: a.need_by ? 'Need-by' : 'Jira due',
-  }));
+    date,
+    dateKind,
+    jira: a.jira_status || null,
+    done: a.jira_category === DONE_CATEGORY,
+  });
+  const lanes = (list, pillarOf, toRow, direction) => {
+    const pillars = [...new Set(list.map(pillarOf))];
+    return pillars.map((pillar) => ({
+      direction,
+      pillar,
+      rows: list.filter((a) => pillarOf(a) === pillar).map(toRow).sort(byDate),
+    }));
+  };
+  const inbound = (split.inbound || []).filter(plan.isPlannedAsk);
+  const outbound = split.outbound || [];
+  return {
+    inbound: lanes(inbound, (a) => a.asking_pillar, (a) => row(a, a.need_by || null, 'Need-by'), 'inbound'),
+    outbound: lanes(outbound, (a) => a.dependent_pillar || 'Other pillars',
+      (a) => row(a, a.need_by || a.jira_due || null, a.need_by ? 'Need-by' : 'Jira due'), 'outbound'),
+  };
 }
 
 // Split lanes across slides. A page fits `maxUnits` where a row costs 1 and a lane
-// header costs `laneCost`; a lane split across pages repeats its header as (cont.).
+// header costs `laneCost`. When more than one slide is needed, pages are balanced
+// at lane boundaries (11 + 2 rows becomes 5 + 8, not 11 + a near-empty slide).
+// Only a lane too big for a page is split, and it repeats its header as (cont.).
 function paginateLanes(lanes, maxUnits, laneCost) {
-  const pages = [];
-  let page = [];
-  let used = 0;
-  lanes.forEach((lane) => {
-    let rows = lane.rows.slice();
-    let cont = false;
-    while (rows.length) {
-      if (used + laneCost + 1 > maxUnits && page.length) {
+  const fill = (cap) => {
+    const pages = [];
+    let page = [];
+    let used = 0;
+    lanes.forEach((lane) => {
+      const whole = laneCost + lane.rows.length;
+      if (page.length && used + whole > cap && whole <= cap) {
         pages.push(page);
         page = [];
         used = 0;
       }
-      const room = Math.max(1, Math.floor(maxUnits - used - laneCost));
-      const take = rows.slice(0, room);
-      page.push({ ...lane, rows: take, cont });
-      used += laneCost + take.length;
-      rows = rows.slice(take.length);
-      cont = true;
-    }
-  });
-  if (page.length) pages.push(page);
-  return pages;
+      let rows = lane.rows.slice();
+      let cont = false;
+      while (rows.length) {
+        if (page.length && used + laneCost + 1 > cap) {
+          pages.push(page);
+          page = [];
+          used = 0;
+        }
+        const room = Math.max(1, Math.floor(cap - used - laneCost));
+        const take = rows.slice(0, room);
+        page.push({ ...lane, rows: take, cont });
+        used += laneCost + take.length;
+        rows = rows.slice(take.length);
+        cont = true;
+      }
+    });
+    if (page.length) pages.push(page);
+    return pages;
+  };
+  const greedy = fill(maxUnits);
+  if (greedy.length < 2) return greedy;
+  const total = lanes.reduce((n, l) => n + laneCost + l.rows.length, 0);
+  for (let cap = total / greedy.length; cap < maxUnits; cap += 0.25) {
+    const balanced = fill(cap);
+    if (balanced.length === greedy.length) return balanced;
+  }
+  return greedy;
+}
+
+// How a roadmap slide set lays out: everything on one slide with two-line rows
+// when it fits; else one slide with compact one-line rows when THAT fits (one
+// slide beats two for an executive read); else two-line rows across balanced
+// pages. `sizes` are row and lane-header heights in inches for each mode.
+function roadmapLayout(lanes, usable, sizes) {
+  const rows = lanes.reduce((n, l) => n + l.rows.length, 0);
+  const need = (row, lane) => rows * row + lanes.length * lane;
+  if (need(sizes.row, sizes.lane) <= usable) return { mode: 'comfortable', pages: [lanes.map((l) => ({ ...l, cont: false }))] };
+  if (need(sizes.compactRow, sizes.compactLane) <= usable) return { mode: 'compact', pages: [lanes.map((l) => ({ ...l, cont: false }))] };
+  return { mode: 'comfortable', pages: paginateLanes(lanes, usable / sizes.row, sizes.lane / sizes.row) };
+}
+
+// An ask's sheet text as a slide title: the first sentence, and only the part
+// before a colon or comma when the rest is detail.
+function shortAsk(text) {
+  let t = String(text || '').replace(/\s+/g, ' ').trim();
+  t = t.split(/(?<=[a-z0-9)])\. /i)[0].replace(/\.$/, '');
+  if (t.length > 48) {
+    const m = t.match(/^(.{15,}?)(?::|,| — | - )\s/);
+    if (m) t = m[1];
+  }
+  return t;
 }
 
 function chunk(list, size) {
@@ -202,9 +241,10 @@ module.exports = {
   capabilityMarks,
   placeMarkers,
   healthOf,
-  askLanes,
-  outboundRows,
+  commitmentLanes,
   paginateLanes,
+  roadmapLayout,
+  shortAsk,
   chunk,
   noteFor,
   monthDay,
