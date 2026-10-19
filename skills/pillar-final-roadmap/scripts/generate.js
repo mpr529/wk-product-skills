@@ -491,29 +491,64 @@ function deliverableRow(r) {
 
 // ---------- changes since the plan ----------
 
-const CHANGE_TONE = { ADDED: C.zesty, REMOVED: 'F4A3A3', DATE: C.orange, STATUS: C.foggy, ASK: C.lavender };
+// Risks in amber/red, good news in green, user-stated lines in blue.
+const CHANGE_TONE = {
+  REMOVED: 'F4A3A3', SLIPPED: 'F4A3A3', 'DATE REMOVED': 'F4A3A3', DROPPED: 'F4A3A3',
+  UNCONFIRMED: C.orange, 'NEED-BY MOVED': C.orange, 'ON HOLD': C.orange,
+  ADDED: C.zesty, COMMITTED: C.zesty, DATED: C.zesty, 'PULLED IN': C.zesty, RELEASED: C.zesty,
+};
 
 function changeSlides(changes) {
   const since = data.baseline_generated ? lib.monthDay(String(data.baseline_generated).slice(0, 10)) : null;
   const title = since ? `What changed since the ${since} plan` : 'What changed since the plan';
-  const pages = changes.length ? lib.chunk(changes, 10) : [[]];
+  const critical = changes.filter((c) => (c.grade || 'critical') === 'critical');
+  const minor = changes.filter((c) => c.grade === 'minor');
+  const verify = changes.filter((c) => c.grade === 'verify');
+  const line = (c) => `${c.key} ${c.name}: ${c.text} (${c.source})`;
+  const speaker = [
+    minor.length ? `Smaller changes, not on the slide:\n${minor.map(line).join('\n')}` : '',
+    verify.length ? `Left off until confirmed in Jira (likely data errors):\n${verify.map(line).join('\n')}` : '',
+  ].filter(Boolean).join('\n\n');
+  const pages = critical.length ? lib.chunk(critical, 9) : [[]];
+  const cols = { chip: 1.35, item: 4.0, source: 1.9 };
   pages.forEach((rows, pi) => {
     const s = darkSlide(pi ? `${title} (cont.)` : title);
-    let y = CONTENT_PAD + TITLE_H + 0.3;
+    let y = CONTENT_PAD + TITLE_H + 0.12;
+    s.addText('Critical changes only, each from Jira, the P&T asks list, or a named source', {
+      x: MX, y, w: SW - 2 * MX, h: 0.26, fontFace: FONT, fontSize: 11, color: G.mute, margin: 0, valign: 'middle',
+    });
+    y += 0.42;
     if (!rows.length) {
-      s.addText('Nothing on the roadmap moved since the plan run.', { x: MX, y, w: SW - 2 * MX, h: 0.5, fontFace: FONT, fontSize: 14, color: G.mute, margin: 0 });
-      return;
+      s.addText('No critical changes since the plan.', { x: MX, y, w: SW - 2 * MX, h: 0.5, fontFace: FONT, fontSize: 14, color: G.mute, margin: 0 });
     }
     rows.forEach((c) => {
-      const tone = CHANGE_TONE[c.kind] || C.plasticCheese;
+      const tone = CHANGE_TONE[c.kind] || C.foggy;
+      const textX = MX + 0.14 + cols.chip + 0.2 + cols.item + 0.2;
+      const textW = SW - MX - cols.source - 0.2 - textX;
       s.addShape(SHAPE.rect, { x: MX, y, w: SW - 2 * MX, h: 0.5, fill: { color: G.panel }, line: { color: G.panel } });
-      s.addShape(SHAPE.roundRect, { x: MX + 0.14, y: y + 0.14, w: 0.8, h: 0.22, fill: { color: tone }, line: { color: tone }, rectRadius: 0.05 });
-      s.addText(String(c.kind).slice(0, 9), { x: MX + 0.14, y: y + 0.14, w: 0.8, h: 0.22, fontFace: FONT, fontSize: 7.5, bold: true, color: C.darkMatter, align: 'center', valign: 'middle', margin: 0 });
-      s.addText(c.key || '', { x: MX + 1.1, y, w: 2.1, h: 0.5, fontFace: FONT, fontSize: 10.5, bold: true, color: C.foggy, valign: 'middle', margin: 0 });
-      const textW = SW - 2 * MX - 3.35;
-      s.addText(plan.fitTextToBox(c.text || '', textW, 0.46, 11), { x: MX + 3.25, y, w: textW, h: 0.5, fontFace: FONT, fontSize: 11, color: 'FFFFFF', valign: 'middle', margin: 0 });
-      y += 0.53;
+      s.addShape(SHAPE.rect, { x: MX, y, w: 0.06, h: 0.5, fill: { color: tone }, line: { color: tone } });
+      s.addShape(SHAPE.roundRect, { x: MX + 0.16, y: y + 0.14, w: cols.chip, h: 0.22, fill: { color: tone }, line: { color: tone }, rectRadius: 0.05 });
+      s.addText(String(c.kind), { x: MX + 0.16, y: y + 0.14, w: cols.chip, h: 0.22, fontFace: FONT, fontSize: 7.5, bold: true, color: C.darkMatter, align: 'center', valign: 'middle', margin: 0 });
+      const itemX = MX + 0.14 + cols.chip + 0.2;
+      const title = c.name || c.key || '';
+      const keyLine = c.key && c.key !== title ? c.key : '';
+      s.addText([
+        { text: plan.fitTextToBox(title, cols.item * 1.1, (10 * plan.LINE_H_RATIO) / 72, 10), options: { bold: true, color: 'FFFFFF', fontSize: 10, breakLine: !!keyLine } },
+        ...(keyLine ? [{ text: plan.fitTextToBox(keyLine, cols.item * 1.1, (8.5 * plan.LINE_H_RATIO) / 72, 8.5), options: { color: C.foggy, fontSize: 8.5 } }] : []),
+      ], { x: itemX, y, w: cols.item, h: 0.5, fontFace: FONT, valign: 'middle', margin: 0 });
+      s.addText(plan.fitTextToBox(c.text || '', textW, 0.44, 10.5), { x: textX, y, w: textW, h: 0.5, fontFace: FONT, fontSize: 10.5, color: 'FFFFFF', valign: 'middle', margin: 0 });
+      s.addText(plan.fitTextToBox(c.source || '', cols.source * 1.1, 0.44, 8.5), { x: SW - MX - cols.source - 0.12, y, w: cols.source, h: 0.5, fontFace: FONT, fontSize: 8.5, italic: true, color: G.mute, align: 'right', valign: 'middle', margin: 0 });
+      y += 0.54;
     });
+    if (pi === pages.length - 1 && (minor.length || verify.length)) {
+      const bits = [];
+      if (minor.length) bits.push(`${minor.length} smaller change${minor.length === 1 ? '' : 's'} (status moves, asks still in discussion, date moves under a week)`);
+      if (verify.length) bits.push(`${verify.length} awaiting confirmation in Jira`);
+      s.addText(`Not shown: ${bits.join('; ')}. Listed in the speaker notes.`, {
+        x: MX, y: Math.min(y + 0.08, 6.72), w: SW - 2 * MX - 1.6, h: 0.24, fontFace: FONT, fontSize: 8.5, italic: true, color: G.mute, margin: 0, valign: 'middle',
+      });
+    }
+    if (speaker) s.addNotes(speaker);
   });
 }
 

@@ -54,7 +54,8 @@ Ask for whatever the user did not give:
   changed" slide. Ask whether they have it, and copy it into the scratch folder
   as `plan_pillar_data.json` so Step 2 cannot overwrite it. No baseline: no
   computed changes, and say so. Never rebuild a baseline from memory or from
-  today's Jira, even when asked to; offer the notes file's `changes` instead.
+  today's Jira, even when asked to; offer the notes file's `changes` instead,
+  each with its source.
 - **Leadership notes** — decisions made outside Jira (Slack, meetings) that the
   roadmap should show. Ask. For each: the L2 key or ask ticket (find it in
   `pillar_data.json` by name and confirm with the user), the note in the user's
@@ -101,7 +102,9 @@ python3 $SK/scripts/build_roadmap.py pillar_data.json jira_raw.json roadmap_data
 Exit 2 means the baseline is for another pillar or quarter: stop and ask. Read
 the report and pass all of it on: capabilities without health, tentative dates
 (drawn dashed with "?"), L2s released this quarter (re-added as Done), how many
-changes, and any note whose key matches nothing.
+changes are critical (on the slide) and minor (speaker notes), every `verify:`
+line (a likely Jira error, left off the slide until someone fixes or confirms
+it), and any note or change that was dropped.
 
 ## Step 5 — Generate
 
@@ -137,7 +140,8 @@ neither render is possible, say the visual pass was skipped. Check:
 - The current month is highlighted and the orange Today line is inside it.
 - Names and notes end in "…" rather than wrapping into the next row; a pillar
   that just overflows switches to compact one-line rows on a single slide.
-- With a baseline, the changes slide matches the Step 4 count.
+- With a baseline, the changes slide shows exactly the Step 4 critical count, and
+  no `verify:` item appears on it.
 
 Deliver the PPTX (and PDF, and the Slides link when imported) with the counts:
 L1s and L2s on the roadmap, asking L2s, changes, and every Step 4 warning.

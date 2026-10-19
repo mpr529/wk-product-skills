@@ -68,17 +68,25 @@ test('a baseline adds a What changed slide; notes print on their row', { skip: s
     noted = d.initiatives[0].capabilities[0].key;
     d.notes = [{ key: noted, note: 'EAP Nov 30 per leadership', by: 'A Person', on: '2026-10-15' }];
     d.baseline_generated = '2026-10-12';
-    d.changes = [{ kind: 'DATE', key: noted, text: 'Moved.' }];
+    d.changes = [
+      { kind: 'SLIPPED', grade: 'critical', key: noted, name: 'Thing', text: 'GA Nov 30 → Dec 31 (+31 days)', source: 'Jira' },
+      { kind: 'STATUS', grade: 'minor', key: 'TPMO-2', name: 'Other', text: 'Scoping → In Progress', source: 'Jira' },
+      { kind: 'DATE', grade: 'verify', key: 'TPMO-3', name: 'Typo', text: 'EAP Oct 20 → Oct 20, 2025', source: 'Jira' },
+    ];
   });
   const changed = slides.find((x) => texts(x).includes('What changed since the Oct 12 plan'));
   assert.ok(changed);
-  assert.ok(texts(changed).includes('Moved.'));
+  const t = texts(changed);
+  assert.ok(t.includes('GA Nov 30 → Dec 31 (+31 days)'), 'critical change on the slide');
+  assert.ok(!t.includes('Scoping → In Progress'), 'minor change kept off the slide');
+  assert.ok(!t.some((x) => x.includes('Oct 20, 2025')), 'unverified change kept off the slide');
+  assert.ok(t.some((x) => x.startsWith('Not shown: 1 smaller change')));
   assert.ok(slides.flatMap(texts).some((t) => t.startsWith('EAP Nov 30 per leadership')));
 });
 
-test('an empty change list says nothing moved', { skip: skip() }, () => {
+test('no critical changes says so', { skip: skip() }, () => {
   const { slides } = render((d) => { d.changes = []; });
-  assert.ok(slides.flatMap(texts).includes('Nothing on the roadmap moved since the plan run.'));
+  assert.ok(slides.flatMap(texts).includes('No critical changes since the plan.'));
 });
 
 test('a long roadmap spills onto a (cont.) slide', { skip: skip() }, () => {

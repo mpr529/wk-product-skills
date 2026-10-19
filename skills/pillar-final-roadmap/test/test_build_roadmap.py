@@ -101,25 +101,56 @@ class BuildTest(unittest.TestCase):
         current["initiatives"][0]["capabilities"] = [c for c in current["initiatives"][0]["capabilities"] if c["key"] != removed["key"]]
         current["initiatives"][0]["capabilities"].append(dict(removed, key="TPMO-NEW", name="Brand new"))
         current["initiatives"][0]["capabilities"][0]["milestones"]["ga"] = {"date": "2026-12-31"}
-        out = build_roadmap.build(current, raw_for(current), baseline=baseline, notes={"changes": [{"kind": "OWNER", "key": "Team", "text": "moved"}]})
-        kinds = [(c["kind"], c["key"]) for c in out["changes"]]
-        self.assertIn(("ADDED", "TPMO-NEW"), kinds)
-        self.assertIn(("REMOVED", removed["key"]), kinds)
-        self.assertIn(("DATE", dated["key"]), kinds)
-        self.assertIn(("STATUS", dated["key"]), kinds)
-        self.assertEqual(kinds[-1], ("OWNER", "Team"), "extra change lines follow the computed ones")
-        date_line = next(c for c in out["changes"] if c["kind"] == "DATE")
-        self.assertIn("GA Nov 30 → Dec 31", date_line["text"])
+        current["initiatives"][0]["capabilities"][0]["status"] = "In Progress"
+        notes = {"changes": [{"kind": "OWNER", "name": "Team", "text": "moved", "by": "A Person", "on": "2026-10-15"}]}
+        out = build_roadmap.build(current, raw_for(current), baseline=baseline, notes=notes)
+        graded = {(c["kind"], c["key"]): c["grade"] for c in out["changes"]}
+        self.assertEqual(graded[("ADDED", "TPMO-NEW")], "critical")
+        self.assertEqual(graded[("REMOVED", removed["key"])], "critical")
+        self.assertEqual(graded[("SLIPPED", dated["key"])], "critical")
+        self.assertEqual(graded[("STATUS", dated["key"])], "minor", "a status move is not critical")
+        slip = next(c for c in out["changes"] if c["kind"] == "SLIPPED")
+        self.assertEqual(slip["text"], "GA Nov 30 → Dec 31 (+31 days)")
+        self.assertEqual(slip["source"], "Jira")
+        self.assertEqual(out["changes"][-1]["source"], "A Person, 2026-10-15", "user-stated lines carry their source")
         self.assertEqual(out["baseline_generated"], "2026-10-12")
 
-    def test_ask_changes_group_by_asking_l2(self):
-        ask = lambda key, status: {"key": key, "row": 1, "asking_pillar": "Frameworks", "l2_key": "TPMO-94", "l2_name": "Audit Logs", "status": status, "need_by": "2026-12-15", "ask": "x"}
-        baseline = dict(copy.deepcopy(self.data), asks={"inbound": [ask("A-1", "In Discussion"), ask("A-2", "In Discussion")], "outbound": []})
-        current = dict(copy.deepcopy(self.data), asks={"inbound": [ask("A-1", "Committed"), ask("A-2", "Committed"), ask("A-3", "Committed")], "outbound": []})
+    def test_date_grades(self):
+        def run(old_ga, new_ga, generated="2026-10-12"):
+            baseline = dict(copy.deepcopy(self.data), generated=generated)
+            current = copy.deepcopy(self.data)
+            baseline["initiatives"][0]["capabilities"][0]["milestones"]["ga"] = {"date": old_ga}
+            current["initiatives"][0]["capabilities"][0]["milestones"]["ga"] = {"date": new_ga}
+            out = build_roadmap.build(current, raw_for(current), baseline=baseline)
+            return [(c["kind"], c["grade"]) for c in out["changes"]]
+        self.assertEqual(run("2026-12-01", "2026-12-04"), [("DATE", "minor")], "under a week is minor")
+        self.assertEqual(run("2026-12-31", "2026-11-15"), [("PULLED IN", "critical")])
+        self.assertEqual(run("2026-10-20", "2025-10-20"), [("DATE", "verify")], "a year into the past is a likely typo")
+        self.assertEqual(run(None, "2026-11-15"), [("DATED", "critical")])
+        self.assertEqual(run("2026-11-15", None), [("DATE REMOVED", "critical")])
+
+    def test_ask_changes(self):
+        ask = lambda key, status, need="2026-12-15", pillar="Frameworks", l2="TPMO-94": {
+            "key": key, "row": 1, "asking_pillar": pillar, "l2_key": l2, "l2_name": "Audit Logs", "status": status, "need_by": need, "ask": "Do %s: detail" % key}
+        baseline = dict(copy.deepcopy(self.data), asks={"inbound": [
+            ask("A-1", "In Discussion"), ask("A-2", "In Discussion"), ask("A-4", "Committed"), ask("A-5", "Committed", "2026-11-01"), ask("A-6", "New")], "outbound": []})
+        current = dict(copy.deepcopy(self.data), asks={"inbound": [
+            ask("A-1", "Committed"), ask("A-2", "Committed"), ask("A-3", "Committed", None),
+            ask("A-4", "Needs Scoping"), ask("A-5", "Committed", "2026-12-01"), ask("A-6", "In Discussion")], "outbound": []})
         out = build_roadmap.build(current, raw_for(current), baseline=baseline)
-        asks = [(c["key"], c["text"]) for c in out["changes"] if c["kind"] == "ASK"]
-        self.assertIn(("A-1 · A-2", "Frameworks ask on TPMO-94 Audit Logs: In Discussion → Committed."), asks)
-        self.assertTrue(any(k == "A-3" and "new ask" in t for k, t in asks))
+        rows = {c["kind"]: c for c in out["changes"] if c["grade"] == "critical"}
+        self.assertEqual(rows["COMMITTED"]["key"], "A-1 · A-2 · A-3", "new commitments are one line per pillar")
+        self.assertEqual(rows["COMMITTED"]["text"], "Now committed, need-by Dec 15; 1 undated")
+        self.assertEqual(rows["DROPPED"]["key"], "A-4")
+        self.assertEqual(rows["NEED-BY MOVED"]["text"], "Need-by Nov 1 → Dec 1")
+        minor = [c for c in out["changes"] if c["grade"] == "minor"]
+        self.assertEqual([(c["key"], c["text"]) for c in minor], [("A-6", "New → In Discussion")])
+
+    def test_unsourced_manual_change_stays_off(self):
+        warnings = []
+        out = build_roadmap.build(self.data, raw_for(self.data), notes={"changes": [{"kind": "OWNER", "text": "moved"}]}, warn=warnings.append)
+        self.assertIsNone(out["changes"])
+        self.assertIn("no source", warnings[0])
 
     def test_no_changes_is_an_empty_list(self):
         out = build_roadmap.build(self.data, raw_for(self.data), baseline=copy.deepcopy(self.data))
@@ -156,7 +187,7 @@ class GuardsTest(unittest.TestCase):
         shipped = next(c for c in out["initiatives"][0]["capabilities"] if c["key"] == "TPMO-SHIPPED")
         self.assertEqual(shipped["status"], "Done")
         kinds = [(c["kind"], c["key"]) for c in out["changes"]]
-        self.assertIn(("STATUS", "TPMO-SHIPPED"), kinds)
+        self.assertIn(("RELEASED", "TPMO-SHIPPED"), kinds)
         self.assertNotIn(("REMOVED", "TPMO-SHIPPED"), kinds)
 
     def test_closed_with_a_future_date_is_not_a_release(self):

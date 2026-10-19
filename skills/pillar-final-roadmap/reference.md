@@ -44,8 +44,8 @@ follow-on, built from the same Jira data and drawn in the same family.
      done, dashed = the date passed and it is not done. Undated rows say so.
    - Same fitting rules as the roadmap.
 5. **What changed since the `<date>` plan** — when a baseline was given, or the
-   notes file lists `changes`. Ten lines a slide. "Nothing on the roadmap moved"
-   when a baseline produced no changes.
+   notes file lists sourced `changes`. Critical, verified changes only; see
+   [What changed](#what-changed).
 
 **Released this quarter.** The plan parse drops Done/Closed L2s. `build_roadmap.py`
 rebuilds the ones with a C0/EAP/GA date in the quarter from `jira_raw.json` and
@@ -91,25 +91,38 @@ and a Step 4 warning.
   ending `(Breanna, Oct 15)`, and always copied in full to the slide's speaker
   notes (a compact row has room for one line). `key` is an L2 key or an ask's L3
   ticket key.
-- `changes` — extra lines for the What changed slide, for changes Jira does not
-  show (ownership moves, re-plans agreed in a meeting). They follow the computed
-  lines, or make the slide on their own when there is no baseline (titled "What
-  changed since the plan"). Only lines the user states. Any short `kind` works;
-  ADDED, REMOVED, DATE, STATUS and ASK have their own colours.
+- `changes` — extra critical lines for the What changed slide, for changes Jira
+  does not show (ownership moves, re-plans agreed in a meeting): `kind`, `name`,
+  `text`, and a source, either `source` ("TPMO-562 status update, Oct 19") or
+  `by` + `on`. A line with no source is unverified and stays off the slide (Step 4
+  warns). They follow the computed lines, or make the slide on their own when
+  there is no baseline. Only lines the user states.
 - `by` is the full name (the slide shows the first name); `on` is the date the
   call was made. `key` may also be an outbound ask's ticket.
 
 ## What changed
 
 `build_roadmap.py --baseline` compares the plan run's `pillar_data.json` with
-today's:
+today's and grades every difference. Only **critical** lines reach the slide,
+each with its source (Jira, the asks list, or the named person). **Minor** lines
+go to the speaker notes, and **verify** lines (likely data errors) stay off the
+slide entirely: Step 4 prints them so someone fixes Jira first.
 
-| Kind | When |
-| --- | --- |
-| ADDED / REMOVED | An L2 is on one roadmap and not the other |
-| DATE | A C0, EAP or GA date changed (a lost firm date that is now tentative says so) |
-| STATUS | The L2's Jira status changed |
-| ASK | An inbound ask is new, gone, or changed status or need-by. Asks with the same change on the same asking L2 share one line. |
+| Kind | Grade | When |
+| --- | --- | --- |
+| REMOVED / ADDED | critical | An L2 left or joined the roadmap |
+| SLIPPED / PULLED IN | critical | A C0, EAP or GA date moved a week or more |
+| DATE REMOVED / UNCONFIRMED | critical | A firm date is gone, or is now only tentative |
+| DATED | critical | A milestone got its first date |
+| RELEASED / ON HOLD | critical | The L2 moved to Done/Closed or On Hold |
+| DROPPED | critical | A Committed ask is no longer Committed, or left the list |
+| COMMITTED | critical | Asks became Committed; one line per asking pillar, with the need-by range |
+| NEED-BY MOVED | critical | A Committed ask's need-by moved a week or more |
+| DATE / STATUS / ASK | minor | Moves under a week, other status changes, asks still short of Committed |
+| DATE | verify | A date moved more than two months back to before the plan was built |
+
+Order on the slide: risks first (removed, slipped, unconfirmed, dropped), then
+good news. Nine lines a slide; "No critical changes since the plan" when none.
 
 The baseline must be the same pillar and quarter; `build_roadmap.py` exits 2
 otherwise. A baseline without an `asks` block (the plan run skipped Step 2b)

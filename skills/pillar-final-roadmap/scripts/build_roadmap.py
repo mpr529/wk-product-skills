@@ -8,8 +8,9 @@ Adds what the final roadmap needs and the plan parse does not keep:
 - `tentative` milestones: a C0/EAP/GA heading the plan parse could not read as a
   firm date but that names one ("12/15/26 (tentative ...)"). Drawn dashed.
 - `notes`: leadership calls recorded outside Jira (optional notes file).
-- `changes`: what moved since the plan run (optional baseline file), plus any
-  extra change lines from the notes file.
+- `changes`: what moved since the plan run (optional baseline file), graded
+  critical (on the slide), minor (speaker notes) or verify (a likely data error,
+  reported and left off), plus sourced change lines from the notes file.
 
 Usage:
   python3 build_roadmap.py pillar_data.json jira_raw.json roadmap_data.json \\
@@ -137,70 +138,174 @@ def _ask_id(ask):
     return ask.get("key") or "row %s" % ask.get("row")
 
 
+# What the What changed slide is for: only changes leadership acts on, each
+# traceable to a source. Everything else is `minor` (speaker notes), and a change
+# that looks like a data error is `verify` (left off the slide and reported).
+CRITICAL, MINOR, VERIFY = "critical", "minor", "verify"
+# Slide order: risks first, then good news.
+KIND_ORDER = [
+    "REMOVED", "SLIPPED", "DATE REMOVED", "UNCONFIRMED", "DROPPED", "NEED-BY MOVED", "ON HOLD",
+    "ADDED", "COMMITTED", "DATED", "PULLED IN", "RELEASED",
+]
+MIN_DATE_MOVE_DAYS = 7
+SHORT_ASK_RE = re.compile(r"^(.{15,}?)(?::|,| — | - )\s")
+
+
+def short_ask(text):
+    """The ask's first sentence, cut at a colon or comma when the rest is detail."""
+    t = re.sub(r"\s+", " ", text or "").strip()
+    t = re.split(r"(?<=[a-z0-9)])\. ", t, maxsplit=1, flags=re.I)[0].rstrip(".")
+    if len(t) > 48:
+        m = SHORT_ASK_RE.match(t)
+        if m:
+            t = m.group(1)
+    return t
+
+
+def _days(a, b):
+    return (datetime.date.fromisoformat(b) - datetime.date.fromisoformat(a)).days
+
+
 def diff(baseline, current, year):
-    """Change lines between the plan run (baseline) and today's run."""
+    """Changes between the plan run (baseline) and today's run, each graded."""
     fmt = lambda iso: _fmt(iso, year)
+    since = str(baseline.get("generated") or "")[:10] or None
     changes = []
+
+    def add(kind, grade, key, name, text, source):
+        changes.append({"kind": kind, "grade": grade, "key": key, "name": name, "text": text, "source": source})
+
     before, after = capabilities(baseline), capabilities(current)
     for key, (init, cap) in after.items():
         if key not in before:
-            changes.append({"kind": "ADDED", "key": key, "text": "%s joined %s." % (cap["name"], init["name"])})
+            add("ADDED", CRITICAL, key, cap["name"], "Added under %s" % init["name"], "Jira")
     for key, (init, cap) in before.items():
         if key not in after:
-            changes.append({"kind": "REMOVED", "key": key, "text": "%s is no longer on the roadmap (was under %s)." % (cap["name"], init["name"])})
+            add("REMOVED", CRITICAL, key, cap["name"], "No longer on the roadmap (was under %s)" % init["name"], "Jira")
     for key, (_, cap) in after.items():
         if key not in before:
             continue
         old = before[key][1]
-        moved = []
         for slot in MILESTONES:
+            label = MILESTONE_LABEL[slot]
             a = ((old.get("milestones") or {}).get(slot) or {}).get("date")
             b = ((cap.get("milestones") or {}).get(slot) or {}).get("date")
-            if a != b:
+            if a == b:
+                continue
+            if a and b:
+                days = _days(a, b)
+                text = "%s %s → %s (%s%d days)" % (label, fmt(a), fmt(b), "+" if days > 0 else "", days)
+                if since and b < since and days < -60:
+                    # Moved more than two months back, to before the plan was built:
+                    # far more likely a typo in Jira than a real change.
+                    add("DATE", VERIFY, key, cap["name"], text, "Jira")
+                elif abs(days) < MIN_DATE_MOVE_DAYS:
+                    add("DATE", MINOR, key, cap["name"], text, "Jira")
+                else:
+                    add("SLIPPED" if days > 0 else "PULLED IN", CRITICAL, key, cap["name"], text, "Jira")
+            elif a:
                 tent = ((cap.get("tentative") or {}).get(slot) or {}).get("date")
-                now = "tentative %s" % fmt(tent) if not b and tent else fmt(b)
-                moved.append("%s %s → %s" % (MILESTONE_LABEL[slot], fmt(a), now))
-        if moved:
-            changes.append({"kind": "DATE", "key": key, "text": "%s: %s." % (cap["name"], "; ".join(moved))})
+                if tent:
+                    add("UNCONFIRMED", CRITICAL, key, cap["name"], "%s %s is now tentative in Jira" % (label, fmt(a)), "Jira")
+                else:
+                    add("DATE REMOVED", CRITICAL, key, cap["name"], "%s %s was removed in Jira" % (label, fmt(a)), "Jira")
+            else:
+                add("DATED", CRITICAL, key, cap["name"], "%s set to %s" % (label, fmt(b)), "Jira")
         if old.get("status") != cap.get("status"):
-            changes.append({"kind": "STATUS", "key": key, "text": "%s moved from %s to %s." % (cap["name"], old.get("status"), cap.get("status"))})
-    if "asks" not in baseline:
-        # The plan run skipped the asks step: every ask would read as new.
-        return _sorted(changes)
-    old_asks = {_ask_id(a): a for a in (baseline.get("asks") or {}).get("inbound", [])}
-    new_asks = {_ask_id(a): a for a in (current.get("asks") or {}).get("inbound", [])}
-    grouped = {}
+            text = "%s → %s" % (old.get("status"), cap.get("status"))
+            if cap.get("status") in DONE_STATUSES:
+                add("RELEASED", CRITICAL, key, cap["name"], text, "Jira")
+            elif cap.get("status") == "On Hold":
+                add("ON HOLD", CRITICAL, key, cap["name"], text, "Jira")
+            else:
+                add("STATUS", MINOR, key, cap["name"], text, "Jira")
 
-    def ask_change(ask, text):
-        where = "%s ask on %s %s" % (ask.get("asking_pillar"), ask.get("l2_key") or "", ask.get("l2_name") or "")
-        grouped.setdefault((where.strip(), text), []).append(ask.get("key") or "row %s" % ask.get("row"))
+    if "asks" in baseline:
+        old_asks = {_ask_id(a): a for a in (baseline.get("asks") or {}).get("inbound", [])}
+        new_asks = {_ask_id(a): a for a in (current.get("asks") or {}).get("inbound", [])}
+        grouped = {}
 
-    for key, ask in new_asks.items():
-        old = old_asks.get(key)
-        if old is None:
-            ask_change(ask, "new ask, %s%s" % (ask.get("status"), ", need-by " + fmt(ask["need_by"]) if ask.get("need_by") else ""))
-            continue
-        bits = []
-        if old.get("status") != ask.get("status"):
-            bits.append("%s → %s" % (old.get("status"), ask.get("status")))
-        if old.get("need_by") != ask.get("need_by"):
-            bits.append("need-by %s → %s" % (fmt(old.get("need_by")), fmt(ask.get("need_by"))))
-        if bits:
-            ask_change(ask, "; ".join(bits))
-    for key, ask in old_asks.items():
-        if key not in new_asks:
-            ask_change(ask, "no longer in the asks list")
-    for (where, text), keys in grouped.items():
-        changes.append({"kind": "ASK", "key": " · ".join(keys), "text": "%s: %s." % (where, text)})
+        def ask_change(ask, kind, grade, text):
+            name = "%s · %s" % (ask.get("asking_pillar"), short_ask(ask.get("ask")))
+            if kind == "COMMITTED":
+                # New commitments are one line per asking pillar: the slide says
+                # what we took on and by when, not each ticket's history.
+                group = (kind, grade, ask.get("asking_pillar"), None, None)
+                entry = grouped.setdefault(group, {"keys": [], "names": [], "needs": [], "l2s": [],
+                                                   "group_name": ask.get("asking_pillar")})
+                entry["keys"].append(_ask_id(ask))
+                entry["names"].append(name)
+                entry["needs"].append(ask.get("need_by"))
+                if ask.get("l2_name") and ask["l2_name"] not in entry["l2s"]:
+                    entry["l2s"].append(ask["l2_name"])
+                return
+            group = (kind, grade, ask.get("asking_pillar"), ask.get("l2_key"), text)
+            entry = grouped.setdefault(group, {"keys": [], "names": [], "group_name": "%s · %s" % (
+                ask.get("asking_pillar"), ask.get("l2_name") or ask.get("l2_key") or "asks")})
+            entry["keys"].append(_ask_id(ask))
+            entry["names"].append(name)
+
+        committed = lambda a: (a or {}).get("status") == "Committed"
+        for key, ask in new_asks.items():
+            old = old_asks.get(key)
+            need = ", need-by %s" % fmt(ask["need_by"]) if ask.get("need_by") else ", no need-by date"
+            if old is None:
+                if committed(ask):
+                    ask_change(ask, "COMMITTED", CRITICAL, "New committed ask%s" % need)
+                else:
+                    ask_change(ask, "ASK", MINOR, "New ask, %s" % ask.get("status"))
+                continue
+            if committed(ask) and not committed(old):
+                ask_change(ask, "COMMITTED", CRITICAL, "%s → Committed%s" % (old.get("status"), need))
+            elif committed(old) and not committed(ask):
+                ask_change(ask, "DROPPED", CRITICAL, "Committed → %s" % ask.get("status"))
+            elif old.get("status") != ask.get("status"):
+                ask_change(ask, "ASK", MINOR, "%s → %s" % (old.get("status"), ask.get("status")))
+            if committed(ask) and committed(old) and old.get("need_by") != ask.get("need_by"):
+                a, b = old.get("need_by"), ask.get("need_by")
+                big = not (a and b) or abs(_days(a, b)) >= MIN_DATE_MOVE_DAYS
+                ask_change(ask, "NEED-BY MOVED", CRITICAL if big else MINOR, "Need-by %s → %s" % (fmt(a), fmt(b)))
+        for key, ask in old_asks.items():
+            if key not in new_asks:
+                if committed(ask):
+                    ask_change(ask, "DROPPED", CRITICAL, "Committed ask is no longer in the asks list")
+                else:
+                    ask_change(ask, "ASK", MINOR, "No longer in the asks list")
+        for (kind, grade, pillar, _, text), entry in grouped.items():
+            if kind == "COMMITTED":
+                dated = sorted(d for d in entry["needs"] if d)
+                undated = len(entry["needs"]) - len(dated)
+                when = ("need-by %s" % fmt(dated[0]) if dated[0] == dated[-1]
+                        else "need-by %s – %s" % (fmt(dated[0]), fmt(dated[-1]))) if dated else "no need-by dates"
+                text = "Now committed, %s%s" % (when, "; %d undated" % undated if dated and undated else "")
+                if len(entry["names"]) > 1:
+                    entry["group_name"] = "%s · %d asks for %s" % (pillar, len(entry["names"]), ", ".join(entry["l2s"]))
+            name = entry["names"][0] if len(entry["names"]) == 1 else entry["group_name"]
+            add(kind, grade, " · ".join(entry["keys"]), name, text, "Asks list")
     return _sorted(changes)
 
 
 def _sorted(changes):
-    order = {"ADDED": 0, "REMOVED": 1, "DATE": 2, "STATUS": 3, "ASK": 4}
-    return sorted(changes, key=lambda c: (order.get(c["kind"], 9), c["key"]))
+    order = {k: i for i, k in enumerate(KIND_ORDER)}
+    return sorted(changes, key=lambda c: (order.get(c["kind"], len(order)), c["key"]))
 
 
-def build(data, raw, baseline=None, notes=None, today=None):
+def manual_changes(notes, warn):
+    """Change lines the user stated. Each needs a source (`by` or `source`) or it
+    is not verified and stays off the slide."""
+    out = []
+    for c in notes.get("changes", []):
+        source = c.get("source") or ", ".join(x for x in (c.get("by"), c.get("on")) if x)
+        if not source:
+            warn("change %r has no source (`by` or `source`) — left off the slide" % c.get("text"))
+            continue
+        out.append({"kind": c.get("kind", "NOTE"), "grade": CRITICAL, "key": c.get("key", ""), "name": c.get("name", ""),
+                    "text": c.get("text", ""), "source": source})
+    return out
+
+
+def build(data, raw, baseline=None, notes=None, today=None, warn=None):
+    warn = warn or (lambda message: None)
     if baseline is not None:
         for field in ("pillar", "quarter"):
             if baseline.get(field) != data.get(field):
@@ -223,11 +328,12 @@ def build(data, raw, baseline=None, notes=None, today=None):
     out["notes"] = notes.get("notes", [])
     out["today"] = today.isoformat()
     out["changes"] = None
+    manual = manual_changes(notes, warn)
     if baseline is not None:
-        out["changes"] = diff(baseline, out, year) + list(notes.get("changes", []))
+        out["changes"] = diff(baseline, out, year) + manual
         out["baseline_generated"] = baseline.get("generated")
-    elif notes.get("changes"):
-        out["changes"] = list(notes["changes"])
+    elif manual:
+        out["changes"] = manual
     return out
 
 
@@ -248,6 +354,7 @@ def main(argv=None):
             baseline=load(a.baseline) if a.baseline else None,
             notes=load(a.notes) if a.notes else None,
             today=datetime.date.fromisoformat(a.today) if a.today else None,
+            warn=lambda message: print("warning: %s" % message, file=sys.stderr),
         )
     except ValueError as err:
         print("error: %s" % err, file=sys.stderr)
@@ -263,7 +370,11 @@ def main(argv=None):
     if tentative:
         print("tentative dates (drawn dashed): %s" % ", ".join(tentative), file=sys.stderr)
     if out["changes"] is not None:
-        print("changes since the plan: %d" % len(out["changes"]), file=sys.stderr)
+        graded = lambda g: [c for c in out["changes"] if c["grade"] == g]
+        print("changes since the plan: %d critical (on the slide), %d minor (speaker notes)"
+              % (len(graded("critical")), len(graded("minor"))), file=sys.stderr)
+        for c in graded("verify"):
+            print("verify: %s %s — %s; left off the slide until confirmed in Jira" % (c["key"], c["name"], c["text"]), file=sys.stderr)
     released = [c["key"] for c in caps if c.get("status") in DONE_STATUSES]
     if released:
         print("released this quarter (drawn with a check): %s" % ", ".join(released), file=sys.stderr)
