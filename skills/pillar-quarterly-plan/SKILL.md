@@ -642,6 +642,12 @@ The full symptom → cause → fix table is in
 
 ## Related Skills
 
+- **[pillar-final-roadmap](../pillar-final-roadmap/SKILL.md)** — the dated,
+  high-level roadmap for leadership after the review (exact milestone dates,
+  Jira health, what changed since the plan). When a user asks for a "final
+  roadmap" rather than the final plan deck, use it instead of
+  `PQP_VARIANT=final`; when they only say "the final deck", ask which.
+
 - **[framing-slide](../framing-slide/SKILL.md)** — single-slide framing of a
   problem; use it when one slide, not a quarterly deck, is what is wanted.
 - **[product-brief](../product-brief/SKILL.md)** — the brief behind a
