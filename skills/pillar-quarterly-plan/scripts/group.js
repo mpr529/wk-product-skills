@@ -4,18 +4,6 @@ const fs = require('fs');
 const { execFileSync } = require('child_process');
 const path = require('path');
 const os = require('node:os');
-const lib = require('./generate-lib.js');
-
-// Derive the same defaults generate.js does, from the same helpers, so an
-// ungrouped/grouped pair always belongs to one variant. An unrecognized value
-// fails here exactly as it does there.
-let VARIANT;
-try {
-  VARIANT = lib.planVariant(process.env.PQP_VARIANT);
-} catch (err) {
-  console.error(`group.js: ${err.message}`);
-  process.exit(2);
-}
 
 // Resolve both env paths against the CURRENT working directory, not against the
 // temp working directory the archive commands run in. PQP_OUT / PQP_GROUPED are
@@ -23,11 +11,8 @@ try {
 // `unzip` look for the source inside the temp dir (it isn't there) and make
 // `zip` write the deliverable into the temp dir (where the user will never find
 // it). Resolving here is what makes the documented relative-path invocation work.
-const SRC = path.resolve(process.cwd(), process.env.PQP_OUT || lib.defaultDeckFilename(VARIANT));
-const DEST = path.resolve(
-  process.cwd(),
-  process.env.PQP_GROUPED || lib.defaultGroupedFilename(VARIANT)
-);
+const SRC = path.resolve(process.cwd(), process.env.PQP_OUT || 'pillar_plan.pptx');
+const DEST = path.resolve(process.cwd(), process.env.PQP_GROUPED || 'pillar_plan_grouped.pptx');
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'pqr-grp-'));
 
 // Always clean the temp dir up, including on a thrown error or a signal.
