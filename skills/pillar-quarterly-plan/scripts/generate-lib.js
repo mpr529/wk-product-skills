@@ -16,6 +16,69 @@ const MONTH_ABBR = [
   'Dec',
 ];
 
+// --- deck variant ---------------------------------------------------------
+// The skill produces two decks from the same data. `proposed` is the full plan
+// taken into the quarterly review; `final` is the committed plan published
+// afterwards, trimmed to the slides a committed plan needs: the cover, the
+// initiative overview, and every plan/roadmap slide (the pillar's own, the work
+// outside its initiatives, and the asks it supports). Everything that exists to
+// support the review conversation — Dates not set, the L1 and hosted detail
+// cards, Cross-pillar dependencies and Coverage — is dropped.
+const PLAN_VARIANTS = ['proposed', 'final'];
+const DEFAULT_PLAN_VARIANT = 'proposed';
+const PLAN_VARIANT_LABELS = { proposed: 'Proposed', final: 'Final' };
+
+// Normalise and validate a PQP_VARIANT value. Unset (undefined/null) is the
+// default; anything else must name a variant exactly, after trimming and
+// lower-casing. A near-miss like "finalized" or an empty string FAILS rather
+// than falling back — silently building the wrong deck is the expensive
+// mistake here, because both variants look plausible on their own.
+function planVariant(raw) {
+  if (raw === undefined || raw === null) return DEFAULT_PLAN_VARIANT;
+  const value = String(raw).trim().toLowerCase();
+  if (PLAN_VARIANTS.includes(value)) return value;
+  throw new Error(
+    `Unrecognized PQP_VARIANT: ${JSON.stringify(String(raw))}. ` +
+      `Valid values are ${PLAN_VARIANTS.join(' and ')} (default: ${DEFAULT_PLAN_VARIANT}).`
+  );
+}
+
+// Both decks are labelled, so a file on someone's desktop says which plan it is.
+function planVariantLabel(raw) {
+  return PLAN_VARIANT_LABELS[planVariant(raw)];
+}
+
+function coverTitle(pillar, raw) {
+  return `${pillar} Quarterly Plan — ${planVariantLabel(raw)}`;
+}
+
+function defaultDeckFilename(raw) {
+  return `pillar_plan_${planVariant(raw)}.pptx`;
+}
+
+function defaultGroupedFilename(raw) {
+  return `pillar_plan_${planVariant(raw)}_grouped.pptx`;
+}
+
+// The one gate generate.js consults. The final deck runs the SAME emission
+// sequence as the proposed deck; these flags just switch sections off, so the
+// two decks can never drift into separate renderers.
+function deckSections(raw) {
+  const final = planVariant(raw) === 'final';
+  return {
+    cover: true,
+    overview: true,
+    plan: true,
+    hostPlan: true,
+    askPlan: true,
+    datesNotSet: !final,
+    detail: !final,
+    hostedDetail: !final,
+    dependencies: !final,
+    coverage: !final,
+  };
+}
+
 const QUARTER_RE = /^(?:(\d{4})[ \-_]*Q([1-4])|Q([1-4])[ \-_]*(\d{4}))$/i;
 
 function pad2(n) {
@@ -1476,6 +1539,14 @@ function askCoverageBlocks(asks, bounds) {
 }
 
 module.exports = {
+  PLAN_VARIANTS,
+  DEFAULT_PLAN_VARIANT,
+  planVariant,
+  planVariantLabel,
+  coverTitle,
+  defaultDeckFilename,
+  defaultGroupedFilename,
+  deckSections,
   askTicketCount,
   NO_L3_KIND,
   planMilestoneNames,
