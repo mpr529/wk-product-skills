@@ -2,6 +2,20 @@ const path = require('node:path');
 const fs = require('node:fs');
 const lib = require('./generate-lib.js');
 
+// Which plan this deck is: the full `proposed` plan (the default) or the
+// trimmed, committed `final` plan. Resolved before any work so an unrecognized
+// value fails immediately with the valid values named, rather than silently
+// building the wrong deck. lib.deckSections is the only gate — the final deck
+// runs the same emission sequence with sections switched off.
+let VARIANT;
+try {
+  VARIANT = lib.planVariant(process.env.PQP_VARIANT);
+} catch (err) {
+  console.error(`generate.js: ${err.message}`);
+  process.exit(2);
+}
+const SECTIONS = lib.deckSections(VARIANT);
+
 let pptxgen;
 try {
   pptxgen = require('pptxgenjs');
@@ -1543,7 +1557,7 @@ function A4label(i) {
 // Resolve against the current working directory so the path printed at the end is
 // unambiguous — the agent hands that path to the user.
 const DATA_PATH = path.resolve(process.cwd(), process.env.PQP_DATA || 'pillar_data.json');
-const OUT_PATH = path.resolve(process.cwd(), process.env.PQP_OUT || 'pillar_plan.pptx');
+const OUT_PATH = path.resolve(process.cwd(), process.env.PQP_OUT || lib.defaultDeckFilename(VARIANT));
 const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'));
 const bounds = lib.quarterBounds(data.quarter);
 // `data.months` is written by parse_jira.py from the same quarter string. The
@@ -1569,13 +1583,14 @@ const ROADMAP_LEGEND = HAS_C0 ? PLAN_LEGEND_C0 : PLAN_LEGEND;
 const columns = lib.resolveColumns(SPLIT.owned, bounds, PLAN_OPTS);
 const hostColumns = SPLIT.hosts.length ? lib.resolveColumns(SPLIT.hosts, bounds, PLAN_OPTS) : null;
 
-buildCover(deck, {
-  title: `${data.pillar} Quarterly Plan`,
-  subtitle: data.quarter,
-  date: data.generated,
-  dark: true,
-  variant: 1,
-});
+if (SECTIONS.cover)
+  buildCover(deck, {
+    title: lib.coverTitle(data.pillar, VARIANT),
+    subtitle: data.quarter,
+    date: data.generated,
+    dark: true,
+    variant: 1,
+  });
 
 // A capability planItemsFor leaves barless still appears on the chart: one bar
 // across every column. No in-quarter date is badged TBD. Dates that all fall
@@ -1876,32 +1891,34 @@ if (SPLIT.fallback) {
   console.warn('warning: no initiative is the pillar\'s own, so the other-initiatives layout falls back to inline');
 }
 const OVERVIEW_TITLE = `${data.pillar} — Initiatives`;
-(SPLIT.layout === 'separate'
-  ? lib.overviewPagesWithBand(
-      SPLIT.owned,
-      lib.otherWorkRows(SPLIT.hosts, ASKS.inbound, SPLIT.owned.map((init) => init.color)),
-      OVERVIEW_TITLE
-    )
-  : lib.overviewPages(SPLIT.owned, OVERVIEW_TITLE)
-).forEach((page) => buildOverview(deck, { page }));
+if (SECTIONS.overview)
+  (SPLIT.layout === 'separate'
+    ? lib.overviewPagesWithBand(
+        SPLIT.owned,
+        lib.otherWorkRows(SPLIT.hosts, ASKS.inbound, SPLIT.owned.map((init) => init.color)),
+        OVERVIEW_TITLE
+      )
+    : lib.overviewPages(SPLIT.owned, OVERVIEW_TITLE)
+  ).forEach((page) => buildOverview(deck, { page }));
 
-buildPlan(deck, {
-  title: `${data.pillar} — ${data.quarter}`,
-  months: columns.labels,
-  legend: ROADMAP_LEGEND,
-  initiatives: SPLIT.owned.map((init) => ({
-    name: init.name,
-    color: init.color,
-    items: init.capabilities.flatMap((capability) =>
-      itemsForCapability(capability, columns, bounds)
-    ),
-  })),
-});
+if (SECTIONS.plan)
+  buildPlan(deck, {
+    title: `${data.pillar} — ${data.quarter}`,
+    months: columns.labels,
+    legend: ROADMAP_LEGEND,
+    initiatives: SPLIT.owned.map((init) => ({
+      name: init.name,
+      color: init.color,
+      items: init.capabilities.flatMap((capability) =>
+        itemsForCapability(capability, columns, bounds)
+      ),
+    })),
+  });
 
 // Cross-pillar asks mirror the pillar's own slides: the asks roadmap follows the
 // pillar's roadmap slides, and the dependencies detail follows the L1 detail slides.
 const OTHER_TITLES = lib.otherInitiativeTitles(data.pillar, data.quarter);
-if (SPLIT.hosts.length) {
+if (SECTIONS.hostPlan && SPLIT.hosts.length) {
   buildPlan(deck, {
     title: OTHER_TITLES.roadmap,
     months: hostColumns.labels,
@@ -1914,35 +1931,41 @@ if (SPLIT.hosts.length) {
     })),
   });
 }
-if (HAS_ASKS) buildAskPlan(deck);
+if (SECTIONS.askPlan && HAS_ASKS) buildAskPlan(deck);
 
-const noBar = lib.capabilitiesWithoutBars(data.initiatives, bounds, PLAN_OPTS);
-buildDatesNotSet(deck, {
-  rows: noBar.filter((row) => row.reason === lib.noDateReason(PLAN_OPTS)),
-  initiatives: data.initiatives,
-});
-
-SPLIT.owned.forEach((initiative) => {
-  lib.detailSlidesFor(initiative, 3, 4).forEach((page) => {
-    buildDetail(deck, { initiative, page });
+if (SECTIONS.datesNotSet) {
+  const noBar = lib.capabilitiesWithoutBars(data.initiatives, bounds, PLAN_OPTS);
+  buildDatesNotSet(deck, {
+    rows: noBar.filter((row) => row.reason === lib.noDateReason(PLAN_OPTS)),
+    initiatives: data.initiatives,
   });
-});
-if (SPLIT.hosts.length) {
+}
+
+if (SECTIONS.detail) {
+  SPLIT.owned.forEach((initiative) => {
+    lib.detailSlidesFor(initiative, 3, 4).forEach((page) => {
+      buildDetail(deck, { initiative, page });
+    });
+  });
+}
+if (SECTIONS.hostedDetail && SPLIT.hosts.length) {
   const hosted = { name: OTHER_TITLES.detail };
   lib.hostedDetailPages(SPLIT.hosts, hosted.name).forEach((page) => {
     buildDetail(deck, { initiative: hosted, page });
   });
 }
 
-buildDependencies(deck, ASKS);
+if (SECTIONS.dependencies) buildDependencies(deck, ASKS);
 
-buildCoverage(deck, {
-  asks: data.asks ? ASKS : undefined,
-  bounds,
-  excluded: data.excluded || {},
-  // Undated and pre-quarter capabilities now draw a spanning bar, so this
-  // block stays empty. The Dates not set slide lists the undated ones.
-  noBar: [],
-});
+if (SECTIONS.coverage) {
+  buildCoverage(deck, {
+    asks: data.asks ? ASKS : undefined,
+    bounds,
+    excluded: data.excluded || {},
+    // Undated and pre-quarter capabilities now draw a spanning bar, so this
+    // block stays empty. The Dates not set slide lists the undated ones.
+    noBar: [],
+  });
+}
 
 deck.writeFile({ fileName: OUT_PATH }).then(() => console.log('done:', OUT_PATH));
