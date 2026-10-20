@@ -51,14 +51,16 @@ Ask for whatever the user did not give:
 - **Pillar** — resolved as the plan skill does; never guess one.
 - **Quarter** — default to the quarter containing today; say which you used.
 - **Output** — PPTX unless the user mentions Google Slides or Drive.
-- **Plan date** — the date the plan was reviewed (default: the date on the plan
-  deck's cover; confirm it). Step 4 proposes "What changed" candidates from that
-  date and Step 4b asks the user which to keep.
+- **Plan date** — the date of the meeting where the plan was reviewed. Ask for
+  it: the plan deck's cover shows when the deck was built, which is often days
+  earlier. Step 4 proposes "What changed" candidates from that date and Step 4b
+  asks the user which to keep.
 - **The asks sheet as it was on the plan date** — what "What changed" is
   anchored on. No connector can read an old revision, so ask the user to open
   the P&T asks list → **File → Version history → See version history**, pick
   the last version on or before the plan date, then **⋮ → Make a copy**, and
-  share the copy's link. Read its Asks tab as in the plan skill's Step 2b and
+  share the copy's link (a link copied while viewing a version opens today's
+  sheet; the copy has its own file ID). Read its Asks tab as in the plan skill's Step 2b and
   save it as `asks_sheet_plan.json`, then:
   `cp pillar_data.json plan_asks.json && python3 $PLAN/parse_asks.py asks_sheet_plan.json plan_asks.json --pillar "<name>"`
   (after Step 2b, so `pillar_data.json` has today's asks). Without it, Step 4

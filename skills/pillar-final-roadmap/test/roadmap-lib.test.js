@@ -140,13 +140,13 @@ test('paginateLanes: balances pages at lane boundaries', () => {
   assert.ok(pages.every((p) => p.every((l) => !l.cont)), 'no lane split');
 });
 
-test('roadmapLayout: comfortable, then compact on one slide, then paginate', () => {
+test('roadmapLayout: comfortable, then compact on one slide, then compact paginate', () => {
   const sizes = { row: 0.38, lane: 0.3, compactRow: 0.28, compactLane: 0.26 };
   const lanes = (n) => [{ name: 'A', rows: Array.from({ length: n }, (_, i) => i) }, { name: 'B', rows: [1, 2] }];
   assert.deepStrictEqual([lib.roadmapLayout(lanes(8), 4.97, sizes).mode, lib.roadmapLayout(lanes(8), 4.97, sizes).pages.length], ['comfortable', 1]);
   assert.deepStrictEqual([lib.roadmapLayout(lanes(13), 4.97, sizes).mode, lib.roadmapLayout(lanes(13), 4.97, sizes).pages.length], ['compact', 1]);
   const big = lib.roadmapLayout(lanes(30), 4.97, sizes);
-  assert.strictEqual(big.mode, 'comfortable');
+  assert.strictEqual(big.mode, 'compact');
   assert.ok(big.pages.length > 1);
 });
 
@@ -206,18 +206,31 @@ test('commitmentDateMarks: in-window and Later unchanged', () => {
   assert.strictEqual(after.later.date, '2027-03-01');
 });
 
-test('roadmapLayout: many L1s with medium rows paginates at lane boundaries', () => {
+test('roadmapLayout: many L1s with medium rows paginates compact at lane boundaries', () => {
   const sizes = { row: 0.38, lane: 0.3, compactRow: 0.28, compactLane: 0.26 };
   const lanes = Array.from({ length: 6 }, (_, i) => ({
     name: `L1-${i}`,
     rows: Array.from({ length: 4 }, (_, j) => j),
   }));
   const layout = lib.roadmapLayout(lanes, 4.97, sizes);
-  assert.strictEqual(layout.mode, 'comfortable');
+  assert.strictEqual(layout.mode, 'compact');
   assert.ok(layout.pages.length > 1, 'large multi-L1 pillar leaves one slide');
   layout.pages.forEach((page) => {
     page.forEach((lane) => assert.ok(lane.rows.length > 0));
   });
+});
+
+test('roadmapLayout: Platform-sized deck paginates denser in compact than comfortable would', () => {
+  const sizes = { row: 0.38, lane: 0.3, compactRow: 0.28, compactLane: 0.26 };
+  // A few fat L1s (real Platform shape), not one-lane-per-page slices.
+  const lanes = [40, 35, 30, 28].map((n, i) => ({
+    name: `L1-${i}`,
+    rows: Array.from({ length: n }, (_, j) => j),
+  }));
+  const layout = lib.roadmapLayout(lanes, 4.97, sizes);
+  const comfortablePages = lib.paginateLanes(lanes, 4.97 / sizes.row, sizes.lane / sizes.row).length;
+  assert.strictEqual(layout.mode, 'compact');
+  assert.ok(layout.pages.length < comfortablePages, `${layout.pages.length} compact pages should beat ${comfortablePages} comfortable`);
 });
 
 test('roadmapLayout: owned lanes plus UNDER host lanes share one layout pass', () => {

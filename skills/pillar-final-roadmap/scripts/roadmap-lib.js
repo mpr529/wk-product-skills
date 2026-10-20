@@ -255,14 +255,18 @@ function paginateLanes(lanes, maxUnits, laneCost) {
 
 // How a roadmap slide set lays out: everything on one slide with two-line rows
 // when it fits; else one slide with compact one-line rows when THAT fits (one
-// slide beats two for an executive read); else two-line rows across balanced
-// pages. `sizes` are row and lane-header heights in inches for each mode.
+// slide beats two for an executive read); else compact rows across balanced
+// pages. Large pillars (Platform-sized) paginate denser so leadership gets fewer
+// (cont.) slides instead of many sparse two-line pages.
 function roadmapLayout(lanes, usable, sizes) {
   const rows = lanes.reduce((n, l) => n + l.rows.length, 0);
   const need = (row, lane) => rows * row + lanes.length * lane;
   if (need(sizes.row, sizes.lane) <= usable) return { mode: 'comfortable', pages: [lanes.map((l) => ({ ...l, cont: false }))] };
   if (need(sizes.compactRow, sizes.compactLane) <= usable) return { mode: 'compact', pages: [lanes.map((l) => ({ ...l, cont: false }))] };
-  return { mode: 'comfortable', pages: paginateLanes(lanes, usable / sizes.row, sizes.lane / sizes.row) };
+  return {
+    mode: 'compact',
+    pages: paginateLanes(lanes, usable / sizes.compactRow, sizes.compactLane / sizes.compactRow),
+  };
 }
 
 // An ask's sheet text as a slide title: the first sentence, and only the part

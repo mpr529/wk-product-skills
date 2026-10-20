@@ -29,10 +29,11 @@ follow-on, built from the same Jira data and drawn in the same family.
      row's first and last marker. The first milestone after the window is drawn
      in Later as `GA Mar '27`. Milestones before the window are not drawn.
    - **Fitting, in order:** everything on one slide with two-line rows; else one
-     slide with compact one-line rows (key, name, one Solution pill and +N); else two-line rows
-     over as few slides as needed, balanced at lane boundaries, splitting a lane
-     (header repeated with `(cont.)`) only when it is too big for a slide. One
-     slide beats two for an executive read.
+     slide with compact one-line rows (key, name, one Solution pill and +N); else
+     compact rows over as few slides as needed, balanced at lane boundaries,
+     splitting a lane (header repeated with `(cont.)`) only when it is too big
+     for a slide. Large pillars stay dense rather than sprawling across many
+     two-line slides. One slide beats two for an executive read.
 4. **`<Pillar> — cross-pillar commitments`** (only when there are asks):
    - **WE DELIVER FOR `<pillar>`** — a lane per pillar that asked us, a row per
      deliverable (our L3): what it is (the ask's first clause), our ticket, who it
