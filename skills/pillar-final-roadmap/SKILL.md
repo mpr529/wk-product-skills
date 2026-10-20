@@ -54,6 +54,15 @@ Ask for whatever the user did not give:
 - **Plan date** — the date the plan was reviewed (default: the date on the plan
   deck's cover; confirm it). Step 4 proposes "What changed" candidates from that
   date and Step 4b asks the user which to keep.
+- **The asks sheet as it was on the plan date** — what "What changed" is
+  anchored on. No connector can read an old revision, so ask the user to open
+  the P&T asks list → **File → Version history → See version history**, pick
+  the last version on or before the plan date, then **⋮ → Make a copy**, and
+  share the copy's link. Read its Asks tab as in the plan skill's Step 2b and
+  save it as `asks_sheet_plan.json`, then:
+  `cp pillar_data.json plan_asks.json && python3 $PLAN/parse_asks.py asks_sheet_plan.json plan_asks.json --pillar "<name>"`
+  (after Step 2b, so `pillar_data.json` has today's asks). Without it, Step 4
+  offers only today's at-risk asks; say so. The copy can be deleted after.
 - **Plan snapshot** (optional) — the `pillar_data.json` the plan run saved that
   day. Only if they kept it: copy it to the scratch folder as
   `plan_pillar_data.json` so Step 2 cannot overwrite it. Never rebuild one from
@@ -80,10 +89,9 @@ these additions for every Capability:
   toward, set by its owner in the Initiative Dashboard (Details drawer →
   Solutions) or added in Jira directly. Without `labels` every Solution pill is
   blank and Step 4 warns.
-- **`created`, `resolutiondate`, `statuscategorychangedate`, `customfield_24320`**
-  (Status Update) — the dated evidence Step 4 proposes changes from. The Jira
-  connector cannot return change history, so these timestamps are what there
-  is.
+- **`created`, `resolutiondate`** — L2s created or resolved since the plan date
+  are proposed as changes. The Jira connector cannot return change history, and
+  status moves and Status Updates are too granular for this slide.
 
 ## Step 2 — Parse
 
@@ -107,7 +115,8 @@ shown, so leave them.
 
 ```bash
 python3 $SK/scripts/build_roadmap.py pillar_data.json jira_raw.json roadmap_data.json \
-  --since <plan date> [--baseline plan_pillar_data.json] [--notes roadmap_notes.json]
+  --since <plan date> [--plan-asks plan_asks.json] [--baseline plan_pillar_data.json] \
+  [--notes roadmap_notes.json]
 ```
 
 Exit 2 means the snapshot is for another pillar or quarter: stop and ask. Read
@@ -123,19 +132,15 @@ change candidates (Step 4b), and any note or change that was dropped.
 
 The "What changed" slide shows only what the user confirms. Step 4 lists
 `candidate <id> [grade] KIND KEY — text (evidence)` lines, also kept in
-`roadmap_data.json` as `change_candidates`. Each comes from evidence with a
-date: Jira timestamps (created, resolved, status category changed, a dated
-Status Update), asks from today's P&T asks list that are still open near their
-need-by, and, with a plan snapshot, a field-by-field diff.
+`roadmap_data.json` as `change_candidates`, each with its evidence. The main
+list is the asks sheet's plan-date version against today's: asks newly
+committed (one line per pillar), dropped, need-by moved, added, or removed. Then
+L2s Jira says were created or resolved since the plan date, and, with a plan
+snapshot, a field-by-field diff of the roadmap.
 
 1. Show the candidates to the user, numbered, critical first. Group them by
    source (Jira, asks list, plan snapshot) and say which you suggest for the
    slide. A `verify` candidate is likely a Jira typo: say so.
-   - An `UPDATE` candidate's `text` is just the update's first sentence. Read its
-     `detail` (the update itself): when it states a change since the plan (a date
-     moved, scope cut, an owner or plan changed, a new risk), offer a one-line
-     wording of that change, close to the owner's words. List routine progress
-     updates once, together, as "no change stated".
 2. Ask: do they want a What changed slide at all? Which candidates go on it
    (they may reword one)? Is there anything else that changed, with who said
    it and when (re-plans agreed in a meeting, ownership moves)?
@@ -143,8 +148,8 @@ need-by, and, with a plan snapshot, a field-by-field diff.
    [reference.md](reference.md#notes-file), and re-run Step 4.
 
 Never put a candidate on the slide that the user did not pick, and never word a
-change more strongly than its evidence: a Status Update says what its owner
-wrote, not what leadership decided. With nothing confirmed there is no slide.
+change more strongly than its evidence: an asks-sheet status is what the sheet
+says, not what leadership decided. With nothing confirmed there is no slide.
 
 ## Step 5 — Generate
 

@@ -10,17 +10,19 @@ Adds what the final roadmap needs and the plan parse does not keep:
   firm date but that names one ("12/15/26 (tentative ...)"). Drawn dashed.
 - `notes`: leadership calls recorded outside Jira (optional notes file).
 - `change_candidates`: what may have changed since the plan date (`--since`),
-  each with its evidence: Jira timestamps (created, resolved, status category
-  changed, a dated Status Update), asks still open near their need-by, and a
-  field diff against the plan run's file when one is supplied (`--baseline`).
-  Graded critical / minor / verify as a suggestion only.
+  each with its evidence. Anchored on the P&T asks sheet: its plan-date version
+  (`--plan-asks`, from a Version history copy) against today's. Plus L2s Jira
+  says were created or resolved since, and a field diff against the plan run's
+  file when one is supplied (`--baseline`). Graded critical / minor / verify as
+  a suggestion only.
 - `changes`: only what the user confirmed, from the notes file: candidate ids
   and their own sourced lines. Nothing reaches the "What changed" slide
   unconfirmed, and with nothing confirmed there is no slide.
 
 Usage:
   python3 build_roadmap.py pillar_data.json jira_raw.json roadmap_data.json \\
-      [--since YYYY-MM-DD] [--baseline plan_pillar_data.json] [--notes roadmap_notes.json] \\
+      [--since YYYY-MM-DD] [--plan-asks plan_asks.json] [--baseline plan_pillar_data.json] \\
+      [--notes roadmap_notes.json] \\
       [--today YYYY-MM-DD]
 """
 import argparse
@@ -307,73 +309,78 @@ def diff(baseline, current, year):
                 add("STATUS", MINOR, key, cap["name"], text, "Jira")
 
     if "asks" in baseline:
-        old_asks = {_ask_id(a): a for a in (baseline.get("asks") or {}).get("inbound", [])}
-        new_asks = {_ask_id(a): a for a in (current.get("asks") or {}).get("inbound", [])}
-        grouped = {}
-
-        def ask_change(ask, kind, grade, text):
-            name = "%s · %s" % (ask.get("asking_pillar"), short_ask(ask.get("ask")))
-            if kind == "COMMITTED":
-                # New commitments are one line per asking pillar: the slide says
-                # what we took on and by when, not each ticket's history.
-                group = (kind, grade, ask.get("asking_pillar"), None, None)
-                entry = grouped.setdefault(group, {"keys": [], "names": [], "needs": [], "l2s": [],
-                                                   "group_name": ask.get("asking_pillar")})
-                entry["keys"].append(_ask_id(ask))
-                entry["names"].append(name)
-                entry["needs"].append(ask.get("need_by"))
-                if ask.get("l2_name") and ask["l2_name"] not in entry["l2s"]:
-                    entry["l2s"].append(ask["l2_name"])
-                return
-            group = (kind, grade, ask.get("asking_pillar"), ask.get("l2_key"), text)
-            entry = grouped.setdefault(group, {"keys": [], "names": [], "group_name": "%s · %s" % (
-                ask.get("asking_pillar"), ask.get("l2_name") or ask.get("l2_key") or "asks")})
-            entry["keys"].append(_ask_id(ask))
-            entry["names"].append(name)
-
-        committed = lambda a: (a or {}).get("status") == "Committed"
-        for key, ask in new_asks.items():
-            old = old_asks.get(key)
-            need = ", need-by %s" % fmt(ask["need_by"]) if ask.get("need_by") else ", no need-by date"
-            if old is None:
-                if committed(ask):
-                    ask_change(ask, "COMMITTED", CRITICAL, "New committed ask%s" % need)
-                else:
-                    ask_change(ask, "ASK", MINOR, "New ask, %s" % ask.get("status"))
-                continue
-            if committed(ask) and not committed(old):
-                ask_change(ask, "COMMITTED", CRITICAL, "%s → Committed%s" % (old.get("status"), need))
-            elif committed(old) and not committed(ask):
-                ask_change(ask, "DROPPED", CRITICAL, "Committed → %s" % ask.get("status"))
-            elif old.get("status") != ask.get("status"):
-                ask_change(ask, "ASK", MINOR, "%s → %s" % (old.get("status"), ask.get("status")))
-            if committed(ask) and committed(old) and old.get("need_by") != ask.get("need_by"):
-                a, b = old.get("need_by"), ask.get("need_by")
-                big = not (a and b) or abs(_days(a, b)) >= MIN_DATE_MOVE_DAYS
-                ask_change(ask, "NEED-BY MOVED", CRITICAL if big else MINOR, "Need-by %s → %s" % (fmt(a), fmt(b)))
-        for key, ask in old_asks.items():
-            if key not in new_asks:
-                if committed(ask):
-                    ask_change(ask, "DROPPED", CRITICAL, "Committed ask is no longer in the asks list")
-                else:
-                    ask_change(ask, "ASK", MINOR, "No longer in the asks list")
-        for (kind, grade, pillar, _, text), entry in grouped.items():
-            if kind == "COMMITTED":
-                dated = sorted(d for d in entry["needs"] if d)
-                undated = len(entry["needs"]) - len(dated)
-                when = ("need-by %s" % fmt(dated[0]) if dated[0] == dated[-1]
-                        else "need-by %s – %s" % (fmt(dated[0]), fmt(dated[-1]))) if dated else "no need-by dates"
-                text = "Now committed, %s%s" % (when, "; %d undated" % undated if dated and undated else "")
-                if len(entry["names"]) > 1:
-                    entry["group_name"] = "%s · %d asks for %s" % (pillar, len(entry["names"]), ", ".join(entry["l2s"]))
-            name = entry["names"][0] if len(entry["names"]) == 1 else entry["group_name"]
-            add(kind, grade, " · ".join(entry["keys"]), name, text, "Asks list")
+        changes += ask_diff(baseline.get("asks"), current.get("asks"), year, "Asks list")
     return _sorted(changes)
 
 
-STATUS_UPDATE_FIELD = "customfield_24320"
-STATUS_UPDATE_DATE_RE = re.compile(r"^\s*\[(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4})\]\s*")
-ATTENTION_STATUSES = ("On Hold", "Blocked")
+def ask_diff(old, new, year, source):
+    """Ask changes between two asks blocks (inbound: what other pillars need from
+    us), graded like the roadmap diff. New commitments are one line per pillar."""
+    fmt = lambda iso: _fmt(iso, year)
+    changes = []
+    old_asks = {_ask_id(a): a for a in (old or {}).get("inbound", [])}
+    new_asks = {_ask_id(a): a for a in (new or {}).get("inbound", [])}
+    grouped = {}
+
+    def ask_change(ask, kind, grade, text):
+        name = "%s · %s" % (ask.get("asking_pillar"), short_ask(ask.get("ask")))
+        if kind == "COMMITTED":
+            # New commitments are one line per asking pillar: the slide says
+            # what we took on and by when, not each ticket's history.
+            group = (kind, grade, ask.get("asking_pillar"), None, None)
+            entry = grouped.setdefault(group, {"keys": [], "names": [], "needs": [], "l2s": [],
+                                               "group_name": ask.get("asking_pillar")})
+            entry["keys"].append(_ask_id(ask))
+            entry["names"].append(name)
+            entry["needs"].append(ask.get("need_by"))
+            if ask.get("l2_name") and ask["l2_name"] not in entry["l2s"]:
+                entry["l2s"].append(ask["l2_name"])
+            return
+        group = (kind, grade, ask.get("asking_pillar"), ask.get("l2_key"), text)
+        entry = grouped.setdefault(group, {"keys": [], "names": [], "group_name": "%s · %s" % (
+            ask.get("asking_pillar"), ask.get("l2_name") or ask.get("l2_key") or "asks")})
+        entry["keys"].append(_ask_id(ask))
+        entry["names"].append(name)
+
+    committed = lambda a: (a or {}).get("status") == "Committed"
+    for key, ask in new_asks.items():
+        prev = old_asks.get(key)
+        need = ", need-by %s" % fmt(ask["need_by"]) if ask.get("need_by") else ", no need-by date"
+        if prev is None:
+            if committed(ask):
+                ask_change(ask, "COMMITTED", CRITICAL, "New committed ask%s" % need)
+            else:
+                ask_change(ask, "ASK", MINOR, "New ask, %s" % ask.get("status"))
+            continue
+        if committed(ask) and not committed(prev):
+            ask_change(ask, "COMMITTED", CRITICAL, "%s → Committed%s" % (prev.get("status"), need))
+        elif committed(prev) and not committed(ask):
+            ask_change(ask, "DROPPED", CRITICAL, "Committed → %s" % ask.get("status"))
+        elif prev.get("status") != ask.get("status"):
+            ask_change(ask, "ASK", MINOR, "%s → %s" % (prev.get("status"), ask.get("status")))
+        if committed(ask) and committed(prev) and prev.get("need_by") != ask.get("need_by"):
+            a, b = prev.get("need_by"), ask.get("need_by")
+            big = not (a and b) or abs(_days(a, b)) >= MIN_DATE_MOVE_DAYS
+            ask_change(ask, "NEED-BY MOVED", CRITICAL if big else MINOR, "Need-by %s → %s" % (fmt(a), fmt(b)))
+    for key, ask in old_asks.items():
+        if key not in new_asks:
+            if committed(ask):
+                ask_change(ask, "DROPPED", CRITICAL, "Committed ask is no longer in the asks list")
+            else:
+                ask_change(ask, "ASK", MINOR, "No longer in the asks list")
+    for (kind, grade, pillar, _, text), entry in grouped.items():
+        if kind == "COMMITTED":
+            dated = sorted(d for d in entry["needs"] if d)
+            undated = len(entry["needs"]) - len(dated)
+            when = ("need-by %s" % fmt(dated[0]) if dated[0] == dated[-1]
+                    else "need-by %s – %s" % (fmt(dated[0]), fmt(dated[-1]))) if dated else "no need-by dates"
+            text = "Now committed, %s%s" % (when, "; %d undated" % undated if dated and undated else "")
+            if len(entry["names"]) > 1:
+                entry["group_name"] = "%s · %d asks for %s" % (pillar, len(entry["names"]), ", ".join(entry["l2s"]))
+        name = entry["names"][0] if len(entry["names"]) == 1 else entry["group_name"]
+        changes.append({"kind": kind, "grade": grade, "key": " · ".join(entry["keys"]), "name": name,
+                        "text": text, "source": source})
+    return changes
 
 
 def _iso_day(value):
@@ -385,37 +392,13 @@ def _iso_day(value):
         return None
 
 
-def _status_update(fields):
-    """(date, first sentence, full text) of a Status Update that starts with a date."""
-    text = str((fields or {}).get(STATUS_UPDATE_FIELD) or "").strip()
-    m = STATUS_UPDATE_DATE_RE.match(text)
-    if not m:
-        return None, None, None
-    raw = m.group(1)
-    if "-" in raw:
-        day = _iso_day(raw)
-    else:
-        month, dom, year = raw.split("/")
-        year = int(year) + (2000 if len(year) == 2 else 0)
-        try:
-            day = datetime.date(year, int(month), int(dom)).isoformat()
-        except ValueError:
-            day = None
-    body = " ".join(text[m.end():].split())
-    # Skip a leading health word ("🟢 On Track.") so the line says what happened.
-    sentences = [x for x in re.split(r"(?<=[.!?])\s+", body) if x]
-    while len(sentences) > 1 and len(re.findall(r"[A-Za-z]+", sentences[0])) <= 3:
-        sentences.pop(0)
-    first = sentences[0] if sentences else ""
-    return day, (first[:157].rstrip() + "…") if len(first) > 160 else first, body[:800]
-
-
 def _candidate_id(kind, key, extra=""):
     return "-".join(x for x in (kind.lower().replace(" ", "-"), str(key or "").lower(), extra) if x)
 
 
 def jira_candidates(current, issues, since, year):
-    """Candidate changes since `since` that Jira itself dates, one per signal."""
+    """Capabilities Jira says were created or resolved on or after `since`.
+    Status moves and Status Updates are left to the owners: too granular here."""
     fmt = lambda iso: _fmt(iso, year)
     out = []
     seen = set()
@@ -429,35 +412,22 @@ def jira_candidates(current, issues, since, year):
             name = cap.get("name") or fields.get("summary") or key
             status = cap.get("status") or ((fields.get("status") or {}).get("name"))
 
-            def add(kind, grade, text, evidence, extra="", detail=None):
-                c = {"id": _candidate_id(kind, key, extra), "kind": kind, "grade": grade, "key": key,
-                     "name": name, "text": text, "source": evidence}
-                if detail:
-                    c["detail"] = detail
-                out.append(c)
+            def add(kind, text, evidence):
+                out.append({"id": _candidate_id(kind, key), "kind": kind, "grade": CRITICAL, "key": key,
+                            "name": name, "text": text, "source": evidence})
 
             created = _iso_day(fields.get("created"))
             if created and created >= since:
-                add("ADDED", CRITICAL, "New capability under %s" % init["name"], "Jira: created %s" % fmt(created))
+                add("ADDED", "New capability under %s" % init["name"], "Jira: created %s" % fmt(created))
             resolved = _iso_day(fields.get("resolutiondate"))
-            moved = _iso_day(fields.get("statuscategorychangedate"))
             if resolved and resolved >= since:
-                add("RELEASED", CRITICAL, "%s on %s" % (status, fmt(resolved)), "Jira: resolved %s" % fmt(resolved))
-            elif moved and moved >= since:
-                grade = CRITICAL if status in ATTENTION_STATUSES else MINOR
-                kind = "ON HOLD" if status == "On Hold" else "STATUS"
-                add(kind, grade, "Now %s" % status, "Jira: status changed %s" % fmt(moved))
-            posted, first, full = _status_update(fields)
-            if posted and posted >= since and first:
-                # The first sentence is often routine progress: `detail` keeps the
-                # update so the agent can find the change in it (Step 4b).
-                add("UPDATE", MINOR, first, "Status Update %s" % fmt(posted), detail=full)
+                add("RELEASED", "%s on %s" % (status, fmt(resolved)), "Jira: resolved %s" % fmt(resolved))
     return out
 
 
 def ask_candidates(current, since, year, today):
-    """Asks the deck depends on that look at risk now: the sheet keeps no history,
-    so these are today's state for the user to judge, not detected changes."""
+    """Without the plan-date copy of the asks sheet: asks needed this quarter that
+    look at risk today, for the user to judge. Today's state, not detected changes."""
     fmt = lambda iso: _fmt(iso, year)
     q_end = parse_jira.quarter_end(*parse_jira.parse_quarter(current.get("quarter")))
     out = []
@@ -509,7 +479,7 @@ def _sorted(changes):
     return sorted(changes, key=lambda c: (order.get(c["kind"], len(order)), c["key"]))
 
 
-def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=None, since=None):
+def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=None, since=None, plan_asks=None):
     warn = warn or (lambda message: None)
     catalog = catalog or load_catalog()
     if baseline is not None:
@@ -554,10 +524,19 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=N
     candidates = []
     if since:
         candidates += jira_candidates(out, issues, since, year)
-        candidates += ask_candidates(out, since, year, today)
+        if plan_asks is not None:
+            # The asks sheet as it was on the plan date (a Version history copy),
+            # against today's: the change list the slide is anchored on.
+            source = "Asks list, %s version vs today" % _fmt(since, year)
+            for c in ask_diff((plan_asks or {}).get("asks"), out.get("asks"), year, source):
+                candidates.append(dict(c, id=_candidate_id(c["kind"], c["key"], "asks")))
+        else:
+            candidates += ask_candidates(out, since, year, today)
     if baseline is not None:
         snapshot = "plan snapshot %s" % _fmt(str(baseline.get("generated") or "")[:10], year)
         for c in diff(baseline, out, year):
+            if c["source"] == "Asks list" and plan_asks is not None:
+                continue
             extra = "asks" if c["source"] == "Asks list" else ""
             candidates.append(dict(c, id=_candidate_id(c["kind"], c["key"], extra),
                                    source=snapshot if c["source"] == "Jira" else "%s vs %s" % (c["source"], snapshot)))
@@ -579,6 +558,7 @@ def main(argv=None):
     p.add_argument("jira_raw")
     p.add_argument("out")
     p.add_argument("--since", help="YYYY-MM-DD the plan was reviewed: candidate changes start here")
+    p.add_argument("--plan-asks", help="parse_asks.py output for the asks sheet as it was on the plan date")
     p.add_argument("--baseline", help="pillar_data.json saved by the plan run, for a field-by-field diff")
     p.add_argument("--notes", help="roadmap_notes.json: leadership calls and extra change lines")
     p.add_argument("--today", help="YYYY-MM-DD (default: today)")
@@ -593,6 +573,7 @@ def main(argv=None):
             today=datetime.date.fromisoformat(a.today) if a.today else None,
             warn=lambda message: print("warning: %s" % message, file=sys.stderr),
             since=datetime.date.fromisoformat(a.since).isoformat() if a.since else None,
+            plan_asks=load(a.plan_asks) if a.plan_asks else None,
         )
     except ValueError as err:
         print("error: %s" % err, file=sys.stderr)
@@ -623,6 +604,9 @@ def main(argv=None):
         for c in cands:
             print("candidate %s [%s%s] %s %s — %s (%s)" % (c["id"], c["grade"], " ⚠ verify" if c["grade"] == VERIFY else "",
                                                        c["kind"], c["key"], c["text"], c["source"]), file=sys.stderr)
+        if a.since and not a.plan_asks:
+            print("note: no --plan-asks, so ask candidates are today's state only — ask the user for a Version "
+                  "history copy of the asks sheet from %s (Step 4b)" % out["changes_since"], file=sys.stderr)
     else:
         print("note: no --since date, so no change candidates; ask the user for the plan date (Step 4b)", file=sys.stderr)
     if out["changes"]:

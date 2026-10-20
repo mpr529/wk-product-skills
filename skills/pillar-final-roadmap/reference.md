@@ -142,34 +142,39 @@ console.log(JSON.stringify({
 
 ## What changed
 
-Proposed by the script, decided by the user. The Jira connector cannot return
-change history, and the asks sheet keeps none, so nothing here is computed as
-fact. `build_roadmap.py --since <plan date>` proposes **candidates**, each with
-its evidence, and the slide draws only the ones the user confirms (Step 4b).
+Proposed by the script, decided by the user. Nothing here is computed as fact:
+`build_roadmap.py --since <plan date>` proposes **candidates**, each with its
+evidence, and the slide draws only the ones the user confirms (Step 4b).
+
+It is anchored on the **P&T asks sheet**, compared as it was on the plan date
+(`--plan-asks`, parsed from a Version history copy of the sheet) against today.
+No connector can read an old revision of a sheet, and the Jira connector cannot
+return change history, so the plan-date copy comes from the user.
 
 | Kind | Suggested | Evidence |
 | --- | --- | --- |
-| ADDED | critical | Jira `created` on or after the plan date |
-| RELEASED | critical | Jira `resolutiondate` on or after the plan date |
-| STATUS / ON HOLD | minor (critical for On Hold, Blocked) | Jira `statuscategorychangedate` on or after the plan date; the current status |
-| UPDATE | minor | A Status Update whose `[date]` prefix is on or after the plan date; its first sentence |
-| ASK | minor (critical once a Committed need-by has passed) | Today's P&T asks list: asks needed this quarter that are not Committed, or overdue |
-| REMOVED, SLIPPED, PULLED IN, DATED, DATE REMOVED, UNCONFIRMED, COMMITTED, DROPPED, NEED-BY MOVED, DATE (verify) | as graded | Field-by-field diff against a plan snapshot, only when `--baseline` is given |
+| COMMITTED | critical | Asks newly Committed, one line per asking pillar with the need-by range |
+| DROPPED | critical | A Committed ask is no longer Committed, or left the sheet |
+| NEED-BY MOVED | critical (minor under a week) | A Committed ask's need-by moved |
+| ASK | minor | Asks added or removed, and other status moves |
+| ADDED / RELEASED | critical | Jira `created` / `resolutiondate` on or after the plan date |
+| ASK (today) | minor (critical once a Committed need-by has passed) | No plan-date copy: today's asks needed this quarter that are not Committed, or overdue |
+| REMOVED, SLIPPED, PULLED IN, DATED, DATE REMOVED, UNCONFIRMED, RELEASED, ON HOLD, STATUS, DATE (verify) | as graded | Field-by-field roadmap diff against a plan snapshot, only when `--baseline` is given |
 
 Snapshot grading, when there is one: a C0/EAP/GA move of a week or more is
-critical; under a week, other status moves and asks short of Committed are
-minor; a date moved more than two months back, to before the plan, is
-**verify** (likely a Jira typo). The snapshot must be the same pillar and
-quarter (`build_roadmap.py` exits 2 otherwise), and is never rebuilt after the
-fact.
+critical; under a week and other status moves are minor; a date moved more than
+two months back, to before the plan, is **verify** (likely a Jira typo). The
+snapshot must be the same pillar and quarter (`build_roadmap.py` exits 2
+otherwise), and is never rebuilt after the fact. With `--plan-asks`, the
+snapshot's own asks block is not diffed again.
 
-Candidate ids are stable across runs (`released-tpmo-22`), so the user's picks
-in the notes file survive a re-run. The slide lists the confirmed changes, risks
-first, nine to a slide, each with its source; the speaker notes repeat them.
-With nothing confirmed there is no slide.
+Candidate ids are stable across runs (`committed-dplt-2239-asks`), so the
+user's picks in the notes file survive a re-run. The slide lists the confirmed
+changes, risks first, nine to a slide, each with its source; the speaker notes
+repeat them. With nothing confirmed there is no slide.
 
-What Jira cannot show without history: date fields that moved, links added or
-removed, and asks that changed status. Ask the user about those directly.
+Ask the user directly about what neither source shows: dates that moved, L2s
+added to or removed from an initiative, and decisions made in meetings.
 
 ## Shared code
 
@@ -189,7 +194,8 @@ changes, change it here too.
 | Some L2s have no pills | They are not tagged yet (Step 4 names them) | Ask their owners to tag them in the Initiative Dashboard drawer |
 | Step 4 warns about an unknown `solution-*` label | The catalog copy is older than the dashboard's | Refresh `scripts/solutions_catalog.json` ([Solutions](#solutions)) |
 | Every L2 listed as an ADDED candidate | Plan snapshot from another pillar or quarter, or `--since` set too early | Use the plan run's own snapshot, and the date the plan was reviewed |
-| No change candidates | No `--since`, or Step 1 skipped `created` / `resolutiondate` / `statuscategorychangedate` / `customfield_24320` | Pass the plan date; re-fetch with those fields |
+| No ask changes, only "(today)" asks | No `--plan-asks` | Ask for the Version history copy of the asks sheet from the plan date (Inputs) |
+| No change candidates at all | No `--since`, or nothing changed in the asks sheet and no L2 was created or resolved | Pass the plan date; ask the user what changed |
 | A milestone you expected is not drawn | Date is before the window, or the heading is not a readable date | Check the Step 4 report; fix the date in Jira |
 | An ask is missing from the commitments slide | Status is not Committed or In Discussion, or it is on our own L2 | Expected; the plan deck's coverage slide lists those |
 | `Cannot find module .../pillar-quarterly-plan/...` | The plan skill is not installed alongside | Sync the whole skills library, not this folder alone |

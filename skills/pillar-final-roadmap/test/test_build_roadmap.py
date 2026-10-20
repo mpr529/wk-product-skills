@@ -359,44 +359,21 @@ class ChangeCandidatesTest(unittest.TestCase):
                                   warn=warnings.append, catalog=CATALOG)
         return out, warnings
 
-    def test_jira_dates_the_candidates(self):
-        a, b, c, d = self.keys[:4]
+    def test_jira_offers_only_created_and_resolved_capabilities(self):
+        a, b, c = self.keys[:3]
         raw = self.raw(**{
             a: {"created": "2026-10-14T09:00:00.000+0000"},
-            b: {"resolutiondate": "2026-10-16T10:00:00.000+0000", "statuscategorychangedate": "2026-10-16T10:00:00.000+0000"},
-            c: {"statuscategorychangedate": "2026-10-13T10:00:00.000+0000"},
-            d: {"customfield_24320": "[2026-10-17] GA moves to Jan 15 after the vendor slip. Path to green: add a contractor.",
-                "statuscategorychangedate": "2026-09-01T10:00:00.000+0000"},
+            b: {"resolutiondate": "2026-10-16T10:00:00.000+0000"},
+            c: {"statuscategorychangedate": "2026-10-13T10:00:00.000+0000", "created": "2026-01-02T00:00:00.000+0000",
+                "customfield_24320": "[2026-10-17] GA moves to Jan 15."},
         })
         out, _ = self.build(raw)
         found = {(x["kind"], x["key"]): x for x in out["change_candidates"]}
+        self.assertEqual(sorted(found), sorted([("ADDED", a), ("RELEASED", b)]),
+                         "status moves and Status Updates are too granular to propose")
         self.assertEqual(found[("ADDED", a)]["source"], "Jira: created Oct 14")
         self.assertEqual(found[("RELEASED", b)]["source"], "Jira: resolved Oct 16")
-        self.assertNotIn(("STATUS", b), found, "a resolved ticket is one RELEASED line, not also a status move")
-        self.assertEqual(found[("STATUS", c)]["grade"], "minor")
-        self.assertEqual(found[("UPDATE", d)]["text"], "GA moves to Jan 15 after the vendor slip.")
-        self.assertEqual(found[("UPDATE", d)]["source"], "Status Update Oct 17")
-        self.assertIn("Path to green: add a contractor.", found[("UPDATE", d)]["detail"],
-                      "the whole update rides along for the agent to read")
-        self.assertNotIn(("STATUS", d), found, "a status change before the plan date is not a candidate")
         self.assertIsNone(out["changes"], "candidates alone never make the slide")
-
-    def test_old_and_undated_signals_are_ignored(self):
-        a = self.keys[0]
-        raw = self.raw(**{a: {"created": "2026-01-02T00:00:00.000+0000", "customfield_24320": "No date prefix here."}})
-        out, _ = self.build(raw)
-        self.assertEqual([x for x in out["change_candidates"] if x["key"] == a], [])
-
-    def test_a_leading_health_word_is_skipped(self):
-        a = self.keys[0]
-        out, _ = self.build(self.raw(**{a: {"customfield_24320": "[2026-10-19] 🟢 On Track. Panel slips to Q1 2027."}}))
-        self.assertEqual(next(x for x in out["change_candidates"] if x["kind"] == "UPDATE")["text"], "Panel slips to Q1 2027.")
-
-    def test_us_dated_status_updates_count(self):
-        a = self.keys[0]
-        out, _ = self.build(self.raw(**{a: {"customfield_24320": "[10/18/26] Scope cut; EAP holds."}}))
-        update = next(x for x in out["change_candidates"] if x["kind"] == "UPDATE")
-        self.assertEqual((update["text"], update["source"]), ("Scope cut; EAP holds.", "Status Update Oct 18"))
 
     def test_open_asks_near_their_need_by_are_offered_from_todays_sheet(self):
         self.data["asks"] = {"inbound": [
@@ -411,22 +388,53 @@ class ChangeCandidatesTest(unittest.TestCase):
         self.assertEqual(asks["A-1"]["text"], "Still In Discussion, needed by Nov 30")
         self.assertEqual((asks["A-2"]["grade"], asks["A-2"]["source"]), ("critical", "P&T asks list (today)"))
 
+    def test_the_plan_date_asks_sheet_is_diffed_against_todays(self):
+        ask = lambda key, status, need="2026-12-15": {"key": key, "row": 1, "asking_pillar": "Frameworks",
+                                                      "l2_key": "TPMO-94", "l2_name": "Audit Logs", "status": status,
+                                                      "need_by": need, "ask": "Do %s: detail" % key}
+        plan_asks = {"asks": {"inbound": [ask("A-1", "In Discussion"), ask("A-2", "Committed"),
+                                          ask("A-3", "Committed", "2026-11-01"), ask("A-9", "In Discussion")], "outbound": []}}
+        self.data["asks"] = {"inbound": [ask("A-1", "Committed"), ask("A-2", "Needs Scoping"),
+                                         ask("A-3", "Committed", "2026-12-01"), ask("A-4", "In Discussion")], "outbound": []}
+        out = build_roadmap.build(self.data, raw_for(self.data), since="2026-10-12", plan_asks=plan_asks,
+                                  today=datetime.date(2026, 10, 19), catalog=CATALOG)
+        got = {(x["kind"], x["key"]): x for x in out["change_candidates"]}
+        self.assertEqual(got[("COMMITTED", "A-1")]["text"], "Now committed, need-by Dec 15")
+        self.assertEqual(got[("DROPPED", "A-2")]["grade"], "critical")
+        self.assertEqual(got[("NEED-BY MOVED", "A-3")]["text"], "Need-by Nov 1 → Dec 1")
+        self.assertEqual(got[("ASK", "A-4")]["text"], "New ask, In Discussion")
+        self.assertEqual(got[("ASK", "A-9")]["text"], "No longer in the asks list")
+        self.assertEqual(got[("COMMITTED", "A-1")]["source"], "Asks list, Oct 12 version vs today")
+        self.assertEqual(got[("COMMITTED", "A-1")]["id"], "committed-a-1-asks")
+        self.assertFalse(any("(today)" in x["source"] for x in out["change_candidates"]),
+                         "with the plan-date copy there is no today-only fallback")
+
+    def test_the_plan_snapshot_does_not_repeat_ask_changes(self):
+        ask = {"key": "A-1", "row": 1, "asking_pillar": "Frameworks", "status": "Committed", "need_by": "2026-12-15", "ask": "Do A"}
+        baseline = dict(copy.deepcopy(self.data), generated="2026-10-12", asks={"inbound": [], "outbound": []})
+        self.data["asks"] = {"inbound": [ask], "outbound": []}
+        out = build_roadmap.build(self.data, raw_for(self.data), baseline=baseline,
+                                  plan_asks={"asks": {"inbound": [], "outbound": []}},
+                                  today=datetime.date(2026, 10, 19), catalog=CATALOG)
+        self.assertEqual([x["source"] for x in out["change_candidates"] if x["key"] == "A-1"],
+                         ["Asks list, Oct 12 version vs today"])
+
     def test_only_confirmed_candidates_and_sourced_lines_reach_the_slide(self):
         a, b = self.keys[:2]
         raw = self.raw(**{a: {"created": "2026-10-14T09:00:00.000+0000"},
-                          b: {"statuscategorychangedate": "2026-10-13T10:00:00.000+0000"}})
+                          b: {"resolutiondate": "2026-10-13T10:00:00.000+0000"}})
         first, _ = self.build(raw)
         ids = {(x["kind"], x["key"]): x["id"] for x in first["change_candidates"]}
         notes = {"changes": [
             {"candidate": ids[("ADDED", a)]},
-            {"candidate": ids[("STATUS", b)], "text": "Moved into delivery"},
+            {"candidate": ids[("RELEASED", b)], "text": "Shipped to all customers"},
             {"candidate": "made-up-id"},
             {"kind": "OWNER", "name": "Fact Repo", "text": "Moved to Data Foundations", "by": "A Person", "on": "2026-10-15"},
         ]}
         out, warnings = self.build(raw, notes=notes)
         self.assertEqual([(x["kind"], x["text"], x["source"]) for x in out["changes"]], [
             ("ADDED", "New capability under %s" % self.data["initiatives"][0]["name"], "Jira: created Oct 14"),
-            ("STATUS", "Moved into delivery", "Jira: status changed Oct 13"),
+            ("RELEASED", "Shipped to all customers", "Jira: resolved Oct 13"),
             ("OWNER", "Moved to Data Foundations", "A Person, 2026-10-15"),
         ])
         self.assertTrue(any("made-up-id" in w for w in warnings))
