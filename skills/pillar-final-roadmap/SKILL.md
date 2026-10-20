@@ -51,20 +51,24 @@ Ask for whatever the user did not give:
 - **Pillar** — resolved as the plan skill does; never guess one.
 - **Quarter** — default to the quarter containing today; say which you used.
 - **Output** — PPTX unless the user mentions Google Slides or Drive.
-- **Plan date** — the date of the meeting where the plan was reviewed. Ask for
-  it: the plan deck's cover shows when the deck was built, which is often days
-  earlier. Step 4 proposes "What changed" candidates from that date and Step 4b
-  asks the user which to keep.
-- **The asks sheet as it was on the plan date** — what "What changed" is
-  anchored on. No connector can read an old revision, so ask the user to open
-  the P&T asks list → **File → Version history → See version history**, pick
-  the last version on or before the plan date, then **⋮ → Make a copy**, and
-  share the copy's link (a link copied while viewing a version opens today's
-  sheet; the copy has its own file ID). Read its Asks tab as in the plan skill's Step 2b and
-  save it as `asks_sheet_plan.json`, then:
-  `cp pillar_data.json plan_asks.json && python3 $PLAN/parse_asks.py asks_sheet_plan.json plan_asks.json --pillar "<name>"`
-  (after Step 2b, so `pillar_data.json` has today's asks). Without it, Step 4
-  offers only today's at-risk asks; say so. The copy can be deleted after.
+- **Plan date and the asks sheet as it was then** — what "What changed" is
+  anchored on. Look up the quarter (`pillar_data.json`'s `quarter`, e.g.
+  `2026 Q4`) in `$SK/scripts/asks_baselines.json`. Each entry is the P&T review
+  date and a saved copy of the whole asks list from that day, for every pillar.
+  - **Listed:** use its `plan_date` and copy without asking, and say so in your
+    first reply ("Comparing against the asks list as of the Oct 16 P&T review").
+    If the user says their pillar was reviewed on another day, ask for a copy
+    from that day, as below.
+  - **Not listed:** ask for the plan date (the review meeting, not the plan
+    deck's cover date, which is often days earlier). Then ask the user to open
+    the P&T asks list → **File → Version history → See version history**, pick
+    the last version saved on or before that date, then **⋮ → Make a copy**,
+    and share the copy's link. A link copied while viewing a version opens
+    today's sheet; the copy has its own file ID. Suggest adding it to
+    `asks_baselines.json` ([reference.md](reference.md#asks-baselines)) so the
+    next run needs none of this.
+
+  Step 2c reads it.
 - **Plan snapshot** (optional) — the `pillar_data.json` the plan run saved that
   day. Only if they kept it: copy it to the scratch folder as
   `plan_pillar_data.json` so Step 2 cannot overwrite it. Never rebuild one from
@@ -107,6 +111,23 @@ Sheets connector is unavailable, skip it and say the asks were left out. Ask the
 says. Skip its C0 question: this deck always draws C0. Report every `warning:`
 line.
 
+### Step 2c — Plan-date asks
+
+Run it after Step 2b, so `pillar_data.json` has today's asks, and skip it when
+2b is skipped. Read the plan-date copy's tab (the entry's `tab`; a fresh copy
+has one tab, usually `Sheet1`) with the Sheets connector, save it as
+`asks_sheet_plan.json`, then:
+
+```bash
+cp pillar_data.json plan_asks.json
+python3 $PLAN/parse_asks.py asks_sheet_plan.json plan_asks.json --pillar "<name>"
+```
+
+No `--jira` here: live Jira statuses would make the plan-date asks look like
+today's. If the copy can't be read (not shared, moved or deleted), tell the
+user and offer: ask its owner to share it as Viewer, give a fresh copy, or carry
+on without it, in which case Step 4 offers only today's at-risk asks.
+
 ## Step 3 — Summarize
 
 Only the overview needs text: compress each owned L1's `vision_raw` into
@@ -117,10 +138,11 @@ shown, so leave them.
 
 ```bash
 python3 $SK/scripts/build_roadmap.py pillar_data.json jira_raw.json roadmap_data.json \
-  --since <plan date> [--plan-asks plan_asks.json] [--baseline plan_pillar_data.json] \
+  --since <plan date, YYYY-MM-DD> [--plan-asks plan_asks.json] [--baseline plan_pillar_data.json] \
   [--notes roadmap_notes.json]
 ```
 
+`--plan-asks` is Step 2c's output; leave it off only when Step 2c was skipped.
 Exit 2 means the snapshot is for another pillar or quarter: stop and ask. Read
 the report and pass all of it on: capabilities fetched without `labels` (re-fetch
 them), capabilities with no Solutions (their owners tag them), labels the catalog

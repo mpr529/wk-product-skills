@@ -65,6 +65,20 @@ class SolutionsTest(unittest.TestCase):
         self.assertTrue(all(s["group"] in catalog["groups"] for s in catalog["solutions"]))
 
 
+class AsksBaselinesTest(unittest.TestCase):
+    def test_each_quarter_names_a_review_date_and_a_readable_copy(self):
+        with open(os.path.join(build_roadmap.HERE, "asks_baselines.json")) as f:
+            baselines = json.load(f)
+        self.assertIn("2026 Q4", baselines)
+        for quarter, entry in baselines.items():
+            self.assertRegex(quarter, r"^\d{4} Q[1-4]$")
+            datetime.date.fromisoformat(entry["plan_date"])
+            self.assertRegex(entry["sheet_id"], r"^[A-Za-z0-9_-]{30,}$")
+            self.assertNotEqual(entry["sheet_id"], "11qE_BugVS6ao2hIgr6GsItBhmIJwr4o7SHCq-uDUzd8",
+                                "the live asks list, not a copy")
+            self.assertTrue(entry["tab"])
+
+
 class LooseDateTest(unittest.TestCase):
     def test_two_digit_year_and_month_name(self):
         self.assertEqual(build_roadmap.loose_date("12/15/26 (tentative)", 2026), datetime.date(2026, 12, 15))

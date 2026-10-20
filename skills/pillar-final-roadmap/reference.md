@@ -148,9 +148,10 @@ Proposed by the script, decided by the user. Nothing here is computed as fact:
 evidence, and the slide draws only the ones the user confirms (Step 4b).
 
 It is anchored on the **P&T asks sheet**, compared as it was on the plan date
-(`--plan-asks`, parsed from a Version history copy of the sheet) against today.
+(`--plan-asks`, parsed from a Version history copy of the sheet, kept per
+quarter in [Asks baselines](#asks-baselines)) against today.
 No connector can read an old revision of a sheet, and the Jira connector cannot
-return change history, so the plan-date copy comes from the user.
+return change history, so the plan-date copy is made by hand once per quarter.
 
 | Kind | Suggested | Evidence |
 | --- | --- | --- |
@@ -177,6 +178,26 @@ repeat them. With nothing confirmed there is no slide.
 Ask the user directly about what neither source shows: dates that moved, L2s
 added to or removed from an initiative, and decisions made in meetings.
 
+## Asks baselines
+
+`scripts/asks_baselines.json` keeps, per quarter, the P&T review date and a
+saved copy of the whole P&T Pillar to Pillar Asks List from that day. One
+copy serves every pillar, so a run never has to ask for one:
+
+```json
+"2026 Q4": {"plan_date": "2026-10-16", "sheet_id": "<copy's file ID>", "tab": "Sheet1", "source": "..."}
+```
+
+To add a quarter after its review:
+
+1. In the asks list, open **File → Version history → See version history**,
+   pick the last version saved on or before the review day, and use
+   **⋮ → Make a copy**. The copy's one tab is usually `Sheet1`, not `Asks`.
+2. Share the copy as **Viewer** with everyone at Workiva (General access), or
+   other people's runs cannot read it.
+3. Add the entry here in a PR. Keep the copy unedited: it is the record of
+   what was asked on that day.
+
 ## Shared code
 
 Reused from `pillar-quarterly-plan/scripts` rather than copied: `parse_jira.py`
@@ -195,7 +216,8 @@ changes, change it here too.
 | Some L2s have no pills | They are not tagged yet (Step 4 names them) | Ask their owners to tag them in the Initiative Dashboard drawer |
 | Step 4 warns about an unknown `solution-*` label | The catalog copy is older than the dashboard's | Refresh `scripts/solutions_catalog.json` ([Solutions](#solutions)) |
 | Every L2 listed as an ADDED candidate | Plan snapshot from another pillar or quarter, or `--since` set too early | Use the plan run's own snapshot, and the date the plan was reviewed |
-| No ask changes, only "(today)" asks | No `--plan-asks` | Ask for the Version history copy of the asks sheet from the plan date (Inputs) |
+| No ask changes, only "(today)" asks | No `--plan-asks` | Use the quarter's copy in `asks_baselines.json`, or ask for a Version history copy (Inputs) |
+| The baseline copy can't be read | It isn't shared with Workiva, or was moved or deleted | Ask its owner to share it as Viewer; otherwise ask the user for a fresh copy ([Asks baselines](#asks-baselines)) |
 | No change candidates at all | No `--since`, or nothing changed in the asks sheet and no L2 was created or resolved | Pass the plan date; ask the user what changed |
 | A milestone you expected is not drawn | Date is before the window, or the heading is not a readable date | Check the Step 4 report; fix the date in Jira |
 | An ask is missing from the commitments slide | Status is not Committed or In Discussion, or it is on our own L2 | Expected; the plan deck's coverage slide lists those |
