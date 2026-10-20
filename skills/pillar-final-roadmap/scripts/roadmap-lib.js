@@ -79,17 +79,28 @@ function kindOrder(kind) {
 }
 
 // Marker centres (inches) for one row. Each marker stays inside its own month
-// column, then markers too close together are pushed left, latest first, so the
-// last milestone keeps its column and none overlap.
+// column. Close markers are separated by `gap`: prefer keeping the latest in
+// place and nudging earlier ones left, then push later ones right if the left
+// edge is full — always re-clamped so nothing slides into the previous month.
 function placeMarkers(marks, win, geom) {
   const out = marks.map((m) => {
     const loc = locate(win, m.date);
     const c0 = geom.gridX + loc.col * geom.colW;
-    const x = c0 + loc.frac * geom.colW;
-    return { ...m, col: loc.col, x: Math.max(c0 + geom.edge, Math.min(c0 + geom.colW - geom.edge, x)) };
+    const lo = c0 + geom.edge;
+    const hi = c0 + geom.colW - geom.edge;
+    const x = Math.max(lo, Math.min(hi, c0 + loc.frac * geom.colW));
+    return { ...m, col: loc.col, lo, hi, x };
   });
-  for (let i = out.length - 2; i >= 0; i--) out[i].x = Math.min(out[i].x, out[i + 1].x - geom.gap);
-  return out;
+  for (let i = out.length - 2; i >= 0; i--) {
+    out[i].x = Math.max(out[i].lo, Math.min(out[i].x, out[i + 1].x - geom.gap));
+  }
+  for (let i = 1; i < out.length; i++) {
+    out[i].x = Math.min(out[i].hi, Math.max(out[i].x, out[i - 1].x + geom.gap));
+  }
+  for (let i = out.length - 2; i >= 0; i--) {
+    out[i].x = Math.max(out[i].lo, Math.min(out[i].x, out[i + 1].x - geom.gap));
+  }
+  return out.map(({ lo, hi, ...m }) => m);
 }
 
 function shorten(text, max) {
@@ -130,6 +141,30 @@ function solutionPills(ids, catalog, maxW, opts = {}) {
 }
 
 const DONE_CATEGORY = 'done';
+
+// Where a commitment's need-by / Jira-due lands on the timeline. Dates before
+// the window stay visible as a passed marker at the quarter start (so an overdue
+// ask never looks undated); dates after the window become Later.
+function commitmentDateMarks(date, win, today, opts = {}) {
+  if (!date) return { marks: [], later: null };
+  const done = !!opts.done;
+  const passed = date < today && !done;
+  const label = opts.label || monthDay(date);
+  const m = {
+    kind: opts.kind || 'Need-by',
+    date,
+    style: opts.style,
+    label,
+    hollow: done || opts.hollow,
+    passed,
+  };
+  if (date > win.end) {
+    const y = String(date).slice(2, 4);
+    return { marks: [], later: { ...m, label: opts.laterLabel || `${monthDay(date)} '${y}` } };
+  }
+  if (date >= win.start) return { marks: [m], later: null };
+  return { marks: [{ ...m, date: win.start, passed: !done, label }], later: null };
+}
 
 // One row per deliverable, sorted by date (undated last).
 function byDate(a, b) {
@@ -261,7 +296,9 @@ function monthDay(iso) {
 function laterLabel(mark, year) {
   const d = new Date(`${mark.date}T00:00:00Z`);
   const y = d.getUTCFullYear();
-  return `${mark.kind} ${plan.MONTH_ABBR[d.getUTCMonth()]}${y !== year ? ` '${String(y).slice(2)}` : ''}`;
+  const kind = `${mark.kind}${mark.tentative ? '?' : ''}`;
+  const when = `${plan.MONTH_ABBR[d.getUTCMonth()]}${y !== year ? ` '${String(y).slice(2)}` : ''}`;
+  return `${mark.released ? '✓ ' : ''}${kind} ${when}`;
 }
 
 module.exports = {
@@ -273,6 +310,7 @@ module.exports = {
   placeMarkers,
   solutionPills,
   shorten,
+  commitmentDateMarks,
   commitmentLanes,
   paginateLanes,
   roadmapLayout,

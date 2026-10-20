@@ -71,6 +71,28 @@ class LooseDateTest(unittest.TestCase):
         self.assertEqual(build_roadmap.loose_date("Nov 20 target", 2026), datetime.date(2026, 11, 20))
         self.assertEqual(build_roadmap.loose_date("December 1, 2027", 2026), datetime.date(2027, 12, 1))
 
+    def test_yearless_month_before_quarter_bumps_to_next_year(self):
+        q4 = datetime.date(2026, 10, 1)
+        self.assertEqual(
+            build_roadmap.loose_date("January 15", 2026, q4),
+            datetime.date(2027, 1, 15),
+            "Q4 'Jan 15' is next January, not dropped history",
+        )
+        self.assertEqual(
+            build_roadmap.loose_date("Jan 15 target", 2026, q4),
+            datetime.date(2027, 1, 15),
+        )
+        self.assertEqual(
+            build_roadmap.loose_date("Nov 20 target", 2026, q4),
+            datetime.date(2026, 11, 20),
+            "still inside the quarter keeps the quarter year",
+        )
+        self.assertEqual(
+            build_roadmap.loose_date("January 15, 2026", 2026, q4),
+            datetime.date(2026, 1, 15),
+            "an explicit year is never bumped",
+        )
+
     def test_not_a_date(self):
         self.assertIsNone(build_roadmap.loose_date("TBD", 2026))
         self.assertIsNone(build_roadmap.loose_date("13/40/26", 2026))
@@ -127,16 +149,17 @@ class BuildTest(unittest.TestCase):
         current["initiatives"][0]["capabilities"][0]["status"] = "In Progress"
         notes = {"changes": [{"kind": "OWNER", "name": "Team", "text": "moved", "by": "A Person", "on": "2026-10-15"}]}
         out = build_roadmap.build(current, raw_for(current), baseline=baseline, notes=notes)
-        graded = {(c["kind"], c["key"]): c["grade"] for c in out["changes"]}
+        graded = {(c["kind"], c["key"]): c["grade"] for c in out["change_candidates"]}
         self.assertEqual(graded[("ADDED", "TPMO-NEW")], "critical")
         self.assertEqual(graded[("REMOVED", removed["key"])], "critical")
         self.assertEqual(graded[("SLIPPED", dated["key"])], "critical")
         self.assertEqual(graded[("STATUS", dated["key"])], "minor", "a status move is not critical")
-        slip = next(c for c in out["changes"] if c["kind"] == "SLIPPED")
+        slip = next(c for c in out["change_candidates"] if c["kind"] == "SLIPPED")
         self.assertEqual(slip["text"], "GA Nov 30 → Dec 31 (+31 days)")
-        self.assertEqual(slip["source"], "Jira")
-        self.assertEqual(out["changes"][-1]["source"], "A Person, 2026-10-15", "user-stated lines carry their source")
-        self.assertEqual(out["baseline_generated"], "2026-10-12")
+        self.assertEqual(slip["source"], "plan snapshot Oct 12", "a snapshot diff says it came from the snapshot")
+        self.assertEqual([c["source"] for c in out["changes"]], ["A Person, 2026-10-15"],
+                         "only confirmed lines reach the slide, with their source")
+        self.assertEqual(out["changes_since"], "2026-10-12", "the snapshot date is the default plan date")
 
     def test_date_grades(self):
         def run(old_ga, new_ga, generated="2026-10-12"):
@@ -145,7 +168,7 @@ class BuildTest(unittest.TestCase):
             baseline["initiatives"][0]["capabilities"][0]["milestones"]["ga"] = {"date": old_ga}
             current["initiatives"][0]["capabilities"][0]["milestones"]["ga"] = {"date": new_ga}
             out = build_roadmap.build(current, raw_for(current), baseline=baseline)
-            return [(c["kind"], c["grade"]) for c in out["changes"]]
+            return [(c["kind"], c["grade"]) for c in out["change_candidates"]]
         self.assertEqual(run("2026-12-01", "2026-12-04"), [("DATE", "minor")], "under a week is minor")
         self.assertEqual(run("2026-12-31", "2026-11-15"), [("PULLED IN", "critical")])
         self.assertEqual(run("2026-10-20", "2025-10-20"), [("DATE", "verify")], "a year into the past is a likely typo")
@@ -160,13 +183,14 @@ class BuildTest(unittest.TestCase):
         current = dict(copy.deepcopy(self.data), asks={"inbound": [
             ask("A-1", "Committed"), ask("A-2", "Committed"), ask("A-3", "Committed", None),
             ask("A-4", "Needs Scoping"), ask("A-5", "Committed", "2026-12-01"), ask("A-6", "In Discussion")], "outbound": []})
-        out = build_roadmap.build(current, raw_for(current), baseline=baseline)
-        rows = {c["kind"]: c for c in out["changes"] if c["grade"] == "critical"}
+        out = build_roadmap.build(current, raw_for(current), baseline=baseline, today=datetime.date(2026, 10, 19))
+        snap = [c for c in out["change_candidates"] if "plan snapshot" in c["source"]]
+        rows = {c["kind"]: c for c in snap if c["grade"] == "critical"}
         self.assertEqual(rows["COMMITTED"]["key"], "A-1 · A-2 · A-3", "new commitments are one line per pillar")
         self.assertEqual(rows["COMMITTED"]["text"], "Now committed, need-by Dec 15; 1 undated")
         self.assertEqual(rows["DROPPED"]["key"], "A-4")
         self.assertEqual(rows["NEED-BY MOVED"]["text"], "Need-by Nov 1 → Dec 1")
-        minor = [c for c in out["changes"] if c["grade"] == "minor"]
+        minor = [c for c in snap if c["grade"] == "minor"]
         self.assertEqual([(c["key"], c["text"]) for c in minor], [("A-6", "New → In Discussion")])
 
     def test_unsourced_manual_change_stays_off(self):
@@ -175,9 +199,10 @@ class BuildTest(unittest.TestCase):
         self.assertIsNone(out["changes"])
         self.assertIn("no source", warnings[0])
 
-    def test_no_changes_is_an_empty_list(self):
-        out = build_roadmap.build(self.data, raw_for(self.data), baseline=copy.deepcopy(self.data))
-        self.assertEqual(out["changes"], [])
+    def test_nothing_confirmed_means_no_slide(self):
+        out = build_roadmap.build(self.data, raw_for(self.data), baseline=dict(copy.deepcopy(self.data), generated="2026-10-12"))
+        self.assertEqual([c for c in out["change_candidates"] if "plan snapshot" in c["source"]], [])
+        self.assertIsNone(out["changes"])
 
 
 class GuardsTest(unittest.TestCase):
@@ -194,7 +219,7 @@ class GuardsTest(unittest.TestCase):
         baseline.pop("asks", None)
         current = dict(copy.deepcopy(self.data), asks={"inbound": [{"key": "A-1", "row": 1, "asking_pillar": "Frameworks", "l2_key": "TPMO-94", "status": "Committed"}], "outbound": []})
         out = build_roadmap.build(current, raw_for(current), baseline=baseline)
-        self.assertEqual([c for c in out["changes"] if c["kind"] == "ASK"], [])
+        self.assertEqual([c for c in out["change_candidates"] if "plan snapshot" in c["source"] and c["kind"] == "ASK"], [])
 
     def test_a_capability_released_this_quarter_comes_back_as_done(self):
         data = copy.deepcopy(self.data)
@@ -210,7 +235,7 @@ class GuardsTest(unittest.TestCase):
         shipped = next(c for c in out["initiatives"][0]["capabilities"] if c["key"] == "TPMO-SHIPPED")
         self.assertEqual(shipped["status"], "Done")
         self.assertEqual(shipped["solutions"], [], "a released L2 is read for Solutions like any other")
-        kinds = [(c["kind"], c["key"]) for c in out["changes"]]
+        kinds = [(c["kind"], c["key"]) for c in out["change_candidates"]]
         self.assertIn(("RELEASED", "TPMO-SHIPPED"), kinds)
         self.assertNotIn(("REMOVED", "TPMO-SHIPPED"), kinds)
 
@@ -233,6 +258,60 @@ class GuardsTest(unittest.TestCase):
             "summary": "Old", "status": {"name": "Done"}, "description": "", "customfield_39725": "2026-06-30"}})
         out = build_roadmap.build(data, raw, today=datetime.date(2026, 10, 19))
         self.assertNotIn("TPMO-OLD", [c["key"] for i in out["initiatives"] for c in i["capabilities"]])
+
+    def test_shipped_l2_under_dropped_l1_is_rebuilt(self):
+        """When the plan parse drops a Done L1, its quarter-shipped L2s still show
+        and a baseline diff grades them RELEASED, not REMOVED."""
+        data = copy.deepcopy(self.data)
+        dropped_key = "TPMO-DONE-L1"
+        data.setdefault("excluded", {}).setdefault("capabilities_by_status", []).append(
+            {"initiative": dropped_key, "key": "TPMO-SHIPPED", "name": "Shipped under done L1", "status": "Done"})
+        data.setdefault("excluded", {}).setdefault("initiatives_by_status", []).append(
+            {"key": dropped_key, "name": "Completed Initiative", "status": "Done"})
+        raw = raw_for(data)
+        raw["initiatives"].append({
+            "key": dropped_key,
+            "fields": {
+                "summary": "Completed Initiative",
+                "status": {"name": "Done"},
+                "description": "h2. Vision\nShipped work.",
+            },
+            "capabilities": [{
+                "key": "TPMO-SHIPPED",
+                "fields": {
+                    "summary": "Shipped under done L1",
+                    "status": {"name": "Done"},
+                    "description": "h2. Scope\nx",
+                    "customfield_39725": "2026-10-09",
+                    "labels": ["solution-carbon"],
+                },
+            }],
+        })
+        baseline = copy.deepcopy(data)
+        baseline["initiatives"] = baseline["initiatives"] + [{
+            "key": dropped_key,
+            "name": "Completed Initiative",
+            "status": "In Progress",
+            "color": 3,
+            "owned": True,
+            "vision": None,
+            "vision_raw": "Shipped work.",
+            "capabilities": [{
+                "key": "TPMO-SHIPPED",
+                "name": "Shipped under done L1",
+                "status": "In Progress",
+                "milestones": {"ga": {"date": "2026-10-09"}},
+            }],
+        }]
+        out = build_roadmap.build(
+            data, raw, baseline=baseline, today=datetime.date(2026, 10, 19), catalog=CATALOG)
+        rebuilt = next(i for i in out["initiatives"] if i["key"] == dropped_key)
+        self.assertEqual([c["key"] for c in rebuilt["capabilities"]], ["TPMO-SHIPPED"])
+        self.assertEqual(rebuilt["capabilities"][0]["status"], "Done")
+        self.assertEqual(rebuilt["capabilities"][0]["solutions"], ["carbon"])
+        kinds = [(c["kind"], c["key"]) for c in out["change_candidates"]]
+        self.assertIn(("RELEASED", "TPMO-SHIPPED"), kinds)
+        self.assertNotIn(("REMOVED", "TPMO-SHIPPED"), kinds)
 
 
 class LabelsFetchTest(unittest.TestCase):
@@ -258,6 +337,107 @@ class LabelsFetchTest(unittest.TestCase):
         shipped = next(c for c in out["initiatives"][0]["capabilities"] if c["key"] == "TPMO-SHIPPED")
         self.assertEqual(shipped["solutions"], ["carbon"])
         self.assertIn("carbon", out["initiatives"][0]["solutions"])
+
+
+class ChangeCandidatesTest(unittest.TestCase):
+    """What changed is proposed from dated evidence, then confirmed by the user."""
+
+    def setUp(self):
+        self.data = load_plan()
+        self.keys = [c["key"] for i in self.data["initiatives"] for c in i["capabilities"]]
+
+    def raw(self, **by_key):
+        raw = raw_for(self.data)
+        for init in raw["initiatives"]:
+            for cap in init["capabilities"]:
+                cap["fields"].update(by_key.get(cap["key"], {}))
+        return raw
+
+    def build(self, raw, notes=None, since="2026-10-12"):
+        warnings = []
+        out = build_roadmap.build(self.data, raw, notes=notes, since=since, today=datetime.date(2026, 10, 19),
+                                  warn=warnings.append, catalog=CATALOG)
+        return out, warnings
+
+    def test_jira_dates_the_candidates(self):
+        a, b, c, d = self.keys[:4]
+        raw = self.raw(**{
+            a: {"created": "2026-10-14T09:00:00.000+0000"},
+            b: {"resolutiondate": "2026-10-16T10:00:00.000+0000", "statuscategorychangedate": "2026-10-16T10:00:00.000+0000"},
+            c: {"statuscategorychangedate": "2026-10-13T10:00:00.000+0000"},
+            d: {"customfield_24320": "[2026-10-17] GA moves to Jan 15 after the vendor slip. Path to green: add a contractor.",
+                "statuscategorychangedate": "2026-09-01T10:00:00.000+0000"},
+        })
+        out, _ = self.build(raw)
+        found = {(x["kind"], x["key"]): x for x in out["change_candidates"]}
+        self.assertEqual(found[("ADDED", a)]["source"], "Jira: created Oct 14")
+        self.assertEqual(found[("RELEASED", b)]["source"], "Jira: resolved Oct 16")
+        self.assertNotIn(("STATUS", b), found, "a resolved ticket is one RELEASED line, not also a status move")
+        self.assertEqual(found[("STATUS", c)]["grade"], "minor")
+        self.assertEqual(found[("UPDATE", d)]["text"], "GA moves to Jan 15 after the vendor slip.")
+        self.assertEqual(found[("UPDATE", d)]["source"], "Status Update Oct 17")
+        self.assertIn("Path to green: add a contractor.", found[("UPDATE", d)]["detail"],
+                      "the whole update rides along for the agent to read")
+        self.assertNotIn(("STATUS", d), found, "a status change before the plan date is not a candidate")
+        self.assertIsNone(out["changes"], "candidates alone never make the slide")
+
+    def test_old_and_undated_signals_are_ignored(self):
+        a = self.keys[0]
+        raw = self.raw(**{a: {"created": "2026-01-02T00:00:00.000+0000", "customfield_24320": "No date prefix here."}})
+        out, _ = self.build(raw)
+        self.assertEqual([x for x in out["change_candidates"] if x["key"] == a], [])
+
+    def test_a_leading_health_word_is_skipped(self):
+        a = self.keys[0]
+        out, _ = self.build(self.raw(**{a: {"customfield_24320": "[2026-10-19] 🟢 On Track. Panel slips to Q1 2027."}}))
+        self.assertEqual(next(x for x in out["change_candidates"] if x["kind"] == "UPDATE")["text"], "Panel slips to Q1 2027.")
+
+    def test_us_dated_status_updates_count(self):
+        a = self.keys[0]
+        out, _ = self.build(self.raw(**{a: {"customfield_24320": "[10/18/26] Scope cut; EAP holds."}}))
+        update = next(x for x in out["change_candidates"] if x["kind"] == "UPDATE")
+        self.assertEqual((update["text"], update["source"]), ("Scope cut; EAP holds.", "Status Update Oct 18"))
+
+    def test_open_asks_near_their_need_by_are_offered_from_todays_sheet(self):
+        self.data["asks"] = {"inbound": [
+            {"key": "A-1", "row": 1, "asking_pillar": "Frameworks", "status": "In Discussion", "need_by": "2026-11-30", "ask": "Do A: detail"},
+            {"key": "A-2", "row": 2, "asking_pillar": "Frameworks", "status": "Committed", "need_by": "2026-10-01", "ask": "Do B"},
+            {"key": "A-3", "row": 3, "asking_pillar": "Frameworks", "status": "Committed", "need_by": "2026-12-01", "ask": "Do C"},
+            {"key": "A-4", "row": 4, "asking_pillar": "Frameworks", "status": "In Discussion", "need_by": "2027-02-01", "ask": "Do D"},
+        ], "outbound": []}
+        out, _ = self.build(raw_for(self.data))
+        asks = {x["key"]: x for x in out["change_candidates"] if x["kind"] == "ASK"}
+        self.assertEqual(sorted(asks), ["A-1", "A-2"])
+        self.assertEqual(asks["A-1"]["text"], "Still In Discussion, needed by Nov 30")
+        self.assertEqual((asks["A-2"]["grade"], asks["A-2"]["source"]), ("critical", "P&T asks list (today)"))
+
+    def test_only_confirmed_candidates_and_sourced_lines_reach_the_slide(self):
+        a, b = self.keys[:2]
+        raw = self.raw(**{a: {"created": "2026-10-14T09:00:00.000+0000"},
+                          b: {"statuscategorychangedate": "2026-10-13T10:00:00.000+0000"}})
+        first, _ = self.build(raw)
+        ids = {(x["kind"], x["key"]): x["id"] for x in first["change_candidates"]}
+        notes = {"changes": [
+            {"candidate": ids[("ADDED", a)]},
+            {"candidate": ids[("STATUS", b)], "text": "Moved into delivery"},
+            {"candidate": "made-up-id"},
+            {"kind": "OWNER", "name": "Fact Repo", "text": "Moved to Data Foundations", "by": "A Person", "on": "2026-10-15"},
+        ]}
+        out, warnings = self.build(raw, notes=notes)
+        self.assertEqual([(x["kind"], x["text"], x["source"]) for x in out["changes"]], [
+            ("ADDED", "New capability under %s" % self.data["initiatives"][0]["name"], "Jira: created Oct 14"),
+            ("STATUS", "Moved into delivery", "Jira: status changed Oct 13"),
+            ("OWNER", "Moved to Data Foundations", "A Person, 2026-10-15"),
+        ])
+        self.assertTrue(any("made-up-id" in w for w in warnings))
+
+    def test_ids_are_stable_across_runs(self):
+        raw = self.raw(**{self.keys[0]: {"created": "2026-10-14T09:00:00.000+0000"}})
+        self.assertEqual(self.build(raw)[0]["change_candidates"], self.build(raw)[0]["change_candidates"])
+
+    def test_no_plan_date_means_no_candidates(self):
+        out, _ = self.build(self.raw(**{self.keys[0]: {"created": "2026-10-14T09:00:00.000+0000"}}), since=None)
+        self.assertEqual((out["change_candidates"], out["changes_since"]), ([], None))
 
 
 class CliTest(unittest.TestCase):
@@ -286,6 +466,26 @@ class CliTest(unittest.TestCase):
         self.assertIn("warning: no Solutions on", stderr)
         self.assertIn("no capability is tagged yet", stderr)
         self.assertNotIn("fetched without `labels`", stderr)
+
+    def test_lists_candidates_for_the_user_to_confirm(self):
+        data = load_plan()
+        key = data["initiatives"][0]["capabilities"][0]["key"]
+        raw = raw_for(data)
+        raw["initiatives"][0]["capabilities"][0]["fields"]["created"] = "2026-10-14T09:00:00.000+0000"
+        with tempfile.TemporaryDirectory() as d:
+            paths = {n: os.path.join(d, n) for n in ("pillar_data.json", "jira_raw.json", "roadmap_data.json")}
+            for name, value in (("pillar_data.json", data), ("jira_raw.json", raw)):
+                with open(paths[name], "w") as f:
+                    json.dump(value, f)
+            run = subprocess.run(
+                [sys.executable, os.path.join(SCRIPTS, "build_roadmap.py"), paths["pillar_data.json"], paths["jira_raw.json"],
+                 paths["roadmap_data.json"], "--since", "2026-10-12", "--today", "2026-10-19"],
+                capture_output=True, text=True,
+            )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("change candidates since 2026-10-12: 1", run.stderr)
+        self.assertIn("candidate added-%s [critical] ADDED %s" % (key.lower(), key), run.stderr)
+        self.assertIn("What changed slide: none confirmed, so no slide", run.stderr)
 
     def test_writes_roadmap_data(self):
         data = load_plan()

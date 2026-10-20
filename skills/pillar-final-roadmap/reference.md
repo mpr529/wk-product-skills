@@ -44,8 +44,8 @@ follow-on, built from the same Jira data and drawn in the same family.
    - Marker states: solid = Committed, hollow = In Discussion, `✓` = the ticket is
      done, dashed = the date passed and it is not done. Undated rows say so.
    - Same fitting rules as the roadmap.
-5. **What changed since the `<date>` plan** — when a baseline was given, or the
-   notes file lists sourced `changes`. Critical, verified changes only; see
+5. **What changed since the `<date>` plan** — only the changes the user
+   confirmed in Step 4b, each with its source; no slide when none are. See
    [What changed](#what-changed).
 
 **Released this quarter.** The plan parse drops Done/Closed L2s. `build_roadmap.py`
@@ -117,7 +117,9 @@ console.log(JSON.stringify({
     {"key": "TPMO-596", "note": "Workiva BI parity EAP Nov 30 → GA Dec 31", "by": "Breanna Whipple", "on": "2026-10-15"}
   ],
   "changes": [
-    {"kind": "OWNER", "key": "Fact Repo", "text": "Fact Repo moved from Sustainability to Data Foundations."}
+    {"candidate": "released-tpmo-22"},
+    {"candidate": "update-tpmo-1519", "text": "EAP moves to Nov 3 after the vendor slip"},
+    {"kind": "OWNER", "name": "Fact Repo", "text": "Moved from Sustainability to Data Foundations", "by": "Breanna Whipple", "on": "2026-10-15"}
   ]
 }
 ```
@@ -126,44 +128,48 @@ console.log(JSON.stringify({
   ending `(Breanna, Oct 15)`, and always copied in full to the slide's speaker
   notes (a compact row has room for one line). `key` is an L2 key or an ask's L3
   ticket key.
-- `changes` — extra critical lines for the What changed slide, for changes Jira
-  does not show (ownership moves, re-plans agreed in a meeting): `kind`, `name`,
-  `text`, and a source, either `source` ("TPMO-562 status update, Oct 19") or
-  `by` + `on`. A line with no source is unverified and stays off the slide (Step 4
-  warns). They follow the computed lines, or make the slide on their own when
-  there is no baseline. Only lines the user states.
+- `changes` — what the user confirmed for the What changed slide (Step 4b),
+  in their order of importance:
+  - `{"candidate": "<id>"}` picks a Step 4 candidate; it keeps its evidence as the
+    source. Add `"text"` to reword it. An id that is not a candidate in this run
+    is dropped with a warning.
+  - `{"kind", "key", "name", "text", "by", "on"}` (or `source` instead of `by` +
+    `on`) adds a change Jira does not show: an ownership move, a re-plan agreed in
+    a meeting. A line with no source stays off the slide (Step 4 warns). Only
+    lines the user states.
 - `by` is the full name (the slide shows the first name); `on` is the date the
   call was made. `key` may also be an outbound ask's ticket.
 
 ## What changed
 
-`build_roadmap.py --baseline` compares the plan run's `pillar_data.json` with
-today's and grades every difference. Only **critical** lines reach the slide,
-each with its source (Jira, the asks list, or the named person). **Minor** lines
-go to the speaker notes, and **verify** lines (likely data errors) stay off the
-slide entirely: Step 4 prints them so someone fixes Jira first.
+Proposed by the script, decided by the user. The Jira connector cannot return
+change history, and the asks sheet keeps none, so nothing here is computed as
+fact. `build_roadmap.py --since <plan date>` proposes **candidates**, each with
+its evidence, and the slide draws only the ones the user confirms (Step 4b).
 
-| Kind | Grade | When |
+| Kind | Suggested | Evidence |
 | --- | --- | --- |
-| REMOVED / ADDED | critical | An L2 left or joined the roadmap |
-| SLIPPED / PULLED IN | critical | A C0, EAP or GA date moved a week or more |
-| DATE REMOVED / UNCONFIRMED | critical | A firm date is gone, or is now only tentative |
-| DATED | critical | A milestone got its first date |
-| RELEASED / ON HOLD | critical | The L2 moved to Done/Closed or On Hold |
-| DROPPED | critical | A Committed ask is no longer Committed, or left the list |
-| COMMITTED | critical | Asks became Committed; one line per asking pillar, with the need-by range |
-| NEED-BY MOVED | critical | A Committed ask's need-by moved a week or more |
-| DATE / STATUS / ASK | minor | Moves under a week, other status changes, asks still short of Committed |
-| DATE | verify | A date moved more than two months back to before the plan was built |
+| ADDED | critical | Jira `created` on or after the plan date |
+| RELEASED | critical | Jira `resolutiondate` on or after the plan date |
+| STATUS / ON HOLD | minor (critical for On Hold, Blocked) | Jira `statuscategorychangedate` on or after the plan date; the current status |
+| UPDATE | minor | A Status Update whose `[date]` prefix is on or after the plan date; its first sentence |
+| ASK | minor (critical once a Committed need-by has passed) | Today's P&T asks list: asks needed this quarter that are not Committed, or overdue |
+| REMOVED, SLIPPED, PULLED IN, DATED, DATE REMOVED, UNCONFIRMED, COMMITTED, DROPPED, NEED-BY MOVED, DATE (verify) | as graded | Field-by-field diff against a plan snapshot, only when `--baseline` is given |
 
-Order on the slide: risks first (removed, slipped, unconfirmed, dropped), then
-good news. Nine lines a slide; "No critical changes since the plan" when none.
+Snapshot grading, when there is one: a C0/EAP/GA move of a week or more is
+critical; under a week, other status moves and asks short of Committed are
+minor; a date moved more than two months back, to before the plan, is
+**verify** (likely a Jira typo). The snapshot must be the same pillar and
+quarter (`build_roadmap.py` exits 2 otherwise), and is never rebuilt after the
+fact.
 
-The baseline must be the same pillar and quarter; `build_roadmap.py` exits 2
-otherwise. A baseline without an `asks` block (the plan run skipped Step 2b)
-lists no ask changes rather than calling every ask new. Keep the plan run's
-`pillar_data.json` (for example as `pillar_data_<date>.json`) when building the
-plan deck so it is there for this one.
+Candidate ids are stable across runs (`released-tpmo-22`), so the user's picks
+in the notes file survive a re-run. The slide lists the confirmed changes, risks
+first, nine to a slide, each with its source; the speaker notes repeat them.
+With nothing confirmed there is no slide.
+
+What Jira cannot show without history: date fields that moved, links added or
+removed, and asks that changed status. Ask the user about those directly.
 
 ## Shared code
 
@@ -182,7 +188,8 @@ changes, change it here too.
 | No Solution pills anywhere | Capabilities fetched without `labels` | Re-fetch with `labels` (Step 1) |
 | Some L2s have no pills | They are not tagged yet (Step 4 names them) | Ask their owners to tag them in the Initiative Dashboard drawer |
 | Step 4 warns about an unknown `solution-*` label | The catalog copy is older than the dashboard's | Refresh `scripts/solutions_catalog.json` ([Solutions](#solutions)) |
-| Every L2 listed as ADDED | Baseline from another pillar or quarter | Use the plan run's file for the same pillar and quarter |
+| Every L2 listed as an ADDED candidate | Plan snapshot from another pillar or quarter, or `--since` set too early | Use the plan run's own snapshot, and the date the plan was reviewed |
+| No change candidates | No `--since`, or Step 1 skipped `created` / `resolutiondate` / `statuscategorychangedate` / `customfield_24320` | Pass the plan date; re-fetch with those fields |
 | A milestone you expected is not drawn | Date is before the window, or the heading is not a readable date | Check the Step 4 report; fix the date in Jira |
 | An ask is missing from the commitments slide | Status is not Committed or In Discussion, or it is on our own L2 | Expected; the plan deck's coverage slide lists those |
 | `Cannot find module .../pillar-quarterly-plan/...` | The plan skill is not installed alongside | Sync the whole skills library, not this folder alone |

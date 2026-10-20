@@ -20,7 +20,7 @@ same branded look.
 **Deck:** cover → initiative overview (the plan skill's slide) → dated roadmap
 (every L2 we own, by L1, including those under other teams' L1s) → cross-pillar
 commitments (what we deliver for other pillars, what we need from them) → what
-changed since the plan (only with a baseline). Slide-by-slide
+changed since the plan (only what the user confirms in Step 4b). Slide-by-slide
 rules: [reference.md](reference.md).
 
 Not the plan skill's `PQP_VARIANT=final`, which trims the month-column plan
@@ -51,12 +51,13 @@ Ask for whatever the user did not give:
 - **Pillar** — resolved as the plan skill does; never guess one.
 - **Quarter** — default to the quarter containing today; say which you used.
 - **Output** — PPTX unless the user mentions Google Slides or Drive.
-- **Baseline** — the `pillar_data.json` from the plan run, for the "What
-  changed" slide. Ask whether they have it, and copy it into the scratch folder
-  as `plan_pillar_data.json` so Step 2 cannot overwrite it. No baseline: no
-  computed changes, and say so. Never rebuild a baseline from memory or from
-  today's Jira, even when asked to; offer the notes file's `changes` instead,
-  each with its source.
+- **Plan date** — the date the plan was reviewed (default: the date on the plan
+  deck's cover; confirm it). Step 4 proposes "What changed" candidates from that
+  date and Step 4b asks the user which to keep.
+- **Plan snapshot** (optional) — the `pillar_data.json` the plan run saved that
+  day. Only if they kept it: copy it to the scratch folder as
+  `plan_pillar_data.json` so Step 2 cannot overwrite it. Never rebuild one from
+  the plan deck, memory or today's Jira, even when asked to.
 - **Leadership notes** — decisions made outside Jira (Slack, meetings) that the
   roadmap should show. Ask. For each: the L2 key or ask ticket (find it in
   `pillar_data.json` by name and confirm with the user), the note in the user's
@@ -73,10 +74,16 @@ Solutions.
 ## Step 1 — Fetch
 
 Run the plan skill's Step 1 unchanged (every status, append as you go), with
-one addition: request **`labels`** for every Capability. Its `solution-<id>`
-labels are the GTM Solutions it drives toward, set by its owner in the
-Initiative Dashboard (Details drawer → Solutions) or added in Jira directly.
-Without `labels` every Solution pill is blank and Step 4 warns.
+these additions for every Capability:
+
+- **`labels`** — its `solution-<id>` labels are the GTM Solutions it drives
+  toward, set by its owner in the Initiative Dashboard (Details drawer →
+  Solutions) or added in Jira directly. Without `labels` every Solution pill is
+  blank and Step 4 warns.
+- **`created`, `resolutiondate`, `statuscategorychangedate`, `customfield_24320`**
+  (Status Update) — the dated evidence Step 4 proposes changes from. The Jira
+  connector cannot return change history, so these timestamps are what there
+  is.
 
 ## Step 2 — Parse
 
@@ -100,19 +107,44 @@ shown, so leave them.
 
 ```bash
 python3 $SK/scripts/build_roadmap.py pillar_data.json jira_raw.json roadmap_data.json \
-  [--baseline plan_pillar_data.json] [--notes roadmap_notes.json]
+  --since <plan date> [--baseline plan_pillar_data.json] [--notes roadmap_notes.json]
 ```
 
-Exit 2 means the baseline is for another pillar or quarter: stop and ask. Read
+Exit 2 means the snapshot is for another pillar or quarter: stop and ask. Read
 the report and pass all of it on: capabilities fetched without `labels` (re-fetch
 them), capabilities with no Solutions (their owners tag them), labels the catalog
 does not know (the bundled catalog is older than the dashboard's: list them and
 leave them off; refreshing it is a change to this skill, not a deck run),
 tentative dates
-(drawn dashed with "?"), L2s released this quarter (re-added as Done), how many
-changes are critical (on the slide) and minor (speaker notes), every `verify:`
-line (a likely Jira error, left off the slide until someone fixes or confirms
-it), and any note or change that was dropped.
+(drawn dashed with "?"), L2s released this quarter (re-added as Done), the
+change candidates (Step 4b), and any note or change that was dropped.
+
+## Step 4b — Confirm what changed
+
+The "What changed" slide shows only what the user confirms. Step 4 lists
+`candidate <id> [grade] KIND KEY — text (evidence)` lines, also kept in
+`roadmap_data.json` as `change_candidates`. Each comes from evidence with a
+date: Jira timestamps (created, resolved, status category changed, a dated
+Status Update), asks from today's P&T asks list that are still open near their
+need-by, and, with a plan snapshot, a field-by-field diff.
+
+1. Show the candidates to the user, numbered, critical first. Group them by
+   source (Jira, asks list, plan snapshot) and say which you suggest for the
+   slide. A `verify` candidate is likely a Jira typo: say so.
+   - An `UPDATE` candidate's `text` is just the update's first sentence. Read its
+     `detail` (the update itself): when it states a change since the plan (a date
+     moved, scope cut, an owner or plan changed, a new risk), offer a one-line
+     wording of that change, close to the owner's words. List routine progress
+     updates once, together, as "no change stated".
+2. Ask: do they want a What changed slide at all? Which candidates go on it
+   (they may reword one)? Is there anything else that changed, with who said
+   it and when (re-plans agreed in a meeting, ownership moves)?
+3. Write their answer to `roadmap_notes.json` `changes`, in the format in
+   [reference.md](reference.md#notes-file), and re-run Step 4.
+
+Never put a candidate on the slide that the user did not pick, and never word a
+change more strongly than its evidence: a Status Update says what its owner
+wrote, not what leadership decided. With nothing confirmed there is no slide.
 
 ## Step 5 — Generate
 
@@ -151,8 +183,8 @@ neither render is possible, say the visual pass was skipped. Check:
 - The current month is highlighted and the orange Today line is inside it.
 - Names and notes end in "…" rather than wrapping into the next row; a pillar
   that just overflows switches to compact one-line rows on a single slide.
-- With a baseline, the changes slide shows exactly the Step 4 critical count, and
-  no `verify:` item appears on it.
+- The What changed slide shows exactly the changes the user confirmed in Step
+  4b, each with its source, or there is no such slide.
 
 Deliver the PPTX (and PDF, and the Slides link when imported) with the counts:
 L1s and L2s on the roadmap, asking L2s, changes, and every Step 4 warning.
@@ -165,8 +197,9 @@ L1s and L2s on the roadmap, asking L2s, changes, and every Step 4 warning.
 - **Fetching Capabilities without `labels`.** Solution pills come out blank.
 - **Typing Solutions into the data.** The deck shows only what Jira's
   `solution-*` labels say. An untagged L2 stays untagged until its owner tags it.
-- **Overwriting the baseline.** Step 2 writes `pillar_data.json`; keep the plan
-  run's copy as `plan_pillar_data.json`.
+- **Treating candidates as changes.** A candidate is evidence to show the user,
+  not a fact for the slide. Rebuilding an old snapshot "from the plan deck" to
+  diff against is the same mistake: it is your reading of old slides, not Jira.
 - **Recording notes the user did not give.** Notes print with a name and date on
   an executive slide. Quote the user; never paraphrase Slack into a commitment.
 - **Re-adding the plan deck's detail.** Detail cards, coverage, capacity and

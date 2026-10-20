@@ -376,7 +376,13 @@ function drawRow(s, y, rh, row, notesOnPage) {
     const label = m.label || `${m.released ? '✓ ' : ''}${m.kind}${m.tentative ? '?' : ''}`;
     marker(s, m.x, my, label, m.style || MARK[m.kind], { hollow: m.released || m.hollow, dashed: m.passed || m.tentative });
   });
-  if (row.later) marker(s, laterX, my, row.later.label || lib.laterLabel(row.later, YEAR), row.later.style || MARK[row.later.kind], { hollow: row.later.hollow });
+  if (row.later) {
+    const later = row.later;
+    marker(s, laterX, my, later.label || lib.laterLabel(later, YEAR), later.style || MARK[later.kind], {
+      hollow: later.released || later.hollow,
+      dashed: later.passed || later.tentative,
+    });
+  }
 
   // A note (leadership call or a missing-date remark) goes in the widest empty
   // stretch of the timeline so it never sits on a marker.
@@ -520,18 +526,12 @@ const askColor = (pillar) => ASK_PALETTE[Math.max(0, ASK_PILLARS.indexOf(pillar)
 // check, and a passed date that is not delivered dashed.
 function deliverableRow(r) {
   const style = r.direction === 'outbound' ? MARK['Jira due'] : MARK['Need-by'];
-  const marks = [];
-  let later = null;
-  if (r.date) {
-    const passed = r.date < TODAY && !r.done;
-    const m = {
-      kind: r.dateKind, date: r.date, style,
-      label: `${r.done ? '✓ ' : ''}${lib.monthDay(r.date)}${r.dateKind === 'Jira due' ? ' due' : ''}`,
-      hollow: r.done || r.status !== 'Committed', passed,
-    };
-    if (r.date > WIN.end) later = { ...m, label: `${lib.monthDay(r.date)} '${r.date.slice(2, 4)}` };
-    else if (r.date >= WIN.start) marks.push(m);
-  }
+  const label = r.date
+    ? `${r.done ? '✓ ' : ''}${lib.monthDay(r.date)}${r.dateKind === 'Jira due' ? ' due' : ''}`
+    : '';
+  const { marks, later } = lib.commitmentDateMarks(r.date, WIN, TODAY, {
+    kind: r.dateKind, style, label, done: r.done, hollow: r.status !== 'Committed',
+  });
   const forText = r.direction === 'outbound'
     ? `for our ${r.forName || r.forKey}`
     : `for ${r.forName || r.forKey}`;
@@ -548,33 +548,25 @@ function deliverableRow(r) {
 // Risks in amber/red, good news in green, user-stated lines in blue.
 const CHANGE_TONE = {
   REMOVED: 'F4A3A3', SLIPPED: 'F4A3A3', 'DATE REMOVED': 'F4A3A3', DROPPED: 'F4A3A3',
-  UNCONFIRMED: C.orange, 'NEED-BY MOVED': C.orange, 'ON HOLD': C.orange,
+  UNCONFIRMED: C.orange, 'NEED-BY MOVED': C.orange, 'ON HOLD': C.orange, ASK: C.orange,
   ADDED: C.zesty, COMMITTED: C.zesty, DATED: C.zesty, 'PULLED IN': C.zesty, RELEASED: C.zesty,
 };
 
+// Only changes the user confirmed reach this slide (build_roadmap.py Step 4b);
+// each keeps the evidence it was proposed with, or the person who stated it.
 function changeSlides(changes) {
-  const since = data.baseline_generated ? lib.monthDay(String(data.baseline_generated).slice(0, 10)) : null;
+  const since = data.changes_since ? lib.monthDay(String(data.changes_since).slice(0, 10)) : null;
   const title = since ? `What changed since the ${since} plan` : 'What changed since the plan';
-  const critical = changes.filter((c) => (c.grade || 'critical') === 'critical');
-  const minor = changes.filter((c) => c.grade === 'minor');
-  const verify = changes.filter((c) => c.grade === 'verify');
   const line = (c) => `${c.key} ${c.name}: ${c.text} (${c.source})`;
-  const speaker = [
-    minor.length ? `Smaller changes, not on the slide:\n${minor.map(line).join('\n')}` : '',
-    verify.length ? `Left off until confirmed in Jira (likely data errors):\n${verify.map(line).join('\n')}` : '',
-  ].filter(Boolean).join('\n\n');
-  const pages = critical.length ? lib.chunk(critical, 9) : [[]];
+  const pages = lib.chunk(changes, 9);
   const cols = { chip: 1.35, item: 4.0, source: 1.9 };
   pages.forEach((rows, pi) => {
     const s = darkSlide(pi ? `${title} (cont.)` : title);
     let y = CONTENT_PAD + TITLE_H + 0.12;
-    s.addText('Critical changes only, each from Jira, the P&T asks list, or a named source', {
+    s.addText('Confirmed with the pillar team; each line shows its source', {
       x: MX, y, w: SW - 2 * MX, h: 0.26, fontFace: FONT, fontSize: 11, color: G.mute, margin: 0, valign: 'middle',
     });
     y += 0.42;
-    if (!rows.length) {
-      s.addText('No critical changes since the plan.', { x: MX, y, w: SW - 2 * MX, h: 0.5, fontFace: FONT, fontSize: 14, color: G.mute, margin: 0 });
-    }
     rows.forEach((c) => {
       const tone = CHANGE_TONE[c.kind] || C.foggy;
       const textX = MX + 0.14 + cols.chip + 0.2 + cols.item + 0.2;
@@ -584,25 +576,17 @@ function changeSlides(changes) {
       s.addShape(SHAPE.roundRect, { x: MX + 0.16, y: y + 0.14, w: cols.chip, h: 0.22, fill: { color: tone }, line: { color: tone }, rectRadius: 0.05 });
       s.addText(String(c.kind), { x: MX + 0.16, y: y + 0.14, w: cols.chip, h: 0.22, fontFace: FONT, fontSize: 7.5, bold: true, color: C.darkMatter, align: 'center', valign: 'middle', margin: 0 });
       const itemX = MX + 0.14 + cols.chip + 0.2;
-      const title = c.name || c.key || '';
-      const keyLine = c.key && c.key !== title ? c.key : '';
+      const itemTitle = c.name || c.key || '';
+      const keyLine = c.key && c.key !== itemTitle ? c.key : '';
       s.addText([
-        { text: plan.fitTextToBox(title, cols.item * 1.1, (10 * plan.LINE_H_RATIO) / 72, 10), options: { bold: true, color: 'FFFFFF', fontSize: 10, breakLine: !!keyLine } },
+        { text: plan.fitTextToBox(itemTitle, cols.item * 1.1, (10 * plan.LINE_H_RATIO) / 72, 10), options: { bold: true, color: 'FFFFFF', fontSize: 10, breakLine: !!keyLine } },
         ...(keyLine ? [{ text: plan.fitTextToBox(keyLine, cols.item * 1.1, (8.5 * plan.LINE_H_RATIO) / 72, 8.5), options: { color: C.foggy, fontSize: 8.5 } }] : []),
       ], { x: itemX, y, w: cols.item, h: 0.5, fontFace: FONT, valign: 'middle', margin: 0 });
       s.addText(plan.fitTextToBox(c.text || '', textW, 0.44, 10.5), { x: textX, y, w: textW, h: 0.5, fontFace: FONT, fontSize: 10.5, color: 'FFFFFF', valign: 'middle', margin: 0 });
       s.addText(plan.fitTextToBox(c.source || '', cols.source * 1.1, 0.44, 8.5), { x: SW - MX - cols.source - 0.12, y, w: cols.source, h: 0.5, fontFace: FONT, fontSize: 8.5, italic: true, color: G.mute, align: 'right', valign: 'middle', margin: 0 });
       y += 0.54;
     });
-    if (pi === pages.length - 1 && (minor.length || verify.length)) {
-      const bits = [];
-      if (minor.length) bits.push(`${minor.length} smaller change${minor.length === 1 ? '' : 's'} (status moves, asks still in discussion, date moves under a week)`);
-      if (verify.length) bits.push(`${verify.length} awaiting confirmation in Jira`);
-      s.addText(`Not shown: ${bits.join('; ')}. Listed in the speaker notes.`, {
-        x: MX, y: Math.min(y + 0.08, 6.72), w: SW - 2 * MX - 1.6, h: 0.24, fontFace: FONT, fontSize: 8.5, italic: true, color: G.mute, margin: 0, valign: 'middle',
-      });
-    }
-    if (speaker) s.addNotes(speaker);
+    s.addNotes(`Confirmed changes since ${since || 'the plan'}:\n${rows.map(line).join('\n')}`);
   });
 }
 
@@ -644,6 +628,6 @@ if (commitmentLanes.length) {
   });
 }
 
-if (Array.isArray(data.changes)) changeSlides(data.changes);
+if (Array.isArray(data.changes) && data.changes.length) changeSlides(data.changes);
 
 deck.writeFile({ fileName: OUT_PATH }).then(() => console.log('done:', OUT_PATH));

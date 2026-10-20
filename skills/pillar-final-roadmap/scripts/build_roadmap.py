@@ -9,13 +9,19 @@ Adds what the final roadmap needs and the plan parse does not keep:
 - `tentative` milestones: a C0/EAP/GA heading the plan parse could not read as a
   firm date but that names one ("12/15/26 (tentative ...)"). Drawn dashed.
 - `notes`: leadership calls recorded outside Jira (optional notes file).
-- `changes`: what moved since the plan run (optional baseline file), graded
-  critical (on the slide), minor (speaker notes) or verify (a likely data error,
-  reported and left off), plus sourced change lines from the notes file.
+- `change_candidates`: what may have changed since the plan date (`--since`),
+  each with its evidence: Jira timestamps (created, resolved, status category
+  changed, a dated Status Update), asks still open near their need-by, and a
+  field diff against the plan run's file when one is supplied (`--baseline`).
+  Graded critical / minor / verify as a suggestion only.
+- `changes`: only what the user confirmed, from the notes file: candidate ids
+  and their own sourced lines. Nothing reaches the "What changed" slide
+  unconfirmed, and with nothing confirmed there is no slide.
 
 Usage:
   python3 build_roadmap.py pillar_data.json jira_raw.json roadmap_data.json \\
-      [--baseline plan_pillar_data.json] [--notes roadmap_notes.json] [--today YYYY-MM-DD]
+      [--since YYYY-MM-DD] [--baseline plan_pillar_data.json] [--notes roadmap_notes.json] \\
+      [--today YYYY-MM-DD]
 """
 import argparse
 import datetime
@@ -75,8 +81,14 @@ def rollup_solutions(capabilities, catalog):
     return sorted(counts, key=lambda sid: (-counts[sid], order[sid]))
 
 
-def loose_date(text, default_year):
-    """A date read leniently from heading text, or None."""
+def loose_date(text, default_year, quarter_start=None):
+    """A date read leniently from heading text, or None.
+
+    Yearless month names ("Jan 15", "Nov 20 target") use `default_year`. When
+    that lands before `quarter_start` (e.g. "January 15" on a Q4 deck), bump to
+    the next year so the marker sits in the +1-month / Later window instead of
+    being dropped as history.
+    """
     m = LOOSE_US_RE.match(text or "")
     if m:
         month, day, yy = (int(x) for x in m.groups())
@@ -86,10 +98,20 @@ def loose_date(text, default_year):
             return None
     m = MONTH_NAME_RE.match(text or "")
     if m and m.group(1)[:3].lower() in MONTHS:
+        month = MONTHS[m.group(1)[:3].lower()]
+        day = int(m.group(2))
+        has_year = bool(m.group(3))
+        year = int(m.group(3) or default_year)
         try:
-            return datetime.date(int(m.group(3) or default_year), MONTHS[m.group(1)[:3].lower()], int(m.group(2)))
+            found = datetime.date(year, month, day)
         except ValueError:
             return None
+        if not has_year and quarter_start and found < quarter_start:
+            try:
+                return datetime.date(year + 1, month, day)
+            except ValueError:
+                return None
+        return found
     return None
 
 
@@ -103,7 +125,7 @@ def raw_issues(raw):
     return out
 
 
-def tentative_milestones(issue, slots, year):
+def tentative_milestones(issue, slots, year, quarter_start=None):
     """Milestones with no firm date whose heading still names one."""
     _, sections = parse_jira.split_sections(parse_jira._description_of(issue))
     names = {"c0": parse_jira.C0_NAMES, "eap": parse_jira.EAP_NAMES, "ga": parse_jira.GA_NAMES}
@@ -112,13 +134,18 @@ def tentative_milestones(issue, slots, year):
         if (slots.get(slot) or {}).get("date"):
             continue
         text = parse_jira.pick(sections, names[slot]) or ""
-        found = loose_date(text.splitlines()[0] if text else "", year)
+        found = loose_date(text.splitlines()[0] if text else "", year, quarter_start)
         if found:
             out[slot] = {"date": found.isoformat(), "text": text.strip()[:80]}
     return out
 
 
 DONE_STATUSES = ("Done", "Closed")
+
+
+def quarter_start_of(data):
+    year, q = parse_jira.parse_quarter(data.get("quarter"))
+    return year, q, datetime.date(year, (q - 1) * 3 + 1, 1)
 
 
 def released_capabilities(data, raw, today):
@@ -128,8 +155,8 @@ def released_capabilities(data, raw, today):
     The plan parse leaves these out (they are not eligible for a plan), but a final
     roadmap shows what shipped this quarter, as a released marker.
     """
-    year, q = parse_jira.parse_quarter(data.get("quarter"))
-    start = datetime.date(year, (q - 1) * 3 + 1, 1).isoformat()
+    year, q, start = quarter_start_of(data)
+    start_iso = start.isoformat()
     excluded = {c["key"] for c in (data.get("excluded") or {}).get("capabilities_by_status", [])
                 if c.get("status") in DONE_STATUSES}
     out = {}
@@ -139,9 +166,47 @@ def released_capabilities(data, raw, today):
                 continue
             cap = parse_jira.build_capability(issue, (year, q), [])
             dates = [(cap["milestones"].get(s) or {}).get("date") for s in MILESTONES]
-            if any(d and start <= d <= today.isoformat() for d in dates):
+            if any(d and start_iso <= d <= today.isoformat() for d in dates):
                 out.setdefault(init.get("key"), []).append(cap)
     return out
+
+
+def attach_released(out, released, raw, year, q):
+    """Put released L2s back onto their L1s, rebuilding a dropped Done/Closed L1
+    when the plan parse removed it (no remaining eligible L2s). Without this,
+    shipped work under a completed initiative vanishes and a baseline diff
+    reports those L2s as REMOVED instead of RELEASED.
+    """
+    by_key = {init["key"]: init for init in out.get("initiatives", [])}
+    next_color = max((init.get("color") if isinstance(init.get("color"), int) else -1
+                      for init in out.get("initiatives", [])), default=-1) + 1
+    for init_key, caps in released.items():
+        if not caps:
+            continue
+        if init_key in by_key:
+            by_key[init_key]["capabilities"].extend(caps)
+            continue
+        issue = next((i for i in raw.get("initiatives", []) if i.get("key") == init_key), None)
+        if issue:
+            owned = parse_jira._owned(issue, None, [])
+            rebuilt = parse_jira.build_initiative(
+                issue, caps, (year, q), [], next_color, owned=owned)
+            next_color += 1
+        else:
+            rebuilt = {
+                "key": init_key or "RELEASED",
+                "url": (parse_jira.BROWSE_BASE + init_key) if init_key else "",
+                "name": init_key or "Released this quarter",
+                "status": "Done",
+                "color": next_color,
+                "owned": True,
+                "vision": None,
+                "vision_raw": None,
+                "capabilities": caps,
+            }
+            next_color += 1
+        out.setdefault("initiatives", []).append(rebuilt)
+        by_key[rebuilt["key"]] = rebuilt
 
 
 def _fmt(iso, year):
@@ -165,8 +230,8 @@ def _ask_id(ask):
 CRITICAL, MINOR, VERIFY = "critical", "minor", "verify"
 # Slide order: risks first, then good news.
 KIND_ORDER = [
-    "REMOVED", "SLIPPED", "DATE REMOVED", "UNCONFIRMED", "DROPPED", "NEED-BY MOVED", "ON HOLD",
-    "ADDED", "COMMITTED", "DATED", "PULLED IN", "RELEASED",
+    "REMOVED", "SLIPPED", "DATE REMOVED", "UNCONFIRMED", "DROPPED", "NEED-BY MOVED", "ON HOLD", "ASK",
+    "ADDED", "COMMITTED", "DATED", "PULLED IN", "RELEASED", "STATUS", "UPDATE",
 ]
 MIN_DATE_MOVE_DAYS = 7
 SHORT_ASK_RE = re.compile(r"^(.{15,}?)(?::|,| — | - )\s")
@@ -306,26 +371,145 @@ def diff(baseline, current, year):
     return _sorted(changes)
 
 
+STATUS_UPDATE_FIELD = "customfield_24320"
+STATUS_UPDATE_DATE_RE = re.compile(r"^\s*\[(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4})\]\s*")
+ATTENTION_STATUSES = ("On Hold", "Blocked")
+
+
+def _iso_day(value):
+    """YYYY-MM-DD from a Jira timestamp or date, or None."""
+    text = str(value or "")[:10]
+    try:
+        return datetime.date.fromisoformat(text).isoformat()
+    except ValueError:
+        return None
+
+
+def _status_update(fields):
+    """(date, first sentence, full text) of a Status Update that starts with a date."""
+    text = str((fields or {}).get(STATUS_UPDATE_FIELD) or "").strip()
+    m = STATUS_UPDATE_DATE_RE.match(text)
+    if not m:
+        return None, None, None
+    raw = m.group(1)
+    if "-" in raw:
+        day = _iso_day(raw)
+    else:
+        month, dom, year = raw.split("/")
+        year = int(year) + (2000 if len(year) == 2 else 0)
+        try:
+            day = datetime.date(year, int(month), int(dom)).isoformat()
+        except ValueError:
+            day = None
+    body = " ".join(text[m.end():].split())
+    # Skip a leading health word ("🟢 On Track.") so the line says what happened.
+    sentences = [x for x in re.split(r"(?<=[.!?])\s+", body) if x]
+    while len(sentences) > 1 and len(re.findall(r"[A-Za-z]+", sentences[0])) <= 3:
+        sentences.pop(0)
+    first = sentences[0] if sentences else ""
+    return day, (first[:157].rstrip() + "…") if len(first) > 160 else first, body[:800]
+
+
+def _candidate_id(kind, key, extra=""):
+    return "-".join(x for x in (kind.lower().replace(" ", "-"), str(key or "").lower(), extra) if x)
+
+
+def jira_candidates(current, issues, since, year):
+    """Candidate changes since `since` that Jira itself dates, one per signal."""
+    fmt = lambda iso: _fmt(iso, year)
+    out = []
+    seen = set()
+    for init in current.get("initiatives", []):
+        for cap in init.get("capabilities", []):
+            key = cap.get("key")
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            fields = (issues.get(key) or {}).get("fields") or {}
+            name = cap.get("name") or fields.get("summary") or key
+            status = cap.get("status") or ((fields.get("status") or {}).get("name"))
+
+            def add(kind, grade, text, evidence, extra="", detail=None):
+                c = {"id": _candidate_id(kind, key, extra), "kind": kind, "grade": grade, "key": key,
+                     "name": name, "text": text, "source": evidence}
+                if detail:
+                    c["detail"] = detail
+                out.append(c)
+
+            created = _iso_day(fields.get("created"))
+            if created and created >= since:
+                add("ADDED", CRITICAL, "New capability under %s" % init["name"], "Jira: created %s" % fmt(created))
+            resolved = _iso_day(fields.get("resolutiondate"))
+            moved = _iso_day(fields.get("statuscategorychangedate"))
+            if resolved and resolved >= since:
+                add("RELEASED", CRITICAL, "%s on %s" % (status, fmt(resolved)), "Jira: resolved %s" % fmt(resolved))
+            elif moved and moved >= since:
+                grade = CRITICAL if status in ATTENTION_STATUSES else MINOR
+                kind = "ON HOLD" if status == "On Hold" else "STATUS"
+                add(kind, grade, "Now %s" % status, "Jira: status changed %s" % fmt(moved))
+            posted, first, full = _status_update(fields)
+            if posted and posted >= since and first:
+                # The first sentence is often routine progress: `detail` keeps the
+                # update so the agent can find the change in it (Step 4b).
+                add("UPDATE", MINOR, first, "Status Update %s" % fmt(posted), detail=full)
+    return out
+
+
+def ask_candidates(current, since, year, today):
+    """Asks the deck depends on that look at risk now: the sheet keeps no history,
+    so these are today's state for the user to judge, not detected changes."""
+    fmt = lambda iso: _fmt(iso, year)
+    q_end = parse_jira.quarter_end(*parse_jira.parse_quarter(current.get("quarter")))
+    out = []
+    for ask in (current.get("asks") or {}).get("inbound", []):
+        need = ask.get("need_by")
+        if not need or need > q_end.isoformat():
+            continue
+        status = ask.get("status") or ""
+        name = "%s · %s" % (ask.get("asking_pillar"), short_ask(ask.get("ask")))
+        key = ask.get("key") or "row %s" % ask.get("row")
+        if status != "Committed":
+            out.append({"id": _candidate_id("ask", key), "kind": "ASK", "grade": MINOR,
+                        "key": key, "name": name,
+                        "text": "Still %s, needed by %s" % (status or "untriaged", fmt(need)),
+                        "source": "P&T asks list (today)"})
+        elif need < today.isoformat():
+            out.append({"id": _candidate_id("ask", key), "kind": "ASK", "grade": CRITICAL, "key": key, "name": name,
+                        "text": "Committed, need-by %s has passed" % fmt(need), "source": "P&T asks list (today)"})
+    return out
+
+
+def confirmed_changes(notes, candidates, warn):
+    """The changes the user confirmed: candidate ids (kept with their evidence)
+    and their own lines, which need a source (`by` or `source`)."""
+    by_id = {c["id"]: c for c in candidates}
+    out = []
+    for c in notes.get("changes", []):
+        if c.get("candidate"):
+            cand = by_id.get(c["candidate"])
+            if not cand:
+                warn("confirmed change %r is not a candidate in this run — left off the slide" % c["candidate"])
+                continue
+            picked = dict(cand)
+            if c.get("text"):
+                picked["text"] = c["text"]
+            out.append(picked)
+            continue
+        source = c.get("source") or ", ".join(x for x in (c.get("by"), c.get("on")) if x)
+        if not source:
+            warn("change %r has no source (`by` or `source`) — left off the slide" % c.get("text"))
+            continue
+        out.append({"id": "", "kind": c.get("kind", "NOTE"), "grade": CRITICAL, "key": c.get("key", ""),
+                    "name": c.get("name", ""), "text": c.get("text", ""), "source": source})
+    return out
+
+
 def _sorted(changes):
     order = {k: i for i, k in enumerate(KIND_ORDER)}
     return sorted(changes, key=lambda c: (order.get(c["kind"], len(order)), c["key"]))
 
 
-def manual_changes(notes, warn):
-    """Change lines the user stated. Each needs a source (`by` or `source`) or it
-    is not verified and stays off the slide."""
-    out = []
-    for c in notes.get("changes", []):
-        source = c.get("source") or ", ".join(x for x in (c.get("by"), c.get("on")) if x)
-        if not source:
-            warn("change %r has no source (`by` or `source`) — left off the slide" % c.get("text"))
-            continue
-        out.append({"kind": c.get("kind", "NOTE"), "grade": CRITICAL, "key": c.get("key", ""), "name": c.get("name", ""),
-                    "text": c.get("text", ""), "source": source})
-    return out
-
-
-def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=None):
+def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=None, since=None):
     warn = warn or (lambda message: None)
     catalog = catalog or load_catalog()
     if baseline is not None:
@@ -335,11 +519,10 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=N
                                  % (field, baseline.get(field), data.get(field)))
     out = json.loads(json.dumps(data))
     issues = raw_issues(raw)
-    year = parse_jira.parse_quarter(out.get("quarter"))[0]
+    year, q, quarter_start = quarter_start_of(out)
     today = today or datetime.date.today()
     released = released_capabilities(data, raw, today)
-    for init in out.get("initiatives", []):
-        init["capabilities"].extend(released.get(init["key"], []))
+    attach_released(out, released, raw, year, q)
     used = set()
     unfetched = []
     for init in out.get("initiatives", []):
@@ -352,7 +535,9 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=N
                 warn("%s has %s, not in solutions_catalog.json — refresh the catalog (reference.md#solutions)"
                      % (cap["key"], ", ".join(unknown)))
             used.update(cap["solutions"])
-            cap["tentative"] = tentative_milestones(issue, cap.get("milestones") or {}, year) if issue else {}
+            cap["tentative"] = (
+                tentative_milestones(issue, cap.get("milestones") or {}, year, quarter_start)
+                if issue else {})
         init["solutions"] = rollup_solutions(init.get("capabilities", []), catalog)
     # Fetched without `labels` is not the same as untagged: say which it is.
     out["labels_unfetched"] = unfetched
@@ -363,13 +548,28 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=N
     notes = notes or {}
     out["notes"] = notes.get("notes", [])
     out["today"] = today.isoformat()
-    out["changes"] = None
-    manual = manual_changes(notes, warn)
+    # What changed is proposed, then confirmed: candidates carry their evidence,
+    # and only the ids and lines the user confirmed (notes `changes`) are drawn.
+    since = since or (str(baseline.get("generated") or "")[:10] if baseline is not None else None)
+    candidates = []
+    if since:
+        candidates += jira_candidates(out, issues, since, year)
+        candidates += ask_candidates(out, since, year, today)
     if baseline is not None:
-        out["changes"] = diff(baseline, out, year) + manual
-        out["baseline_generated"] = baseline.get("generated")
-    elif manual:
-        out["changes"] = manual
+        snapshot = "plan snapshot %s" % _fmt(str(baseline.get("generated") or "")[:10], year)
+        for c in diff(baseline, out, year):
+            extra = "asks" if c["source"] == "Asks list" else ""
+            candidates.append(dict(c, id=_candidate_id(c["kind"], c["key"], extra),
+                                   source=snapshot if c["source"] == "Jira" else "%s vs %s" % (c["source"], snapshot)))
+    ids = {}
+    for c in candidates:
+        n = ids[c["id"]] = ids.get(c["id"], 0) + 1
+        if n > 1:
+            c["id"] = "%s-%d" % (c["id"], n)
+    out["change_candidates"] = _sorted(candidates)
+    out["changes_since"] = since
+    changes = confirmed_changes(notes, candidates, warn)
+    out["changes"] = _sorted(changes) if changes else None
     return out
 
 
@@ -378,7 +578,8 @@ def main(argv=None):
     p.add_argument("pillar_data")
     p.add_argument("jira_raw")
     p.add_argument("out")
-    p.add_argument("--baseline", help="pillar_data.json from the plan run, to list what changed")
+    p.add_argument("--since", help="YYYY-MM-DD the plan was reviewed: candidate changes start here")
+    p.add_argument("--baseline", help="pillar_data.json saved by the plan run, for a field-by-field diff")
     p.add_argument("--notes", help="roadmap_notes.json: leadership calls and extra change lines")
     p.add_argument("--today", help="YYYY-MM-DD (default: today)")
     a = p.parse_args(argv)
@@ -391,6 +592,7 @@ def main(argv=None):
             notes=load(a.notes) if a.notes else None,
             today=datetime.date.fromisoformat(a.today) if a.today else None,
             warn=lambda message: print("warning: %s" % message, file=sys.stderr),
+            since=datetime.date.fromisoformat(a.since).isoformat() if a.since else None,
         )
     except ValueError as err:
         print("error: %s" % err, file=sys.stderr)
@@ -414,17 +616,24 @@ def main(argv=None):
               file=sys.stderr)
     if tentative:
         print("tentative dates (drawn dashed): %s" % ", ".join(tentative), file=sys.stderr)
-    if out["changes"] is not None:
-        graded = lambda g: [c for c in out["changes"] if c["grade"] == g]
-        print("changes since the plan: %d critical (on the slide), %d minor (speaker notes)"
-              % (len(graded("critical")), len(graded("minor"))), file=sys.stderr)
-        for c in graded("verify"):
-            print("verify: %s %s — %s; left off the slide until confirmed in Jira" % (c["key"], c["name"], c["text"]), file=sys.stderr)
+    cands = out["change_candidates"]
+    if out["changes_since"]:
+        print("change candidates since %s: %d (confirm with the user, Step 4b)" % (out["changes_since"], len(cands)),
+              file=sys.stderr)
+        for c in cands:
+            print("candidate %s [%s%s] %s %s — %s (%s)" % (c["id"], c["grade"], " ⚠ verify" if c["grade"] == VERIFY else "",
+                                                       c["kind"], c["key"], c["text"], c["source"]), file=sys.stderr)
+    else:
+        print("note: no --since date, so no change candidates; ask the user for the plan date (Step 4b)", file=sys.stderr)
+    if out["changes"]:
+        print("What changed slide: %d confirmed change(s)" % len(out["changes"]), file=sys.stderr)
+    else:
+        print("What changed slide: none confirmed, so no slide", file=sys.stderr)
     released = [c["key"] for c in caps if c.get("status") in DONE_STATUSES]
     if released:
         print("released this quarter (drawn with a check): %s" % ", ".join(released), file=sys.stderr)
     if a.baseline and "asks" not in load(a.baseline):
-        print("note: the baseline has no asks block, so ask changes are not listed", file=sys.stderr)
+        print("note: the plan snapshot has no asks block, so ask changes come from today's sheet only", file=sys.stderr)
     asks = out.get("asks") or {}
     known = {c["key"] for c in caps} | {x.get("key") for x in asks.get("inbound", []) + asks.get("outbound", [])}
     for n in out["notes"]:

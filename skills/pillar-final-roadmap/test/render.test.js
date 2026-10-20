@@ -92,31 +92,36 @@ test('an untagged deck drops the Solutions header, key and notes line', { skip: 
   assert.ok(!notes.flatMap(texts).join('\n').includes('GTM Solutions'));
 });
 
-test('a baseline adds a What changed slide; notes print on their row', { skip: skip() }, () => {
+test('confirmed changes make a What changed slide with their sources; notes print on their row', { skip: skip() }, () => {
   let noted;
-  const { slides } = render((d) => {
+  const { slides, notes } = render((d) => {
     noted = d.initiatives[0].capabilities[0].key;
     d.notes = [{ key: noted, note: 'EAP Nov 30 per leadership', by: 'A Person', on: '2026-10-15' }];
-    d.baseline_generated = '2026-10-12';
+    d.changes_since = '2026-10-12';
     d.changes = [
-      { kind: 'SLIPPED', grade: 'critical', key: noted, name: 'Thing', text: 'GA Nov 30 → Dec 31 (+31 days)', source: 'Jira' },
-      { kind: 'STATUS', grade: 'minor', key: 'TPMO-2', name: 'Other', text: 'Scoping → In Progress', source: 'Jira' },
-      { kind: 'DATE', grade: 'verify', key: 'TPMO-3', name: 'Typo', text: 'EAP Oct 20 → Oct 20, 2025', source: 'Jira' },
+      { kind: 'SLIPPED', key: noted, name: 'Thing', text: 'GA Nov 30 → Dec 31', source: 'Status Update Oct 17' },
+      { kind: 'STATUS', key: 'TPMO-2', name: 'Other', text: 'Now In Progress', source: 'Jira: status changed Oct 13' },
     ];
   });
   const changed = slides.find((x) => texts(x).includes('What changed since the Oct 12 plan'));
   assert.ok(changed);
   const t = texts(changed);
-  assert.ok(t.includes('GA Nov 30 → Dec 31 (+31 days)'), 'critical change on the slide');
-  assert.ok(!t.includes('Scoping → In Progress'), 'minor change kept off the slide');
-  assert.ok(!t.some((x) => x.includes('Oct 20, 2025')), 'unverified change kept off the slide');
-  assert.ok(t.some((x) => x.startsWith('Not shown: 1 smaller change')));
-  assert.ok(slides.flatMap(texts).some((t) => t.startsWith('EAP Nov 30 per leadership')));
+  assert.ok(t.includes('GA Nov 30 → Dec 31') && t.includes('Now In Progress'), 'every confirmed change is on the slide');
+  assert.ok(t.includes('Status Update Oct 17') && t.includes('Jira: status changed Oct 13'), 'with its source');
+  assert.ok(t.includes('Confirmed with the pillar team; each line shows its source'));
+  assert.ok(notes.flatMap(texts).join('\n').includes('Confirmed changes since Oct 12'));
+  assert.ok(slides.flatMap(texts).some((x) => x.startsWith('EAP Nov 30 per leadership')));
 });
 
-test('no critical changes says so', { skip: skip() }, () => {
-  const { slides } = render((d) => { d.changes = []; });
-  assert.ok(slides.flatMap(texts).includes('No critical changes since the plan.'));
+test('nothing confirmed means no What changed slide', { skip: skip() }, () => {
+  for (const changes of [[], null]) {
+    const { slides } = render((d) => {
+      d.changes_since = '2026-10-12';
+      d.change_candidates = [{ id: 'status-tpmo-2', kind: 'STATUS', key: 'TPMO-2', text: 'Now In Progress', source: 'Jira' }];
+      d.changes = changes;
+    });
+    assert.ok(!slides.some((x) => texts(x).some((t) => t.startsWith('What changed'))));
+  }
 });
 
 test('a long roadmap spills onto a (cont.) slide', { skip: skip() }, () => {
@@ -125,4 +130,16 @@ test('a long roadmap spills onto a (cont.) slide', { skip: skip() }, () => {
     for (let i = 0; i < 20; i++) init.capabilities.push({ ...init.capabilities[0], key: `TPMO-9${i}`, name: `Extra ${i}` });
   });
   assert.ok(slides.some((x) => texts(x).includes(`${data.pillar} — ${data.quarter} roadmap (cont.)`)));
+});
+
+test('tentative Later marker keeps the question mark on the slide', { skip: skip() }, () => {
+  const { slides } = render((d) => {
+    const cap = d.initiatives[0].capabilities[0];
+    cap.milestones = {
+      c0: { date: null }, eap: { date: null }, beta: { date: null }, ga: { date: null },
+    };
+    cap.tentative = { ga: { date: '2027-03-15', text: '3/15/27 (tentative)' } };
+  });
+  const all = slides.flatMap(texts).map((t) => t.replace(/&apos;/g, "'"));
+  assert.ok(all.some((t) => t.includes('GA?') && t.includes("Mar '27")), `expected tentative Later, got ${all.filter((t) => t.includes('GA')).join('|')}`);
 });

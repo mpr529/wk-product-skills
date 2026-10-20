@@ -68,7 +68,17 @@ test('placeMarkers: markers stay in their own column and never overlap', () => {
   const placed = lib.placeMarkers(marks, WIN, geom);
   const decStart = geom.gridX + 2 * geom.colW;
   const decEnd = decStart + geom.colW;
-  placed.forEach((m) => assert.ok(m.x >= decStart && m.x <= decEnd - geom.edge + 1e-9, `${m.kind} at ${m.x}`));
+  placed.forEach((m) => assert.ok(m.x >= decStart + geom.edge - 1e-9 && m.x <= decEnd - geom.edge + 1e-9, `${m.kind} at ${m.x}`));
+  for (let i = 1; i < placed.length; i++) assert.ok(placed[i].x - placed[i - 1].x >= geom.gap - 1e-9);
+});
+
+test('placeMarkers: same-day C0/EAP/GA at month start stay in-column', () => {
+  const geom = { gridX: 4, colW: 1.75, edge: 0.25, gap: 0.46 };
+  const marks = lib.capabilityMarks(cap({ c0: '2026-10-01', eap: '2026-10-01', ga: '2026-10-01' }), WIN, '2026-10-19').marks;
+  const placed = lib.placeMarkers(marks, WIN, geom);
+  const lo = geom.gridX + geom.edge;
+  const hi = geom.gridX + geom.colW - geom.edge;
+  placed.forEach((m) => assert.ok(m.x >= lo - 1e-9 && m.x <= hi + 1e-9, `${m.kind} at ${m.x} left column`));
   for (let i = 1; i < placed.length; i++) assert.ok(placed[i].x - placed[i - 1].x >= geom.gap - 1e-9);
 });
 
@@ -155,6 +165,83 @@ test('paginateLanes: everything on one page when it fits', () => {
 test('laterLabel: month, with the year when it differs from the quarter', () => {
   assert.strictEqual(lib.laterLabel({ kind: 'GA', date: '2027-03-31' }, 2026), "GA Mar '27");
   assert.strictEqual(lib.laterLabel({ kind: 'GA', date: '2026-12-31' }, 2026), 'GA Dec');
+});
+
+test('laterLabel: tentative Later keeps the question mark', () => {
+  assert.strictEqual(
+    lib.laterLabel({ kind: 'GA', date: '2027-03-15', tentative: true }, 2026),
+    "GA? Mar '27",
+  );
+});
+
+test('marks: tentative Later keeps tentative true for the renderer', () => {
+  const { later } = lib.capabilityMarks(
+    cap({}, { tentative: { ga: { date: '2027-03-15' } } }),
+    WIN,
+    '2026-10-19',
+  );
+  assert.ok(later);
+  assert.strictEqual(later.tentative, true);
+  assert.strictEqual(later.kind, 'GA');
+});
+
+test('commitmentDateMarks: past need-by is a passed marker at quarter start', () => {
+  const { marks, later } = lib.commitmentDateMarks('2026-09-15', WIN, '2026-10-19', {
+    kind: 'Need-by', label: 'Sep 15', hollow: false,
+  });
+  assert.strictEqual(later, null);
+  assert.strictEqual(marks.length, 1);
+  assert.strictEqual(marks[0].date, WIN.start);
+  assert.strictEqual(marks[0].passed, true);
+  assert.strictEqual(marks[0].label, 'Sep 15');
+});
+
+test('commitmentDateMarks: in-window and Later unchanged', () => {
+  const inWin = lib.commitmentDateMarks('2026-11-01', WIN, '2026-10-19', { label: 'Nov 1' });
+  assert.strictEqual(inWin.marks[0].date, '2026-11-01');
+  assert.strictEqual(inWin.later, null);
+  const after = lib.commitmentDateMarks('2027-03-01', WIN, '2026-10-19', { label: 'Mar 1' });
+  assert.deepStrictEqual(after.marks, []);
+  assert.ok(after.later);
+  assert.strictEqual(after.later.date, '2027-03-01');
+});
+
+test('roadmapLayout: many L1s with medium rows paginates at lane boundaries', () => {
+  const sizes = { row: 0.38, lane: 0.3, compactRow: 0.28, compactLane: 0.26 };
+  const lanes = Array.from({ length: 6 }, (_, i) => ({
+    name: `L1-${i}`,
+    rows: Array.from({ length: 4 }, (_, j) => j),
+  }));
+  const layout = lib.roadmapLayout(lanes, 4.97, sizes);
+  assert.strictEqual(layout.mode, 'comfortable');
+  assert.ok(layout.pages.length > 1, 'large multi-L1 pillar leaves one slide');
+  layout.pages.forEach((page) => {
+    page.forEach((lane) => assert.ok(lane.rows.length > 0));
+  });
+});
+
+test('roadmapLayout: owned lanes plus UNDER host lanes share one layout pass', () => {
+  const sizes = { row: 0.38, lane: 0.3, compactRow: 0.28, compactLane: 0.26 };
+  const lanes = [
+    { name: 'Owned A', rows: [1, 2, 3, 4, 5] },
+    { name: 'Owned B', rows: [1, 2, 3] },
+    { name: 'Host X', eyebrow: 'UNDER', rows: [1, 2] },
+    { name: 'Host Y', eyebrow: 'UNDER', rows: [1] },
+  ];
+  const layout = lib.roadmapLayout(lanes, 4.97, sizes);
+  const names = layout.pages.flatMap((p) => p.map((l) => l.name));
+  assert.deepStrictEqual(names.sort(), ['Host X', 'Host Y', 'Owned A', 'Owned B'].sort());
+});
+
+test('paginateLanes: dense commitments across many pillars paginate', () => {
+  const lanes = Array.from({ length: 8 }, (_, i) => ({
+    name: `Pillar ${i}`,
+    rows: Array.from({ length: 3 }, (_, j) => j),
+  }));
+  const pages = lib.paginateLanes(lanes, 13.08, 0.79);
+  assert.ok(pages.length > 1);
+  const totalRows = pages.reduce((n, p) => n + p.reduce((m, l) => m + l.rows.length, 0), 0);
+  assert.strictEqual(totalRows, 24);
 });
 
 const CATALOG = {
