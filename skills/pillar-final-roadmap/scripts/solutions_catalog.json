@@ -1,0 +1,270 @@
+{
+ "_comment": "Copy of the Initiative Dashboard Solutions catalog (Workiva/tpm-utility-apps apps/initiative-dashboard/src/solutions-catalog.js). Refresh it with the command in reference.md#solutions; do not edit by hand.",
+ "source": {
+  "salesforceCommit": "b424515db0102326f7289fb49383581e84ccce5b",
+  "solutionDataCommit": "34d0cd4a807491ac54c0cad00d2d91e5750ea993"
+ },
+ "groups": [
+  "Financial Reporting",
+  "GRC",
+  "Operational Reporting",
+  "Sustainability"
+ ],
+ "solutions": [
+  {
+   "id": "alternative-investment-reporting",
+   "name": "Alternative Investment Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "annual-and-interim-financial-reporting",
+   "name": "Annual & Interim Financial Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "bank-reporting",
+   "name": "Bank Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "capital-markets",
+   "name": "Capital Markets",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "esef-reporting",
+   "name": "ESEF Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "fund-financial-statements-for-fund-administrators",
+   "name": "Fund Financial Statements for Fund Administrators",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "fund-reporting-suites-fund",
+   "name": "Fund Reporting Suites - Fund",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "fund-reporting-suites-single-investment-vehicle",
+   "name": "Fund Reporting Suites - Single Investment Vehicle",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "global-statutory-reporting",
+   "name": "Global Statutory Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "government-financial-reporting",
+   "name": "Government Financial Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "ifrs-17-reporting",
+   "name": "IFRS 17 Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "insurance-prospectus",
+   "name": "Insurance Prospectus",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "insurance-reporting",
+   "name": "Insurance Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "insurance-statutory-reporting",
+   "name": "Insurance Statutory Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "investment-prospectus",
+   "name": "Investment Prospectus",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "investment-reporting",
+   "name": "Investment Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "living-will",
+   "name": "Living Will",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "quarterly-and-annual-sec-reporting-add-on-single-investment-vehicle",
+   "name": "Quarterly & Annual SEC Reporting Add-on - Single Investment Vehicle",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "sec-reporting",
+   "name": "SEC Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "sedar-reporting",
+   "name": "SEDAR Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "shareholder-reports",
+   "name": "Shareholder Reports",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "stress-testing",
+   "name": "Stress Testing",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "tax-reporting",
+   "name": "Tax Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "transfer-pricing",
+   "name": "Transfer Pricing",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "variable-insurance-products",
+   "name": "Variable Insurance Products",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "audit-management",
+   "name": "Audit Management",
+   "group": "GRC"
+  },
+  {
+   "id": "cass-compliance",
+   "name": "CASS Compliance",
+   "group": "GRC"
+  },
+  {
+   "id": "controls-management",
+   "name": "Controls Management",
+   "group": "GRC"
+  },
+  {
+   "id": "enterprise-risk-management",
+   "name": "Enterprise Risk Management",
+   "group": "GRC"
+  },
+  {
+   "id": "grc-suite",
+   "name": "GRC Suite",
+   "group": "GRC"
+  },
+  {
+   "id": "integrated-risk-custom",
+   "name": "Integrated Risk Custom",
+   "group": "GRC"
+  },
+  {
+   "id": "it-risk-and-controls",
+   "name": "IT Risk and Controls",
+   "group": "GRC"
+  },
+  {
+   "id": "operational-risk-management",
+   "name": "Operational Risk Management",
+   "group": "GRC"
+  },
+  {
+   "id": "policies-and-procedures",
+   "name": "Policies & Procedures",
+   "group": "GRC"
+  },
+  {
+   "id": "risk-management",
+   "name": "Risk Management",
+   "group": "GRC"
+  },
+  {
+   "id": "sustainability-assurance-readiness",
+   "name": "Sustainability Assurance Readiness",
+   "group": "GRC"
+  },
+  {
+   "id": "board-reporting",
+   "name": "Board Reporting",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "budget-and-forecast-reporting",
+   "name": "Budget & Forecast Reporting",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "cfo-deck",
+   "name": "CFO Deck",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "covenant-reporting",
+   "name": "Covenant Reporting",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "financial-and-board-presentations",
+   "name": "Financial & Board Presentations",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "financial-statement-automation",
+   "name": "Financial Statement Automation",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "flash-and-kpi-reporting",
+   "name": "Flash & KPI Reporting",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "government-management-reporting",
+   "name": "Government Management Reporting",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "income-statement-and-balance-sheet-preparation",
+   "name": "Income Statement & Balance Sheet Preparation",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "management-reporting",
+   "name": "Management Reporting",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "management-reporting-outside-cfo",
+   "name": "Management Reporting (outside CFO)",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "product-line-and-business-unit-reporting",
+   "name": "Product Line & Business Unit Reporting",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "statement-of-cashflows-preparation",
+   "name": "Statement of Cashflows Preparation",
+   "group": "Operational Reporting"
+  },
+  {
+   "id": "carbon",
+   "name": "Carbon",
+   "group": "Sustainability"
+  },
+  {
+   "id": "sustainability-reporting",
+   "name": "Sustainability Reporting",
+   "group": "Sustainability"
+  }
+ ]
+}

@@ -3,8 +3,9 @@
 
 Adds what the final roadmap needs and the plan parse does not keep:
 
-- `health` on every L1 and L2: the Jira Delivery Status field (On Track / At Risk
-  / Off Track), read from `jira_raw.json`.
+- `solutions` on every L2: the GTM Solutions it drives toward, read from its
+  `solution-<id>` Jira labels (set from the Initiative Dashboard) against
+  `solutions_catalog.json`. Each L1 gets the rollup of its L2s', most-used first.
 - `tentative` milestones: a C0/EAP/GA heading the plan parse could not read as a
   firm date but that names one ("12/15/26 (tentative ...)"). Drawn dashed.
 - `notes`: leadership calls recorded outside Jira (optional notes file).
@@ -28,7 +29,8 @@ PLAN_SCRIPTS = os.path.join(HERE, "..", "..", "pillar-quarterly-plan", "scripts"
 sys.path.insert(0, os.path.abspath(PLAN_SCRIPTS))
 import parse_jira  # noqa: E402  (sibling skill; see SKILL.md Prerequisites)
 
-HEALTH_FIELD = "customfield_37121"
+SOLUTION_LABEL_PREFIX = "solution-"
+CATALOG_PATH = os.path.join(HERE, "solutions_catalog.json")
 MILESTONES = ("c0", "eap", "ga")
 MILESTONE_LABEL = {"c0": "C0", "eap": "EAP", "ga": "GA"}
 
@@ -41,17 +43,36 @@ MONTHS = {m.lower(): i + 1 for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 
 
-def health_of(fields):
-    value = ((fields or {}).get(HEALTH_FIELD) or {})
-    value = value.get("value") if isinstance(value, dict) else value
-    text = (value or "").lower()
-    if "green" in text or "on track" in text:
-        return "on_track"
-    if "yellow" in text or "at risk" in text:
-        return "at_risk"
-    if "red" in text or "off track" in text or "critical" in text:
-        return "off_track"
-    return None
+def load_catalog(path=CATALOG_PATH):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def solutions_of(fields, catalog):
+    """(catalog ids in catalog order, solution-* labels the catalog does not know)."""
+    order = {s["id"]: i for i, s in enumerate(catalog["solutions"])}
+    ids, unknown = [], []
+    for label in (fields or {}).get("labels") or []:
+        label = str(label).strip()
+        if not label.lower().startswith(SOLUTION_LABEL_PREFIX):
+            continue
+        sid = label[len(SOLUTION_LABEL_PREFIX):].lower()
+        if sid in order:
+            if sid not in ids:
+                ids.append(sid)
+        elif label not in unknown:
+            unknown.append(label)
+    return sorted(ids, key=order.get), unknown
+
+
+def rollup_solutions(capabilities, catalog):
+    """An L1's Solutions: every one its L2s carry, most-used first, then catalog order."""
+    order = {s["id"]: i for i, s in enumerate(catalog["solutions"])}
+    counts = {}
+    for cap in capabilities:
+        for sid in cap.get("solutions") or []:
+            counts[sid] = counts.get(sid, 0) + 1
+    return sorted(counts, key=lambda sid: (-counts[sid], order[sid]))
 
 
 def loose_date(text, default_year):
@@ -304,8 +325,9 @@ def manual_changes(notes, warn):
     return out
 
 
-def build(data, raw, baseline=None, notes=None, today=None, warn=None):
+def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=None):
     warn = warn or (lambda message: None)
+    catalog = catalog or load_catalog()
     if baseline is not None:
         for field in ("pillar", "quarter"):
             if baseline.get(field) != data.get(field):
@@ -318,12 +340,21 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None):
     released = released_capabilities(data, raw, today)
     for init in out.get("initiatives", []):
         init["capabilities"].extend(released.get(init["key"], []))
+    used = set()
     for init in out.get("initiatives", []):
-        init["health"] = health_of((issues.get(init["key"]) or {}).get("fields"))
         for cap in init.get("capabilities", []):
             issue = issues.get(cap["key"]) or {}
-            cap["health"] = health_of(issue.get("fields"))
+            cap["solutions"], unknown = solutions_of(issue.get("fields"), catalog)
+            if unknown:
+                warn("%s has %s, not in solutions_catalog.json — refresh the catalog (reference.md#solutions)"
+                     % (cap["key"], ", ".join(unknown)))
+            used.update(cap["solutions"])
             cap["tentative"] = tentative_milestones(issue, cap.get("milestones") or {}, year) if issue else {}
+        init["solutions"] = rollup_solutions(init.get("capabilities", []), catalog)
+    out["solution_catalog"] = {
+        "groups": catalog["groups"],
+        "solutions": {s["id"]: {"name": s["name"], "group": s["group"]} for s in catalog["solutions"] if s["id"] in used},
+    }
     notes = notes or {}
     out["notes"] = notes.get("notes", [])
     out["today"] = today.isoformat()
@@ -362,11 +393,12 @@ def main(argv=None):
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
     caps = [c for i in out["initiatives"] for c in i["capabilities"]]
-    no_health = [c["key"] for c in caps if not c["health"]]
+    untagged = [c["key"] for c in caps if not c["solutions"]]
     tentative = ["%s %s" % (c["key"], "/".join(MILESTONE_LABEL[s] for s in c["tentative"])) for c in caps if c["tentative"]]
-    print("roadmap: %d capabilities, %d with Jira health" % (len(caps), len(caps) - len(no_health)), file=sys.stderr)
-    if no_health:
-        print("warning: no Delivery Status (%s) on %s — fetch it in Step 1" % (HEALTH_FIELD, ", ".join(no_health)), file=sys.stderr)
+    print("roadmap: %d capabilities, %d tagged with Solutions" % (len(caps), len(caps) - len(untagged)), file=sys.stderr)
+    if untagged:
+        print("warning: no Solutions on %s — tag them in the Initiative Dashboard (Details drawer → Solutions), "
+              "or fetch `labels` in Step 1 if every capability is missing them" % ", ".join(untagged), file=sys.stderr)
     if tentative:
         print("tentative dates (drawn dashed): %s" % ", ".join(tentative), file=sys.stderr)
     if out["changes"] is not None:

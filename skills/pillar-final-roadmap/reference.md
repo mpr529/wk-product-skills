@@ -3,7 +3,7 @@
 ## Purpose
 
 After a pillar's quarterly review, leadership needs one answer per L1/L2: when
-does it land, and is it healthy? The plan deck answers a different question (what
+does it land, and what is it for? The plan deck answers a different question (what
 are we proposing, and what is missing), so its month buckets, detail cards and
 coverage slide are too much for that audience. This deck is the high-level
 follow-on, built from the same Jira data and drawn in the same family.
@@ -22,13 +22,14 @@ follow-on, built from the same Jira data and drawn in the same family.
      we do not own that hosts some of our L2s, marked **UNDER** (the `separate`
      layout; in `inline` those L1s are ordinary lanes). They are still our
      roadmap, so they are here, not on the commitments slide.
-   - A row per L2: name, then key (linked), Jira status and a Delivery Status pill.
+   - A row per L2: name, then key (linked), Jira status and its Solution pills.
+     The lane header for each L1 carries the dashed rollup. See [Solutions](#solutions).
    - Markers: C0 (purple), EAP (blue), GA (green), each on its exact date. Close
      markers sit side by side, the latest kept in its own month. A line joins a
      row's first and last marker. The first milestone after the window is drawn
      in Later as `GA Mar '27`. Milestones before the window are not drawn.
    - **Fitting, in order:** everything on one slide with two-line rows; else one
-     slide with compact one-line rows (key, name, health pill); else two-line rows
+     slide with compact one-line rows (key, name, one Solution pill and +N); else two-line rows
      over as few slides as needed, balanced at lane boundaries, splitting a lane
      (header repeated with `(cont.)`) only when it is too big for a slide. One
      slide beats two for an executive read.
@@ -65,12 +66,40 @@ disappearing (and reads as a STATUS change, not REMOVED).
 Tentative dates are read only from the C0 / EAP / GA headings, only when there is
 no firm date, and never shown as firm.
 
-## Health
+## Solutions
 
-The Jira **Delivery Status** field, `customfield_37121` (same default as the
-Initiative Dashboard's `RAG_FIELD`). `On Track (Green)` → On Track, `At Risk
-(Yellow)` → At Risk, `Off Track`/`Critical (Red)` → Off Track. Missing → no pill
-and a Step 4 warning.
+The GTM Solutions an L2 drives toward, in place of a health pill. They come from
+the L2's Jira labels, `solution-<id>` (for example `solution-sec-reporting`).
+Owners set them from the Initiative Dashboard's Details drawer, which only offers
+catalog Solutions, so the deck never shows free text.
+
+- **Row pills:** up to two names, then `+N`. When a name does not fit, only the
+  longest is shortened with "…". When two names would both be cut short, one
+  name and `+N` is shown instead. Compact rows show one name and `+N`. The
+  speaker notes list every row's Solutions in full.
+- **Lane rollup:** each L1 lane header shows its L2s' Solutions as dashed pills,
+  most-used first. An L1 never has Solutions of its own.
+- **Colour:** one outline colour per Solution Group (Financial Reporting, GRC,
+  Operational Reporting, Sustainability). `+N` is grey.
+- **No Solutions:** no pills, and a Step 4 warning that names the L2.
+- **Unknown labels:** a `solution-*` label that is not in the catalog is not
+  drawn, and Step 4 warns.
+
+`scripts/solutions_catalog.json` is a copy of the dashboard's catalog
+(`apps/initiative-dashboard/src/solutions-catalog.js` in
+`Workiva/tpm-utility-apps`). That catalog is generated from Salesforce Product2
+and Solution Hub data. Refresh the copy when Step 4 reports unknown labels, from
+a tpm-utility-apps checkout:
+
+```bash
+node --input-type=module -e "
+const m = await import('<tpm-utility-apps>/apps/initiative-dashboard/src/solutions-catalog.js');
+console.log(JSON.stringify({
+  _comment: 'Copy of the Initiative Dashboard Solutions catalog (Workiva/tpm-utility-apps apps/initiative-dashboard/src/solutions-catalog.js). Refresh it with the command in reference.md#solutions; do not edit by hand.',
+  source: { ...m.SOLUTIONS_CATALOG_SOURCE }, groups: [...m.SOLUTION_GROUPS],
+  solutions: m.SOLUTIONS_CATALOG.map((s) => ({ id: s.id, name: s.name, group: s.group })),
+}, null, 1))" > scripts/solutions_catalog.json
+```
 
 ## Notes file
 
@@ -144,7 +173,9 @@ changes, change it here too.
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Health pills missing | `customfield_37121` not fetched | Re-fetch with the field (Step 1) |
+| No Solution pills anywhere | Capabilities fetched without `labels` | Re-fetch with `labels` (Step 1) |
+| Some L2s have no pills | They are not tagged yet (Step 4 names them) | Ask their owners to tag them in the Initiative Dashboard drawer |
+| Step 4 warns about an unknown `solution-*` label | The catalog copy is older than the dashboard's | Refresh `scripts/solutions_catalog.json` ([Solutions](#solutions)) |
 | Every L2 listed as ADDED | Baseline from another pillar or quarter | Use the plan run's file for the same pillar and quarter |
 | A milestone you expected is not drawn | Date is before the window, or the heading is not a readable date | Check the Step 4 report; fix the date in Jira |
 | An ask is missing from the commitments slide | Status is not Committed or In Discussion, or it is on our own L2 | Expected; the plan deck's coverage slide lists those |

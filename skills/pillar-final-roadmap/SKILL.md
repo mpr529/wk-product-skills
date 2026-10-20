@@ -4,8 +4,8 @@ description: >-
   Use when a Pillar needs its final roadmap for executive leadership after the
   quarterly plan review: one dated, high-level view of every L1/L2 milestone
   (C0/EAP/GA on their exact dates, Initiative Dashboard timeline style) with
-  Jira health, the cross-pillar asks it delivers, and what changed since the
-  plan. Triggers: final roadmap, executive roadmap, roadmap for leadership,
+  the GTM Solutions each L2 drives toward, the cross-pillar asks it delivers,
+  and what changed since the plan. Triggers: final roadmap, executive roadmap, roadmap for leadership,
   committed roadmap deck, dated pillar roadmap, final roadmap in Google Slides.
 ---
 
@@ -14,7 +14,8 @@ description: >-
 The follow-on to **pillar-quarterly-plan**. The plan deck is the working draft a
 pillar takes into its quarterly review: month buckets, detail cards, coverage and
 gaps. This deck is what goes to leadership after it: a few slides that say
-exactly when each L1/L2 lands and how healthy it is, in the same branded look.
+exactly when each L1/L2 lands and which GTM Solutions it drives toward, in the
+same branded look.
 
 **Deck:** cover → initiative overview (the plan skill's slide) → dated roadmap
 (every L2 we own, by L1, including those under other teams' L1s) → cross-pillar
@@ -70,9 +71,10 @@ only when the user says the data is unchanged.
 ## Step 1 — Fetch
 
 Run the plan skill's Step 1 unchanged (every status, append as you go), with
-one addition: request the Jira Delivery Status field, **`customfield_37121`**,
-for every Capability (Initiatives too; it costs nothing). Without it the health
-pills are blank and Step 4 warns.
+one addition: request **`labels`** for every Capability. Its `solution-<id>`
+labels are the GTM Solutions it drives toward, set by its owner in the
+Initiative Dashboard (Details drawer → Solutions). Without `labels` every
+Solution pill is blank and Step 4 warns.
 
 ## Step 2 — Parse
 
@@ -100,7 +102,8 @@ python3 $SK/scripts/build_roadmap.py pillar_data.json jira_raw.json roadmap_data
 ```
 
 Exit 2 means the baseline is for another pillar or quarter: stop and ask. Read
-the report and pass all of it on: capabilities without health, tentative dates
+the report and pass all of it on: capabilities with no Solutions (ask their
+owners to tag them in the Initiative Dashboard), labels the catalog does not know, tentative dates
 (drawn dashed with "?"), L2s released this quarter (re-added as Done), how many
 changes are critical (on the slide) and minor (speaker notes), every `verify:`
 line (a likely Jira error, left off the slide until someone fixes or confirms
@@ -135,7 +138,8 @@ pdftoppm -png -r 110 final_roadmap.pdf qa
 For Slides output, also read every slide with `read_slide_page_thumbnail`. If
 neither render is possible, say the visual pass was skipped. Check:
 
-- Every capability in `roadmap_data.json` is a row, with its key, status and health.
+- Every capability in `roadmap_data.json` is a row, with its key, status and
+  Solution pills; each L1 lane shows its dashed Solutions rollup.
 - Markers sit in the month of their date; same-day markers sit side by side.
 - The current month is highlighted and the orange Today line is inside it.
 - Names and notes end in "…" rather than wrapping into the next row; a pillar
@@ -151,7 +155,9 @@ L1s and L2s on the roadmap, asking L2s, changes, and every Step 4 warning.
 - **Inventing dates.** A heading the parse cannot read as a firm date draws only
   as a dashed marker with "?" (`C0?`, `EAP?`, `GA?`). Do not type a firm date
   into the data to fill a gap.
-- **Fetching without `customfield_37121`.** Health pills come out blank.
+- **Fetching Capabilities without `labels`.** Solution pills come out blank.
+- **Typing Solutions into the data.** The deck shows only what Jira's
+  `solution-*` labels say. An untagged L2 stays untagged until its owner tags it.
 - **Overwriting the baseline.** Step 2 writes `pillar_data.json`; keep the plan
   run's copy as `plan_pillar_data.json`.
 - **Recording notes the user did not give.** Notes print with a name and date on

@@ -11,11 +11,9 @@ const plan = require(path.join(__dirname, '..', '..', 'pillar-quarterly-plan', '
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MILESTONE_KINDS = [['c0', 'C0'], ['eap', 'EAP'], ['ga', 'GA']];
 const DONE_STATUSES = ['Done', 'Closed', 'Released'];
-const HEALTH = {
-  on_track: { label: 'On Track', tone: 'green' },
-  at_risk: { label: 'At Risk', tone: 'amber' },
-  off_track: { label: 'Off Track', tone: 'red' },
-};
+// Outline pill text width model, matching generate.js outlinePill (7pt bold).
+const PILL = { charW: 0.052, pad: 0.18, gap: 0.06 };
+const pillW = (text) => text.length * PILL.charW + PILL.pad;
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const dayMs = (iso) => Date.parse(`${iso}T00:00:00Z`);
@@ -94,8 +92,41 @@ function placeMarkers(marks, win, geom) {
   return out;
 }
 
-function healthOf(key) {
-  return HEALTH[key] || null;
+function shorten(text, max) {
+  return text.length <= max ? text : `${text.slice(0, Math.max(1, max - 1)).trimEnd()}\u2026`;
+}
+
+// The Solution pills a row has room for in `maxW` inches: up to `shown` names,
+// then "+N". Only the longest names are shortened (with "…"), as little as
+// needed; when two names would each be cut below `minChars`, one name and "+N"
+// read better than two stubs. Each pill carries its Solution Group's index so a
+// group keeps one colour.
+function solutionPills(ids, catalog, maxW, opts = {}) {
+  const shown = opts.shown || 2;
+  const minChars = opts.minChars || 14;
+  const groups = (catalog && catalog.groups) || [];
+  const entries = (ids || []).map((id) => catalog && catalog.solutions && catalog.solutions[id]).filter(Boolean);
+  if (!entries.length) return [];
+  // Never "+1" when the last name fits in its place.
+  const counts = entries.length === shown + 1 ? [shown + 1] : [];
+  for (let n = Math.min(shown, entries.length); n >= 1; n--) counts.push(n);
+  for (const count of counts) {
+    const names = entries.slice(0, count).map((e) => e.name);
+    const rest = entries.slice(count);
+    const more = rest.length ? `+${rest.length}` : '';
+    const room = maxW - (more ? pillW(more) + PILL.gap : 0) - PILL.gap * (count - 1);
+    const width = (cap) => names.reduce((w, name) => w + pillW(shorten(name, cap)), 0);
+    let cap = Math.max(...names.map((name) => name.length));
+    while (cap > 1 && width(cap) > room) cap--;
+    const floor = count > 1 ? Math.min(minChars, Math.max(...names.map((name) => name.length))) : 6;
+    if (width(cap) <= room && cap >= floor) {
+      const out = entries.slice(0, count).map((e) => ({ text: shorten(e.name, cap), name: e.name, group: groups.indexOf(e.group) }));
+      if (more) out.push({ text: more, more: rest.map((e) => e.name), group: -1 });
+      return out;
+    }
+  }
+  const all = `+${entries.length}`;
+  return pillW(all) <= maxW ? [{ text: all, more: entries.map((e) => e.name), group: -1 }] : [];
 }
 
 const DONE_CATEGORY = 'done';
@@ -235,12 +266,13 @@ function laterLabel(mark, year) {
 
 module.exports = {
   plan,
-  HEALTH,
+  PILL,
   windowColumns,
   locate,
   capabilityMarks,
   placeMarkers,
-  healthOf,
+  solutionPills,
+  shorten,
   commitmentLanes,
   paginateLanes,
   roadmapLayout,

@@ -1,4 +1,4 @@
-"""Tests for build_roadmap.py: health, tentative dates, notes and the plan diff."""
+"""Tests for build_roadmap.py: Solutions, tentative dates, notes and the plan diff."""
 import copy
 import datetime
 import json
@@ -21,15 +21,25 @@ def load_plan():
         return json.load(f)
 
 
-def raw_for(data, health=None, descriptions=None):
+CATALOG = {
+    "groups": ["Financial Reporting", "Sustainability"],
+    "solutions": [
+        {"id": "sec-reporting", "name": "SEC Reporting", "group": "Financial Reporting"},
+        {"id": "esef-reporting", "name": "ESEF Reporting", "group": "Financial Reporting"},
+        {"id": "carbon", "name": "Carbon", "group": "Sustainability"},
+    ],
+}
+
+
+def raw_for(data, labels=None, descriptions=None):
     """A jira_raw.json shaped like Step 1's, for the keys in `data`."""
-    health = health or {}
+    labels = labels or {}
     descriptions = descriptions or {}
 
     def issue(key):
         fields = {"description": descriptions.get(key, "")}
-        if key in health:
-            fields[build_roadmap.HEALTH_FIELD] = {"value": health[key]}
+        if key in labels:
+            fields["labels"] = labels[key]
         return {"key": key, "fields": fields}
 
     return {"initiatives": [
@@ -38,14 +48,21 @@ def raw_for(data, health=None, descriptions=None):
     ]}
 
 
-class HealthTest(unittest.TestCase):
-    def test_maps_delivery_status_values(self):
-        f = build_roadmap.HEALTH_FIELD
-        self.assertEqual(build_roadmap.health_of({f: {"value": "On Track (Green)"}}), "on_track")
-        self.assertEqual(build_roadmap.health_of({f: {"value": "At Risk (Yellow)"}}), "at_risk")
-        self.assertEqual(build_roadmap.health_of({f: {"value": "Critical (Red)"}}), "off_track")
-        self.assertIsNone(build_roadmap.health_of({f: None}))
-        self.assertIsNone(build_roadmap.health_of({}))
+class SolutionsTest(unittest.TestCase):
+    def test_reads_catalog_labels_in_catalog_order(self):
+        labels = {"labels": ["fr", "solution-carbon", "Solution-SEC-Reporting", "solution-carbon", "solution-made-up"]}
+        self.assertEqual(build_roadmap.solutions_of(labels, CATALOG), (["sec-reporting", "carbon"], ["solution-made-up"]))
+        self.assertEqual(build_roadmap.solutions_of({}, CATALOG), ([], []))
+
+    def test_rollup_is_most_used_first(self):
+        caps = [{"solutions": ["carbon"]}, {"solutions": ["esef-reporting", "carbon"]}, {"solutions": ["sec-reporting"]}, {}]
+        self.assertEqual(build_roadmap.rollup_solutions(caps, CATALOG), ["carbon", "sec-reporting", "esef-reporting"])
+
+    def test_bundled_catalog_matches_the_dashboard_shape(self):
+        catalog = build_roadmap.load_catalog()
+        ids = [s["id"] for s in catalog["solutions"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue(all(s["group"] in catalog["groups"] for s in catalog["solutions"]))
 
 
 class LooseDateTest(unittest.TestCase):
@@ -79,16 +96,22 @@ class BuildTest(unittest.TestCase):
         self.caps = [c for i in self.data["initiatives"] for c in i["capabilities"]]
         self.first = self.caps[0]["key"]
 
-    def test_health_notes_and_today(self):
-        raw = raw_for(self.data, health={self.first: "At Risk (Yellow)"})
+    def test_solutions_notes_and_today(self):
+        raw = raw_for(self.data, labels={self.first: ["solution-carbon", "solution-unknown"]})
         notes = {"notes": [{"key": self.first, "note": "EAP Nov 30", "by": "A Person", "on": "2026-10-15"}]}
-        out = build_roadmap.build(self.data, raw, notes=notes, today=datetime.date(2026, 10, 19))
-        cap = next(c for i in out["initiatives"] for c in i["capabilities"] if c["key"] == self.first)
-        self.assertEqual(cap["health"], "at_risk")
+        warnings = []
+        out = build_roadmap.build(self.data, raw, notes=notes, today=datetime.date(2026, 10, 19), warn=warnings.append, catalog=CATALOG)
+        init = next(i for i in out["initiatives"] if any(c["key"] == self.first for c in i["capabilities"]))
+        cap = next(c for c in init["capabilities"] if c["key"] == self.first)
+        self.assertEqual(cap["solutions"], ["carbon"])
+        self.assertEqual(init["solutions"], ["carbon"])
+        self.assertEqual(out["solution_catalog"]["solutions"], {"carbon": {"name": "Carbon", "group": "Sustainability"}})
+        self.assertEqual(out["solution_catalog"]["groups"], CATALOG["groups"])
+        self.assertTrue(any("solution-unknown" in w for w in warnings))
         self.assertEqual(out["notes"][0]["note"], "EAP Nov 30")
         self.assertEqual(out["today"], "2026-10-19")
         self.assertIsNone(out["changes"], "no baseline and no extra changes means no changes slide")
-        self.assertNotIn("health", self.caps[0], "the input is not modified")
+        self.assertNotIn("solutions", self.caps[0], "the input is not modified")
 
     def test_diff_against_the_plan(self):
         baseline = copy.deepcopy(self.data)
@@ -212,7 +235,7 @@ class GuardsTest(unittest.TestCase):
 
 
 class CliTest(unittest.TestCase):
-    def test_writes_roadmap_data_and_warns_on_missing_health(self):
+    def test_writes_roadmap_data_and_warns_on_untagged_capabilities(self):
         data = load_plan()
         with tempfile.TemporaryDirectory() as d:
             paths = {n: os.path.join(d, n) for n in ("pillar_data.json", "jira_raw.json", "roadmap_data.json")}
@@ -223,7 +246,7 @@ class CliTest(unittest.TestCase):
                 capture_output=True, text=True,
             )
             self.assertEqual(run.returncode, 0, run.stderr)
-            self.assertIn("warning: no Delivery Status", run.stderr)
+            self.assertIn("warning: no Solutions on", run.stderr)
             out = json.load(open(paths["roadmap_data.json"]))
             self.assertEqual(out["today"], "2026-10-19")
 

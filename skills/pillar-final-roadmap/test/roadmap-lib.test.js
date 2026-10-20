@@ -157,7 +157,48 @@ test('laterLabel: month, with the year when it differs from the quarter', () => 
   assert.strictEqual(lib.laterLabel({ kind: 'GA', date: '2026-12-31' }, 2026), 'GA Dec');
 });
 
-test('healthOf maps Jira Delivery Status keys', () => {
-  assert.strictEqual(lib.healthOf('at_risk').label, 'At Risk');
-  assert.strictEqual(lib.healthOf(null), null);
+const CATALOG = {
+  groups: ['Financial Reporting', 'GRC', 'Sustainability'],
+  solutions: {
+    'sec-reporting': { name: 'SEC Reporting', group: 'Financial Reporting' },
+    'global-statutory-reporting': { name: 'Global Statutory Reporting', group: 'Financial Reporting' },
+    'audit-management': { name: 'Audit Management', group: 'GRC' },
+    carbon: { name: 'Carbon', group: 'Sustainability' },
+    'sustainability-reporting': { name: 'Sustainability Reporting', group: 'Sustainability' },
+  },
+};
+const texts = (pills) => pills.map((p) => p.text);
+
+test('solutionPills: whole names when they fit, with the group index for colour', () => {
+  const pills = lib.solutionPills(['carbon', 'sec-reporting'], CATALOG, 4);
+  assert.deepStrictEqual(texts(pills), ['Carbon', 'SEC Reporting']);
+  assert.deepStrictEqual(pills.map((p) => p.group), [2, 0]);
+});
+
+test('solutionPills: shortens only the longest name, as little as needed', () => {
+  assert.deepStrictEqual(texts(lib.solutionPills(['carbon', 'sustainability-reporting'], CATALOG, 1.8)), ['Carbon', 'Sustainability Repo\u2026']);
+});
+
+test('solutionPills: one name and +N beat two stubs', () => {
+  const pills = lib.solutionPills(['global-statutory-reporting', 'audit-management'], CATALOG, 1.6);
+  assert.deepStrictEqual(texts(pills), ['Global Statutory Re\u2026', '+1']);
+  assert.deepStrictEqual(pills[1].more, ['Audit Management']);
+  assert.strictEqual(pills[1].group, -1);
+});
+
+test('solutionPills: shows the third name instead of +1 when it fits', () => {
+  assert.deepStrictEqual(texts(lib.solutionPills(['carbon', 'sec-reporting', 'audit-management'], CATALOG, 5)), ['Carbon', 'SEC Reporting', 'Audit Management']);
+  assert.deepStrictEqual(texts(lib.solutionPills(['carbon', 'sec-reporting', 'audit-management', 'sustainability-reporting'], CATALOG, 5)), ['Carbon', 'SEC Reporting', '+2']);
+});
+
+test('solutionPills: nothing to show, unknown ids, and no room', () => {
+  assert.deepStrictEqual(lib.solutionPills([], CATALOG, 3), []);
+  assert.deepStrictEqual(lib.solutionPills(['made-up'], CATALOG, 3), []);
+  assert.deepStrictEqual(texts(lib.solutionPills(['carbon', 'sec-reporting'], CATALOG, 0.5)), ['+2']);
+  assert.deepStrictEqual(lib.solutionPills(['carbon'], CATALOG, 0.1), []);
+});
+
+test('shorten: adds an ellipsis only when cutting', () => {
+  assert.strictEqual(lib.shorten('Carbon', 6), 'Carbon');
+  assert.strictEqual(lib.shorten('Sustainability', 8), 'Sustain\u2026');
 });

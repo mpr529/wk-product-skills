@@ -644,8 +644,8 @@ The full symptom → cause → fix table is in
 
 - **[pillar-final-roadmap](../pillar-final-roadmap/SKILL.md)** — the dated,
   high-level roadmap for leadership after the review (exact milestone dates,
-  Jira health, what changed since the plan). When a user asks for a "final
-  roadmap" rather than the final plan deck, use it instead of
+  the GTM Solutions each L2 drives toward, what changed since the plan). When a
+  user asks for a "final roadmap" rather than the final plan deck, use it instead of
   `PQP_VARIANT=final`; when they only say "the final deck", ask which.
 
 - **[framing-slide](../framing-slide/SKILL.md)** — single-slide framing of a

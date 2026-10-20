@@ -25,7 +25,11 @@ function render(mutate) {
   data.today = '2026-10-19';
   data.notes = [];
   data.changes = null;
-  data.initiatives.forEach((init) => init.capabilities.forEach((c) => { c.health = 'on_track'; c.tentative = {}; }));
+  data.solution_catalog = { groups: ['Sustainability'], solutions: { carbon: { name: 'Carbon', group: 'Sustainability' } } };
+  data.initiatives.forEach((init) => {
+    init.solutions = ['carbon'];
+    init.capabilities.forEach((c) => { c.solutions = ['carbon']; c.tentative = {}; });
+  });
   if (mutate) mutate(data);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pfr-'));
   const dataPath = path.join(dir, 'roadmap_data.json');
@@ -55,11 +59,13 @@ test('renders cover, overview, roadmap, and no changes slide without a baseline'
   assert.ok(!slides.some((x) => texts(x).some((t) => t.startsWith('What changed'))));
 });
 
-test('every capability appears on a roadmap slide with its Jira health', { skip: skip() }, () => {
+test('every capability appears on a roadmap slide with its Solutions', { skip: skip() }, () => {
   const { data, slides } = render();
   const all = slides.flatMap(texts);
   data.initiatives.forEach((init) => init.capabilities.forEach((c) => assert.ok(all.includes(c.key), c.key)));
-  assert.ok(all.includes('On Track'));
+  assert.ok(all.includes('Carbon'));
+  assert.ok(all.includes('INITIATIVE / CAPABILITY  \u00b7  SOLUTIONS'));
+  assert.ok(!all.includes('On Track'), 'no health pill');
 });
 
 test('a baseline adds a What changed slide; notes print on their row', { skip: skip() }, () => {
