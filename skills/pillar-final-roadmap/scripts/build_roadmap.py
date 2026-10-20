@@ -341,9 +341,12 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=N
     for init in out.get("initiatives", []):
         init["capabilities"].extend(released.get(init["key"], []))
     used = set()
+    unfetched = []
     for init in out.get("initiatives", []):
         for cap in init.get("capabilities", []):
             issue = issues.get(cap["key"]) or {}
+            if issue and "labels" not in (issue.get("fields") or {}):
+                unfetched.append(cap["key"])
             cap["solutions"], unknown = solutions_of(issue.get("fields"), catalog)
             if unknown:
                 warn("%s has %s, not in solutions_catalog.json — refresh the catalog (reference.md#solutions)"
@@ -351,6 +354,8 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=N
             used.update(cap["solutions"])
             cap["tentative"] = tentative_milestones(issue, cap.get("milestones") or {}, year) if issue else {}
         init["solutions"] = rollup_solutions(init.get("capabilities", []), catalog)
+    # Fetched without `labels` is not the same as untagged: say which it is.
+    out["labels_unfetched"] = unfetched
     out["solution_catalog"] = {
         "groups": catalog["groups"],
         "solutions": {s["id"]: {"name": s["name"], "group": s["group"]} for s in catalog["solutions"] if s["id"] in used},
@@ -393,12 +398,20 @@ def main(argv=None):
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1, ensure_ascii=False)
     caps = [c for i in out["initiatives"] for c in i["capabilities"]]
-    untagged = [c["key"] for c in caps if not c["solutions"]]
+    unfetched = set(out["labels_unfetched"])
+    untagged = [c["key"] for c in caps if not c["solutions"] and c["key"] not in unfetched]
     tentative = ["%s %s" % (c["key"], "/".join(MILESTONE_LABEL[s] for s in c["tentative"])) for c in caps if c["tentative"]]
-    print("roadmap: %d capabilities, %d tagged with Solutions" % (len(caps), len(caps) - len(untagged)), file=sys.stderr)
+    tagged = len([c for c in caps if c["solutions"]])
+    print("roadmap: %d capabilities, %d tagged with Solutions" % (len(caps), tagged), file=sys.stderr)
+    if unfetched:
+        print("warning: %s were fetched without `labels`, so their Solutions are unknown — re-fetch them with "
+              "`labels` (Step 1) before trusting the pills" % ", ".join(sorted(unfetched)), file=sys.stderr)
     if untagged:
-        print("warning: no Solutions on %s — tag them in the Initiative Dashboard (Details drawer → Solutions), "
-              "or fetch `labels` in Step 1 if every capability is missing them" % ", ".join(untagged), file=sys.stderr)
+        print("warning: no Solutions on %s — their owners tag them in the Initiative Dashboard (Details drawer → "
+              "Solutions) or add `solution-<id>` labels in Jira" % ", ".join(untagged), file=sys.stderr)
+    if caps and not tagged and not unfetched:
+        print("note: no capability is tagged yet, so the deck shows no Solutions — tell the user before sharing it",
+              file=sys.stderr)
     if tentative:
         print("tentative dates (drawn dashed): %s" % ", ".join(tentative), file=sys.stderr)
     if out["changes"] is not None:

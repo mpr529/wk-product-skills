@@ -66,15 +66,17 @@ Ask for whatever the user did not give:
   Jira when they disagree.
 
 "Rebuild" or "refresh" means re-fetch (Step 1); reuse an existing `jira_raw.json`
-only when the user says the data is unchanged.
+only when the user says the data is unchanged and it came from this skill's Step
+1. The plan run's `jira_raw.json` has no capability `labels`, so it shows no
+Solutions.
 
 ## Step 1 — Fetch
 
 Run the plan skill's Step 1 unchanged (every status, append as you go), with
 one addition: request **`labels`** for every Capability. Its `solution-<id>`
 labels are the GTM Solutions it drives toward, set by its owner in the
-Initiative Dashboard (Details drawer → Solutions). Without `labels` every
-Solution pill is blank and Step 4 warns.
+Initiative Dashboard (Details drawer → Solutions) or added in Jira directly.
+Without `labels` every Solution pill is blank and Step 4 warns.
 
 ## Step 2 — Parse
 
@@ -102,8 +104,11 @@ python3 $SK/scripts/build_roadmap.py pillar_data.json jira_raw.json roadmap_data
 ```
 
 Exit 2 means the baseline is for another pillar or quarter: stop and ask. Read
-the report and pass all of it on: capabilities with no Solutions (ask their
-owners to tag them in the Initiative Dashboard), labels the catalog does not know, tentative dates
+the report and pass all of it on: capabilities fetched without `labels` (re-fetch
+them), capabilities with no Solutions (their owners tag them), labels the catalog
+does not know (the bundled catalog is older than the dashboard's: list them and
+leave them off; refreshing it is a change to this skill, not a deck run),
+tentative dates
 (drawn dashed with "?"), L2s released this quarter (re-added as Done), how many
 changes are critical (on the slide) and minor (speaker notes), every `verify:`
 line (a likely Jira error, left off the slide until someone fixes or confirms
@@ -138,8 +143,10 @@ pdftoppm -png -r 110 final_roadmap.pdf qa
 For Slides output, also read every slide with `read_slide_page_thumbnail`. If
 neither render is possible, say the visual pass was skipped. Check:
 
-- Every capability in `roadmap_data.json` is a row, with its key, status and
-  Solution pills; each L1 lane shows its dashed Solutions rollup.
+- Every capability in `roadmap_data.json` is a row, with its key and status, and
+  Solution pills where it is tagged; a lane with tagged L2s shows the dashed
+  rollup. When Step 4 said nothing is tagged yet, tell the user the deck shows
+  no Solutions until owners tag them, rather than adding any yourself.
 - Markers sit in the month of their date; same-day markers sit side by side.
 - The current month is highlighted and the orange Today line is inside it.
 - Names and notes end in "…" rather than wrapping into the next row; a pillar

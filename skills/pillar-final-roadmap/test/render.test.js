@@ -43,7 +43,10 @@ function render(mutate) {
   const slides = list
     .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]))
     .map((f) => spawnSync('unzip', ['-p', out, f], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout);
-  return { data, slides };
+  const notes = spawnSync('unzip', ['-Z1', out], { encoding: 'utf8' }).stdout.split('\n')
+    .filter((f) => /^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(f))
+    .map((f) => spawnSync('unzip', ['-p', out, f], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout);
+  return { data, slides, notes };
 }
 
 const texts = (xml) => [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1]);
@@ -66,6 +69,27 @@ test('every capability appears on a roadmap slide with its Solutions', { skip: s
   assert.ok(all.includes('Carbon'));
   assert.ok(all.includes('INITIATIVE / CAPABILITY  \u00b7  SOLUTIONS'));
   assert.ok(!all.includes('On Track'), 'no health pill');
+  assert.ok(all.includes('SOLUTION GROUPS') && all.includes('Sustainability'), 'group colour key');
+});
+
+test('speaker notes keep every row\u2019s Solutions in full', { skip: skip() }, () => {
+  const { data, notes } = render();
+  const text = notes.flatMap(texts).join('\n');
+  const key = data.initiatives[0].capabilities[0].key;
+  assert.ok(text.includes(`${key} Solutions: Carbon`), 'row Solutions in the notes');
+  assert.ok(text.includes('coloured by Solution Group'));
+});
+
+test('an untagged deck drops the Solutions header, key and notes line', { skip: skip() }, () => {
+  const { slides, notes } = render((d) => {
+    d.solution_catalog = { groups: ['Sustainability'], solutions: {} };
+    d.initiatives.forEach((init) => { init.solutions = []; init.capabilities.forEach((c) => { c.solutions = []; }); });
+  });
+  const all = slides.flatMap(texts);
+  assert.ok(all.includes('INITIATIVE / CAPABILITY'));
+  assert.ok(!all.includes('INITIATIVE / CAPABILITY  \u00b7  SOLUTIONS'));
+  assert.ok(!all.includes('SOLUTION GROUPS'));
+  assert.ok(!notes.flatMap(texts).join('\n').includes('GTM Solutions'));
 });
 
 test('a baseline adds a What changed slide; notes print on their row', { skip: skip() }, () => {

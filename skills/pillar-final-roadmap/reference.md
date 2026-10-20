@@ -68,28 +68,34 @@ no firm date, and never shown as firm.
 
 ## Solutions
 
-The GTM Solutions an L2 drives toward, in place of a health pill. They come from
-the L2's Jira labels, `solution-<id>` (for example `solution-sec-reporting`).
-Owners set them from the Initiative Dashboard's Details drawer, which only offers
-catalog Solutions, so the deck never shows free text.
+Each L2 row shows the GTM Solutions it drives toward, so leadership sees what
+the work is for (the deck has no health/RAG pill). They come from the L2's Jira
+labels, `solution-<id>` (for example `solution-sec-reporting`). Owners set them
+from the Initiative Dashboard's Details drawer, which only offers catalog
+Solutions, or add the labels in Jira; labels outside the catalog are not drawn.
 
 - **Row pills:** up to two names, then `+N`. When a name does not fit, only the
   longest is shortened with "…". When two names would both be cut short, one
-  name and `+N` is shown instead. Compact rows show one name and `+N`. The
-  speaker notes list every row's Solutions in full.
+  name and `+N` is shown instead. Compact rows show one name and `+N` (or two
+  short names when they fit). The speaker notes list every row's Solutions in
+  full.
 - **Lane rollup:** each L1 lane header shows its L2s' Solutions as dashed pills,
   most-used first. An L1 never has Solutions of its own.
 - **Colour:** one outline colour per Solution Group (Financial Reporting, GRC,
-  Operational Reporting, Sustainability). `+N` is grey.
-- **No Solutions:** no pills, and a Step 4 warning that names the L2.
+  Operational Reporting, Sustainability), keyed right of the slide title. `+N` is
+  grey.
+- **No Solutions:** no pills, and a Step 4 warning that names the L2. Fetched
+  without `labels` gets its own warning: re-fetch rather than report it untagged.
+  With nothing tagged, the column header drops "· SOLUTIONS" and there is no key.
 - **Unknown labels:** a `solution-*` label that is not in the catalog is not
   drawn, and Step 4 warns.
 
 `scripts/solutions_catalog.json` is a copy of the dashboard's catalog
 (`apps/initiative-dashboard/src/solutions-catalog.js` in
-`Workiva/tpm-utility-apps`). That catalog is generated from Salesforce Product2
-and Solution Hub data. Refresh the copy when Step 4 reports unknown labels, from
-a tpm-utility-apps checkout:
+`Workiva/tpm-utility-apps`, added by tpm-utility-apps#716). That catalog is
+generated from Salesforce Product2 and Solution Hub data. When Step 4 keeps
+reporting unknown labels, refresh the copy in a wk-product-skills checkout and
+open a PR (never during a deck run), with `SK` set to this skill's folder there:
 
 ```bash
 node --input-type=module -e "
@@ -98,7 +104,7 @@ console.log(JSON.stringify({
   _comment: 'Copy of the Initiative Dashboard Solutions catalog (Workiva/tpm-utility-apps apps/initiative-dashboard/src/solutions-catalog.js). Refresh it with the command in reference.md#solutions; do not edit by hand.',
   source: { ...m.SOLUTIONS_CATALOG_SOURCE }, groups: [...m.SOLUTION_GROUPS],
   solutions: m.SOLUTIONS_CATALOG.map((s) => ({ id: s.id, name: s.name, group: s.group })),
-}, null, 1))" > scripts/solutions_catalog.json
+}, null, 1))" > "$SK/scripts/solutions_catalog.json"
 ```
 
 ## Notes file

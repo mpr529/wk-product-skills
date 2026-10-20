@@ -293,7 +293,7 @@ function laneHeader(s, y, lane, count, LANE_H) {
   const w = t.length * 0.058 + 0.24;
   // An L1 lane's Solutions roll up from its capabilities: dashed, like the dashboard.
   // It gets the header room the lane's name leaves (estimated from its text).
-  const nameEnd = GRID.x0 + 0.34 + (lane.eyebrow || '').length * 0.075 + (lane.name || '').length * 0.085 + (lane.key || '').length * 0.08 + 0.4;
+  const nameEnd = GRID.x0 + 0.34 + (lane.eyebrow || '').length * 0.09 + ((lane.name || '').length + (lane.cont ? 8 : 0)) * 0.09 + (lane.key || '').length * 0.08 + 0.4;
   const rollup = lib.solutionPills(lane.solutions, CATALOG, Math.min(GRID.colW * 3, GRID.x1 - w - 0.24 - nameEnd), { shown: 3 });
   if (rollup.length) solutionPillsAt(s, GRID.x1 - w - 0.24 - pillsWidth(rollup), y + LANE_H / 2 - 0.085, rollup, { dashed: true });
   s.addShape(SHAPE.roundRect, { x: GRID.x1 - w - 0.12, y: y + LANE_H / 2 - 0.1, w, h: 0.2, fill: { color: G.lane }, line: { color: G.pillLine, width: 0.75 }, rectRadius: 0.05 });
@@ -305,7 +305,7 @@ function laneHeader(s, y, lane, count, LANE_H) {
 function compactLabel(s, y, rh, row) {
   // One name and "+N" at most: the capability name needs the room more.
   const pills = row.solutions ? lib.solutionPills(row.solutions, CATALOG, 1.35, { shown: 1 }) : [];
-  const pillW = row.pill ? row.pill.text.length * 0.058 + 0.18 : pillsWidth(pills);
+  const pillW = row.pill ? pillsWidth([row.pill]) : pillsWidth(pills);
   let x = GRID.x0 + 0.14;
   if (row.key) {
     s.addText(row.key, { x, y, w: 1.2, h: rh, fontFace: FONT, fontSize: 8.5, bold: true, color: C.foggy, valign: 'middle', margin: 0, ...(row.url ? { hyperlink: { url: row.url } } : {}) });
@@ -333,7 +333,7 @@ function rowLabel(s, y, rh, row) {
   }
   const end = GRID.x0 + GRID.labelW - 0.12;
   let pills = [];
-  let pillW = row.pill ? row.pill.text.length * 0.058 + 0.18 : 0;
+  let pillW = row.pill ? pillsWidth([row.pill]) : 0;
   if (row.solutions && row.solutions.length) {
     // Solutions get what the key and status leave; status gives up room before
     // the pills drop below one name and "+N".
@@ -425,6 +425,22 @@ function legend(s, y, extra, kind = 'milestones') {
   s.addText(`Jira as of ${lib.monthDay(TODAY)}`, { x: SW - MX - 3.7, y, w: 2.3, h: 0.21, fontFace: FONT, fontSize: 8, color: G.mute, align: 'right', valign: 'middle', margin: 0 });
 }
 
+// The Solution Group colours, right of the slide title, for the groups this deck
+// shows. Left off when a long title leaves no room; the speaker notes still
+// explain the pills.
+function solutionKey(s, title) {
+  const used = new Set(Object.values(CATALOG.solutions).map((x) => x.group));
+  const pills = CATALOG.groups.map((g, i) => ({ text: g, group: i })).filter((p) => used.has(p.text));
+  if (!pills.length) return;
+  const label = 'SOLUTION GROUPS';
+  const labelW = label.length * 0.062 + 0.12;
+  const x = SW - MX - labelW - pillsWidth(pills);
+  if (x < MX + Math.min(title.length, 70) * 0.19 + 0.3) return;
+  const y = CONTENT_PAD + (TITLE_H - 0.17) / 2;
+  s.addText(label, { x, y, w: labelW, h: 0.17, fontFace: FONT, fontSize: 7, bold: true, color: G.mute, charSpacing: 1, valign: 'middle', margin: 0 });
+  solutionPillsAt(s, x + labelW, y, pills);
+}
+
 function roadmapSlides(title, lanes, opts = {}) {
   const usable = GRID.bottom - (GRID.top + GRID.headH);
   lanes.forEach((lane) => { if (lane.total === undefined) lane.total = lane.rows.length; });
@@ -432,8 +448,10 @@ function roadmapSlides(title, lanes, opts = {}) {
   const compact = layout.mode === 'compact';
   const laneH = compact ? COMPACT_LANE_H : LANE_H;
   layout.pages.forEach((page, pi) => {
-    const s = darkSlide(pi ? `${title} (cont.)` : title);
+    const pageTitle = pi ? `${title} (cont.)` : title;
+    const s = darkSlide(pageTitle);
     const tagged = lanes.some((l) => (l.solutions || []).length);
+    if (tagged) solutionKey(s, pageTitle);
     header(s, opts.firstLabel || (tagged ? 'INITIATIVE / CAPABILITY  \u00b7  SOLUTIONS' : 'INITIATIVE / CAPABILITY'));
     const nRows = page.reduce((n, l) => n + l.rows.length, 0);
     const fit = (usable - page.length * laneH) / Math.max(1, nRows);
@@ -610,7 +628,8 @@ roadmapSlides(`${data.pillar} — ${data.quarter} roadmap`, [
   ...SPLIT.owned.map((init) => capabilityLane(init)),
   ...SPLIT.hosts.map((init) => capabilityLane(init, { eyebrow: 'UNDER', color: C.lavender })),
 ], {
-  notes: 'Markers sit on their Jira dates: EAP/GA from the date fields, C0 from the description. The orange line is today. A dashed marker with "?" is a date the Jira heading names but does not commit to. Lanes marked UNDER are our L2s that sit under another team\u2019s L1. Pills are the GTM Solutions each capability drives toward (its solution-* Jira labels, set in the Initiative Dashboard); dashed pills on a lane roll them up for the L1.',
+  notes: 'Markers sit on their Jira dates: EAP/GA from the date fields, C0 from the description. The orange line is today. A dashed marker with "?" is a date the Jira heading names but does not commit to. Lanes marked UNDER are our L2s that sit under another team\u2019s L1.' +
+    (Object.keys(CATALOG.solutions).length ? ' Pills are the GTM Solutions each capability drives toward (its solution-* Jira labels, set in the Initiative Dashboard), coloured by Solution Group; dashed pills on a lane roll them up for the L1.' : ''),
 });
 
 const COMMIT = lib.commitmentLanes(ASKS, new Set());

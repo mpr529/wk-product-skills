@@ -209,6 +209,7 @@ class GuardsTest(unittest.TestCase):
             for i in data["initiatives"]])), today=datetime.date(2026, 10, 19))
         shipped = next(c for c in out["initiatives"][0]["capabilities"] if c["key"] == "TPMO-SHIPPED")
         self.assertEqual(shipped["status"], "Done")
+        self.assertEqual(shipped["solutions"], [], "a released L2 is read for Solutions like any other")
         kinds = [(c["kind"], c["key"]) for c in out["changes"]]
         self.assertIn(("RELEASED", "TPMO-SHIPPED"), kinds)
         self.assertNotIn(("REMOVED", "TPMO-SHIPPED"), kinds)
@@ -234,21 +235,65 @@ class GuardsTest(unittest.TestCase):
         self.assertNotIn("TPMO-OLD", [c["key"] for i in out["initiatives"] for c in i["capabilities"]])
 
 
-class CliTest(unittest.TestCase):
-    def test_writes_roadmap_data_and_warns_on_untagged_capabilities(self):
+class LabelsFetchTest(unittest.TestCase):
+    def test_fetched_without_labels_is_not_untagged(self):
         data = load_plan()
+        raw = raw_for(data)
+        first = raw["initiatives"][0]["capabilities"][0]
+        first["fields"]["labels"] = []
+        out = build_roadmap.build(data, raw, today=datetime.date(2026, 10, 19), catalog=CATALOG)
+        keys = [c["key"] for i in data["initiatives"] for c in i["capabilities"]]
+        self.assertEqual(set(out["labels_unfetched"]), set(keys) - {first["key"]})
+
+    def test_released_capability_gets_its_solutions(self):
+        data = load_plan()
+        init = data["initiatives"][0]
+        data.setdefault("excluded", {}).setdefault("capabilities_by_status", []).append(
+            {"initiative": init["key"], "key": "TPMO-SHIPPED", "name": "Shipped", "status": "Done"})
+        raw = raw_for(data)
+        raw["initiatives"][0]["capabilities"].append({"key": "TPMO-SHIPPED", "fields": {
+            "summary": "Shipped", "status": {"name": "Done"}, "description": "", "customfield_39725": "2026-10-09",
+            "labels": ["solution-carbon"]}})
+        out = build_roadmap.build(data, raw, today=datetime.date(2026, 10, 19), catalog=CATALOG)
+        shipped = next(c for c in out["initiatives"][0]["capabilities"] if c["key"] == "TPMO-SHIPPED")
+        self.assertEqual(shipped["solutions"], ["carbon"])
+        self.assertIn("carbon", out["initiatives"][0]["solutions"])
+
+
+class CliTest(unittest.TestCase):
+    def run_cli(self, data, raw):
         with tempfile.TemporaryDirectory() as d:
             paths = {n: os.path.join(d, n) for n in ("pillar_data.json", "jira_raw.json", "roadmap_data.json")}
-            json.dump(data, open(paths["pillar_data.json"], "w"))
-            json.dump(raw_for(data), open(paths["jira_raw.json"], "w"))
+            with open(paths["pillar_data.json"], "w") as f:
+                json.dump(data, f)
+            with open(paths["jira_raw.json"], "w") as f:
+                json.dump(raw, f)
             run = subprocess.run(
                 [sys.executable, os.path.join(SCRIPTS, "build_roadmap.py"), paths["pillar_data.json"], paths["jira_raw.json"], paths["roadmap_data.json"], "--today", "2026-10-19"],
                 capture_output=True, text=True,
             )
             self.assertEqual(run.returncode, 0, run.stderr)
-            self.assertIn("warning: no Solutions on", run.stderr)
-            out = json.load(open(paths["roadmap_data.json"]))
-            self.assertEqual(out["today"], "2026-10-19")
+            with open(paths["roadmap_data.json"]) as f:
+                return run.stderr, json.load(f)
+
+    def test_tells_unfetched_labels_apart_from_untagged(self):
+        data = load_plan()
+        stderr, _ = self.run_cli(data, raw_for(data))
+        self.assertIn("fetched without `labels`", stderr)
+        self.assertNotIn("warning: no Solutions on", stderr)
+        keys = [c["key"] for i in data["initiatives"] for c in i["capabilities"]]
+        stderr, _ = self.run_cli(data, raw_for(data, labels={k: [] for k in keys}))
+        self.assertIn("warning: no Solutions on", stderr)
+        self.assertIn("no capability is tagged yet", stderr)
+        self.assertNotIn("fetched without `labels`", stderr)
+
+    def test_writes_roadmap_data(self):
+        data = load_plan()
+        keys = [c["key"] for i in data["initiatives"] for c in i["capabilities"]]
+        stderr, out = self.run_cli(data, raw_for(data, labels={keys[0]: ["solution-sec-reporting"]}))
+        self.assertEqual(out["today"], "2026-10-19")
+        self.assertIn("1 tagged with Solutions", stderr)
+        self.assertEqual(out["solution_catalog"]["solutions"]["sec-reporting"]["name"], "SEC Reporting")
 
 
 if __name__ == "__main__":

@@ -198,6 +198,13 @@ test('solutionPills: nothing to show, unknown ids, and no room', () => {
   assert.deepStrictEqual(lib.solutionPills(['carbon'], CATALOG, 0.1), []);
 });
 
+test('solutionPills: shown sets how many names a row or lane may show', () => {
+  const four = ['carbon', 'sec-reporting', 'audit-management', 'sustainability-reporting'];
+  assert.deepStrictEqual(texts(lib.solutionPills(four, CATALOG, 6, { shown: 3 })), ['Carbon', 'SEC Reporting', 'Audit Management', 'Sustainability Reporting']);
+  assert.deepStrictEqual(texts(lib.solutionPills(four, CATALOG, 1.35, { shown: 1 })), ['Carbon', '+3']);
+  assert.deepStrictEqual(texts(lib.solutionPills(['audit-management', 'sec-reporting', 'carbon'], CATALOG, 1.35, { shown: 1 })), ['Audit Manageme\u2026', '+2']);
+});
+
 test('shorten: adds an ellipsis only when cutting', () => {
   assert.strictEqual(lib.shorten('Carbon', 6), 'Carbon');
   assert.strictEqual(lib.shorten('Sustainability', 8), 'Sustain\u2026');
