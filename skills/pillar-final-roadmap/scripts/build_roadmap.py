@@ -223,7 +223,17 @@ def capabilities(data):
 
 
 def _ask_id(ask):
-    return ask.get("key") or "row %s" % ask.get("row")
+    """Identity for matching an ask across two versions of the sheet: its ticket,
+    or else who asked, for which L2, and what. Never the row: rows move."""
+    if ask.get("key"):
+        return ask["key"]
+    text = " ".join(str(ask.get("ask") or "").lower().split())[:80]
+    return "%s|%s|%s" % (ask.get("asking_pillar") or "", str(ask.get("l2_key") or "").upper(), text)
+
+
+def _ask_label(ask):
+    """How an ask is named on the slide: its ticket, else its L2, else its row."""
+    return ask.get("key") or ask.get("l2_key") or "row %s" % ask.get("row")
 
 
 # What the What changed slide is for: only changes leadership acts on, each
@@ -309,37 +319,43 @@ def diff(baseline, current, year):
                 add("STATUS", MINOR, key, cap["name"], text, "Jira")
 
     if "asks" in baseline:
-        changes += ask_diff(baseline.get("asks"), current.get("asks"), year, "Asks list")
+        for direction in ("inbound", "outbound"):
+            changes += ask_diff(baseline.get("asks"), current.get("asks"), year, "Asks list", direction)
     return _sorted(changes)
 
 
-def ask_diff(old, new, year, source):
-    """Ask changes between two asks blocks (inbound: what other pillars need from
-    us), graded like the roadmap diff. New commitments are one line per pillar."""
+def ask_diff(old, new, year, source, direction="inbound"):
+    """Ask changes between two asks blocks, graded like the roadmap diff:
+    `inbound` is what other pillars need from us, `outbound` what we need from
+    them. New commitments are one line per pillar."""
     fmt = lambda iso: _fmt(iso, year)
     changes = []
-    old_asks = {_ask_id(a): a for a in (old or {}).get("inbound", [])}
-    new_asks = {_ask_id(a): a for a in (new or {}).get("inbound", [])}
+    old_asks = {_ask_id(a): a for a in (old or {}).get(direction, [])}
+    new_asks = {_ask_id(a): a for a in (new or {}).get(direction, [])}
+    # Who the ask is with: the asking pillar, or for our own asks the pillar we asked.
+    party = (lambda a: a.get("asking_pillar")) if direction == "inbound" else (
+        lambda a: "We need from %s" % a.get("dependent_pillar"))
     grouped = {}
 
     def ask_change(ask, kind, grade, text):
-        name = "%s · %s" % (ask.get("asking_pillar"), short_ask(ask.get("ask")))
+        name = "%s · %s" % (party(ask), short_ask(ask.get("ask")))
         if kind == "COMMITTED":
             # New commitments are one line per asking pillar: the slide says
             # what we took on and by when, not each ticket's history.
-            group = (kind, grade, ask.get("asking_pillar"), None, None)
-            entry = grouped.setdefault(group, {"keys": [], "names": [], "needs": [], "l2s": [],
-                                               "group_name": ask.get("asking_pillar")})
-            entry["keys"].append(_ask_id(ask))
+            group = (kind, grade, party(ask), None, None)
+            entry = grouped.setdefault(group, {"keys": [], "names": [], "needs": [], "l2s": [], "texts": [],
+                                               "group_name": party(ask)})
+            entry["texts"].append(text)
+            entry["keys"].append(_ask_label(ask))
             entry["names"].append(name)
             entry["needs"].append(ask.get("need_by"))
             if ask.get("l2_name") and ask["l2_name"] not in entry["l2s"]:
                 entry["l2s"].append(ask["l2_name"])
             return
-        group = (kind, grade, ask.get("asking_pillar"), ask.get("l2_key"), text)
+        group = (kind, grade, party(ask), ask.get("l2_key"), text)
         entry = grouped.setdefault(group, {"keys": [], "names": [], "group_name": "%s · %s" % (
-            ask.get("asking_pillar"), ask.get("l2_name") or ask.get("l2_key") or "asks")})
-        entry["keys"].append(_ask_id(ask))
+            party(ask), ask.get("l2_name") or ask.get("l2_key") or "asks")})
+        entry["keys"].append(_ask_label(ask))
         entry["names"].append(name)
 
     committed = lambda a: (a or {}).get("status") == "Committed"
@@ -375,6 +391,8 @@ def ask_diff(old, new, year, source):
             when = ("need-by %s" % fmt(dated[0]) if dated[0] == dated[-1]
                     else "need-by %s – %s" % (fmt(dated[0]), fmt(dated[-1]))) if dated else "no need-by dates"
             text = "Now committed, %s%s" % (when, "; %d undated" % undated if dated and undated else "")
+            if len(entry["texts"]) == 1:
+                text = entry["texts"][0]  # one ask: say what it moved from
             if len(entry["names"]) > 1:
                 entry["group_name"] = "%s · %d asks for %s" % (pillar, len(entry["names"]), ", ".join(entry["l2s"]))
         name = entry["names"][0] if len(entry["names"]) == 1 else entry["group_name"]
@@ -528,8 +546,9 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=N
             # The asks sheet as it was on the plan date (a Version history copy),
             # against today's: the change list the slide is anchored on.
             source = "Asks list, %s version vs today" % _fmt(since, year)
-            for c in ask_diff((plan_asks or {}).get("asks"), out.get("asks"), year, source):
-                candidates.append(dict(c, id=_candidate_id(c["kind"], c["key"], "asks")))
+            for direction in ("inbound", "outbound"):
+                for c in ask_diff((plan_asks or {}).get("asks"), out.get("asks"), year, source, direction):
+                    candidates.append(dict(c, id=_candidate_id(c["kind"], c["key"], "asks")))
         else:
             candidates += ask_candidates(out, since, year, today)
     if baseline is not None:

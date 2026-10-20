@@ -399,7 +399,8 @@ class ChangeCandidatesTest(unittest.TestCase):
         out = build_roadmap.build(self.data, raw_for(self.data), since="2026-10-12", plan_asks=plan_asks,
                                   today=datetime.date(2026, 10, 19), catalog=CATALOG)
         got = {(x["kind"], x["key"]): x for x in out["change_candidates"]}
-        self.assertEqual(got[("COMMITTED", "A-1")]["text"], "Now committed, need-by Dec 15")
+        self.assertEqual(got[("COMMITTED", "A-1")]["text"], "In Discussion → Committed, need-by Dec 15",
+                         "a single ask says what it moved from")
         self.assertEqual(got[("DROPPED", "A-2")]["grade"], "critical")
         self.assertEqual(got[("NEED-BY MOVED", "A-3")]["text"], "Need-by Nov 1 → Dec 1")
         self.assertEqual(got[("ASK", "A-4")]["text"], "New ask, In Discussion")
@@ -408,6 +409,29 @@ class ChangeCandidatesTest(unittest.TestCase):
         self.assertEqual(got[("COMMITTED", "A-1")]["id"], "committed-a-1-asks")
         self.assertFalse(any("(today)" in x["source"] for x in out["change_candidates"]),
                          "with the plan-date copy there is no today-only fallback")
+
+    def test_our_own_asks_of_other_pillars_are_compared_too(self):
+        mine = lambda status: {"key": "INFSYS-1", "row": 7, "asking_pillar": "Data Foundation",
+                               "dependent_pillar": "Platform Operations", "status": status, "need_by": None,
+                               "ask": "Upgrade ironcore to 2.0.1"}
+        self.data["asks"] = {"inbound": [], "outbound": [mine("Committed")]}
+        out = build_roadmap.build(self.data, raw_for(self.data), since="2026-10-16",
+                                  plan_asks={"asks": {"inbound": [], "outbound": [mine("In Discussion")]}},
+                                  today=datetime.date(2026, 10, 20), catalog=CATALOG)
+        (c,) = [x for x in out["change_candidates"] if x["key"] == "INFSYS-1"]
+        self.assertEqual((c["kind"], c["name"], c["text"]),
+                         ("COMMITTED", "We need from Platform Operations · Upgrade ironcore to 2.0.1",
+                          "In Discussion → Committed, no need-by date"))
+
+    def test_an_ask_without_a_ticket_is_matched_by_content_not_row(self):
+        row = lambda n: {"key": None, "row": n, "asking_pillar": "Financial Reporting", "l2_key": "TPMO-33",
+                         "status": "Committed", "need_by": None, "ask": "This, as well as the other MER L2s"}
+        self.data["asks"] = {"inbound": [row(6)], "outbound": []}
+        out = build_roadmap.build(self.data, raw_for(self.data), since="2026-10-16",
+                                  plan_asks={"asks": {"inbound": [row(8)], "outbound": []}},
+                                  today=datetime.date(2026, 10, 20), catalog=CATALOG)
+        self.assertEqual([x for x in out["change_candidates"] if "Asks list" in x["source"]], [],
+                         "the same ask on another row is not dropped and re-added")
 
     def test_the_plan_snapshot_does_not_repeat_ask_changes(self):
         ask = {"key": "A-1", "row": 1, "asking_pillar": "Frameworks", "status": "Committed", "need_by": "2026-12-15", "ask": "Do A"}
