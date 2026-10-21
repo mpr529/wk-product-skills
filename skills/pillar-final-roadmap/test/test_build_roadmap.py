@@ -542,5 +542,37 @@ class CliTest(unittest.TestCase):
         self.assertEqual(out["solution_catalog"]["solutions"]["sec-reporting"]["name"], "SEC Reporting")
 
 
+class CapabilityGroupTest(unittest.TestCase):
+    @staticmethod
+    def issue(description):
+        return {"key": "TPMO-1", "fields": {"description": description}}
+
+    def test_reads_first_line_of_the_section(self):
+        got = build_roadmap.capability_group(self.issue("h2. Scope\nx\nh2. Capability Group\n  * Agentic   Filings. \nmore\nh2. Engineering Lead\nA"))
+        self.assertEqual(got, {"label": "Agentic Filings", "key": "agentic filings"})
+
+    def test_no_group_when_missing_blank_or_placeholder(self):
+        for desc in (None, "", "h2. Scope\nx", "h2. Capability Group\n\nh2. Engineering Lead\nA",
+                     "h2. Capability Group\nN/A", "h2. Capability Group\nTBD.", "h2. Capability Group\n[Optional hint]"):
+            self.assertIsNone(build_roadmap.capability_group(self.issue(desc)), desc)
+        self.assertIsNone(build_roadmap.capability_group(None))
+
+    def test_label_is_capped_and_match_ignores_case(self):
+        got = build_roadmap.capability_group(self.issue("h2. Capability Group\n" + "A" * 80))
+        self.assertEqual(len(got["label"]), 60)
+        a = build_roadmap.capability_group(self.issue("h2. Capability Group\nAgentic Filings"))
+        b = build_roadmap.capability_group(self.issue("h2. Capability Group\nagentic filings"))
+        self.assertEqual(a["key"], b["key"])
+
+    def test_build_sets_group_on_each_capability(self):
+        data = load_plan()
+        cap = data["initiatives"][0]["capabilities"][0]
+        raw = {"initiatives": [{"key": data["initiatives"][0]["key"], "capabilities": [
+            {"key": cap["key"], "fields": {"labels": [], "description": "h2. Capability Group\nShared Feature"}}]}]}
+        out = build_roadmap.build(data, raw, catalog=CATALOG, today=datetime.date(2026, 10, 19))
+        self.assertEqual(out["initiatives"][0]["capabilities"][0]["group"]["label"], "Shared Feature")
+        self.assertIsNone(out["initiatives"][0]["capabilities"][1]["group"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -356,13 +356,20 @@ function rowLabel(s, y, rh, row) {
   else if (pills.length) solutionPillsAt(s, x, my + 0.005, pills);
 }
 
-function drawRow(s, y, rh, row, notesOnPage) {
+function drawRow(s, y, rh, row, notesOnPage, run = '') {
   s.addShape(SHAPE.rect, { x: GRID.x0, y, w: GRID.x1 - GRID.x0, h: rh, fill: { color: C.darkMatter }, line: { color: G.line, width: 0.5 } });
   WIN.months.forEach((m, i) => {
     if (m.current) s.addShape(SHAPE.rect, { x: GRID.gridX + i * GRID.colW, y, w: GRID.colW, h: rh, fill: { color: G.now, transparency: 40 }, line: { color: G.now, transparency: 40 } });
   });
   gridLines(s, y, rh);
   rowLabel(s, y, rh, row);
+  // Capability Group: a tone bar down the row's left edge. Adjacent members join
+  // into one spine; the ends and a lone member are inset so runs read apart.
+  if (row.group) {
+    const inset = run === 'solo' ? 0.05 : run === 'start' ? 0.05 : 0;
+    const inset2 = run === 'solo' || run === 'end' ? 0.05 : 0;
+    s.addShape(SHAPE.rect, { x: GRID.x0, y: y + inset, w: 0.07, h: rh - inset - inset2, fill: { color: lib.groupTone(row.group.key) }, line: { color: lib.groupTone(row.group.key), width: 0 } });
+  }
 
   const my = y + rh / 2 - 0.105;
   const placed = lib.placeMarkers(row.marks || [], WIN, { gridX: GRID.gridX, colW: GRID.colW, edge: GRID.edge, gap: GRID.gap });
@@ -447,6 +454,26 @@ function solutionKey(s, title) {
   solutionPillsAt(s, x + labelW, y, pills);
 }
 
+// The Capability Groups on this slide, one tone swatch and name each, under the
+// milestone legend. Nothing is drawn when no row on the slide has a group.
+function groupKey(s, y, page) {
+  const seen = new Map();
+  page.forEach((lane) => lane.rows.forEach((r) => {
+    if (r.group && !seen.has(r.group.key)) seen.set(r.group.key, r.group.label);
+  }));
+  if (!seen.size) return;
+  let x = MX;
+  s.addText('CAPABILITY GROUPS', { x, y, w: 1.35, h: 0.21, fontFace: FONT, fontSize: 7, bold: true, color: G.mute, charSpacing: 1, valign: 'middle', margin: 0 });
+  x += 1.4;
+  seen.forEach((label, key) => {
+    const w = label.length * 0.056 + 0.3;
+    if (x + w > SW - MX) return;
+    s.addShape(SHAPE.rect, { x, y: y + 0.045, w: 0.07, h: 0.12, fill: { color: lib.groupTone(key) }, line: { color: lib.groupTone(key), width: 0 } });
+    s.addText(label, { x: x + 0.12, y, w: w - 0.1, h: 0.21, fontFace: FONT, fontSize: 8, color: G.mute, valign: 'middle', margin: 0, wrap: false });
+    x += w + 0.12;
+  });
+}
+
 function roadmapSlides(title, lanes, opts = {}) {
   const usable = GRID.bottom - (GRID.top + GRID.headH);
   lanes.forEach((lane) => { if (lane.total === undefined) lane.total = lane.rows.length; });
@@ -468,17 +495,20 @@ function roadmapSlides(title, lanes, opts = {}) {
     page.forEach((lane) => {
       laneHeader(s, y, lane, lane.total || lane.rows.length, laneH);
       y += laneH;
-      lane.rows.forEach((row) => {
+      const runs = lib.groupRuns(lane.rows);
+      lane.rows.forEach((row, ri) => {
         if ((row.marks || []).some((m) => m.tentative)) tentative = true;
         // Pills shorten names and fold the rest into "+N"; the notes keep them whole.
         if (row.solutions && row.solutions.length) overflowNotes.push(`${row.key} Solutions: ${solutionNames(row.solutions).join('; ')}`);
-        drawRow(s, y, rh, row, overflowNotes);
+        if (row.group) overflowNotes.push(`${row.key} Capability Group: ${row.group.label}`);
+        drawRow(s, y, rh, row, overflowNotes, runs[ri]);
         y += rh;
       });
     });
     const extra = (opts.legendExtra || []).slice();
     if (tentative) extra.unshift({ text: 'C0?', style: MARK.C0, label: 'Tentative in Jira', opts: { dashed: true } });
     legend(s, y + 0.12, extra, opts.legend);
+    groupKey(s, y + 0.12 + 0.26, page);
     const notes = [opts.notes, ...overflowNotes].filter(Boolean).join('\n');
     if (notes) s.addNotes(notes);
   });
@@ -504,7 +534,7 @@ function capabilityRow(cap) {
   const note = lib.noteFor(NOTES, cap.key);
   return {
     key: cap.key, url: cap.url, name: cap.name, meta: cap.status,
-    solutions: cap.solutions || [],
+    solutions: cap.solutions || [], group: cap.group || null,
     marks, later, note: note ? noteText(note) : null,
   };
 }
@@ -512,7 +542,7 @@ function capabilityRow(cap) {
 function capabilityLane(init, extra = {}) {
   return {
     name: init.name, key: init.key, url: init.url, color: A4label(init.color), unit: ['capability', 'capabilities'],
-    rows: init.capabilities.map(capabilityRow), total: init.capabilities.length, solutions: init.solutions || [], ...extra,
+    rows: lib.clusterByGroup(init.capabilities.map(capabilityRow)), total: init.capabilities.length, solutions: init.solutions || [], ...extra,
   };
 }
 

@@ -143,3 +143,21 @@ test('tentative Later marker keeps the question mark on the slide', { skip: skip
   const all = slides.flatMap(texts).map((t) => t.replace(/&apos;/g, "'"));
   assert.ok(all.some((t) => t.includes('GA?') && t.includes("Mar '27")), `expected tentative Later, got ${all.filter((t) => t.includes('GA')).join('|')}`);
 });
+
+test('Capability Group rows get a key naming each group, and the notes name it', { skip: skip() }, () => {
+  const { data, slides, notes } = render((d) => {
+    const caps = d.initiatives[0].capabilities;
+    caps[0].group = { label: 'Shared Feature', key: 'shared feature' };
+    caps[2].group = { label: 'Shared Feature', key: 'shared feature' };
+  });
+  const all = slides.flatMap(texts);
+  assert.ok(all.includes('CAPABILITY GROUPS') && all.includes('Shared Feature'), 'group key');
+  assert.ok(notes.flatMap(texts).some((t) => t.includes(`${data.initiatives[0].capabilities[0].key} Capability Group: Shared Feature`)));
+  const sameLane = slides.find((x) => texts(x).includes(data.initiatives[0].capabilities[0].key));
+  assert.ok(sameLane);
+});
+
+test('no Capability Group key when no row has a group', { skip: skip() }, () => {
+  const { slides } = render();
+  assert.ok(!slides.flatMap(texts).includes('CAPABILITY GROUPS'));
+});

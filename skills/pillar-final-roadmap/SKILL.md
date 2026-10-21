@@ -208,6 +208,9 @@ neither render is possible, say the visual pass was skipped. Check:
   Solution pills where it is tagged; a lane with tagged L2s shows the dashed
   rollup. When Step 4 said nothing is tagged yet, tell the user the deck shows
   no Solutions until owners tag them, rather than adding any yourself.
+- Capability Group members sit together, each row has the tone bar, and the
+  CAPABILITY GROUPS key names every group on the slide (none when no L2 has a
+  group).
 - Markers sit in the month of their date; same-day markers sit side by side.
 - The current month is highlighted and the orange Today line is inside it.
 - Names and notes end in "…" rather than wrapping into the next row; a pillar

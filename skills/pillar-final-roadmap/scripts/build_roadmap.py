@@ -144,6 +144,28 @@ def tentative_milestones(issue, slots, year, quarter_start=None):
 
 DONE_STATUSES = ("Done", "Closed")
 
+# Capability Group: an optional short name shared by L2s that build on each
+# other, read from the description the way the Initiative Dashboard reads it
+# (first line of the `Capability Group` section, bullet and trailing
+# punctuation stripped, case-insensitive match, placeholders mean no group).
+GROUP_MAX_LENGTH = 60
+GROUP_SENTINELS = {"n/a", "na", "none", "not applicable", "tbd", "tba", "unknown", "-", "\u2013", "\u2014", "?"}
+
+
+def capability_group(issue):
+    """{"label", "key"} for the L2's Capability Group, or None when it has none."""
+    if not issue:
+        return None
+    _, sections = parse_jira.split_sections(parse_jira._description_of(issue))
+    body = sections.get(parse_jira.normalize_heading("Capability Group")) or ""
+    line = next((l for l in (re.sub(r"\s+", " ", l).strip() for l in body.split("\n")) if l), "")
+    bare = re.sub(r"[\s.,;:!]+$", "", re.sub(r"^(?:[\u2022*#\u00b7-]+|\d+[.)])\s+", "", line))
+    if not bare or bare.lower() in GROUP_SENTINELS:
+        return None
+    if bare.startswith("[") and "|" not in bare:
+        return None
+    return {"label": bare[:GROUP_MAX_LENGTH].strip(), "key": bare.lower()}
+
 
 def quarter_start_of(data):
     year, q = parse_jira.parse_quarter(data.get("quarter"))
@@ -523,6 +545,7 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=N
                 warn("%s has %s, not in solutions_catalog.json — refresh the catalog (reference.md#solutions)"
                      % (cap["key"], ", ".join(unknown)))
             used.update(cap["solutions"])
+            cap["group"] = capability_group(issue)
             cap["tentative"] = (
                 tentative_milestones(issue, cap.get("milestones") or {}, year, quarter_start)
                 if issue else {})

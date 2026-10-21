@@ -108,6 +108,25 @@ console.log(JSON.stringify({
 }, null, 1))" > "$SK/scripts/solutions_catalog.json"
 ```
 
+## Capability Groups
+
+An L2 can name a **Capability Group** in its description (`h2. Capability Group`,
+first line, up to 60 characters), shared by L2s that build on each other to
+deliver one feature. It is optional: missing, blank or a placeholder (`N/A`,
+`TBD`, `None`, an unedited `[...]` hint) means no group. The reading rules match
+the Initiative Dashboard's, and matching ignores case and a leading bullet.
+
+On the roadmap, members of a group are gathered together inside their lane
+(anchored where the first member was), and each row carries a **tone bar** down
+its left edge. Adjacent members join into one spine; a lone member or the end of
+a run is inset. The tone is one of 8, picked from the group name the way the
+dashboard picks it, so a group has the same colour in both. A **CAPABILITY
+GROUPS** key under the legend names each group on that slide, and the speaker
+notes list every row's group, so the colour is never the only signal. Nothing is
+drawn when no L2 has a group. `build_roadmap.py` reads the group
+(`capability_group`) into each capability's `group`; `roadmap-lib.js` does the
+clustering, runs and tones.
+
 ## Notes file
 
 `roadmap_notes.json`, optional:

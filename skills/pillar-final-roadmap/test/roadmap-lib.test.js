@@ -309,3 +309,30 @@ test('shorten: adds an ellipsis only when cutting', () => {
   assert.strictEqual(lib.shorten('Carbon', 6), 'Carbon');
   assert.strictEqual(lib.shorten('Sustainability', 8), 'Sustain\u2026');
 });
+
+test('Capability Group members cluster at the first member and keep their order', () => {
+  const g = (label) => ({ label, key: label.toLowerCase() });
+  const rows = [
+    { key: 'A', group: g('Filings') }, { key: 'B' }, { key: 'C', group: g('Tagging') },
+    { key: 'D', group: g('Filings') }, { key: 'E' }, { key: 'F', group: g('Tagging') },
+  ];
+  assert.deepStrictEqual(lib.clusterByGroup(rows).map((r) => r.key), ['A', 'D', 'B', 'C', 'F', 'E']);
+  const plain = [{ key: 'X' }, { key: 'Y' }];
+  assert.deepStrictEqual(lib.clusterByGroup(plain).map((r) => r.key), ['X', 'Y']);
+});
+
+test('group runs mark solo, start, middle and end; ungrouped rows are blank', () => {
+  const k = (key) => ({ group: key ? { label: key, key } : null });
+  assert.deepStrictEqual(lib.groupRuns([k('a'), k('a'), k('a'), k(''), k('b'), k('a')]), ['start', 'middle', 'end', '', 'solo', 'solo']);
+  assert.deepStrictEqual(lib.groupRuns([]), []);
+});
+
+test('group tone is stable, case-folded by key, and within the 8-tone palette', () => {
+  assert.strictEqual(lib.GROUP_TONES.length, 8);
+  assert.strictEqual(lib.groupToneIndex('agentic filings'), lib.groupToneIndex('agentic filings'));
+  ['a', 'b', 'agentic filings', 'sustainability intelligent projects eap'].forEach((key) => {
+    const i = lib.groupToneIndex(key);
+    assert.ok(i >= 0 && i < 8, key);
+    assert.strictEqual(lib.groupTone(key), lib.GROUP_TONES[i]);
+  });
+});

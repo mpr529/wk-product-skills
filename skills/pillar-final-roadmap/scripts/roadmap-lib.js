@@ -281,6 +281,54 @@ function shortAsk(text) {
   return t;
 }
 
+// Capability Group, as the Initiative Dashboard draws it: members of a group sit
+// together (anchored where the first member was, ungrouped rows keep their
+// order), each group gets one of 8 tones by an FNV-1a hash of its name, and a
+// run of adjacent members knows its position (solo/start/middle/end).
+const GROUP_TONES = ['7EA2FF', '4FC7BB', 'A593FF', 'F0A84A', 'A6B1C7', '5FD39C', 'F07AB8', '5CC0EC'];
+
+function groupToneIndex(key) {
+  let h = 0x811c9dc5;
+  for (const ch of String(key || '')) {
+    h ^= ch.charCodeAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h % GROUP_TONES.length;
+}
+
+const groupTone = (key) => GROUP_TONES[groupToneIndex(key)];
+const groupKeyOf = (row) => (row && row.group && row.group.key) || '';
+
+function clusterByGroup(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  const members = new Map();
+  list.forEach((r) => {
+    const k = groupKeyOf(r);
+    if (k) members.set(k, (members.get(k) || []).concat([r]));
+  });
+  if (!members.size) return list.slice();
+  const out = [];
+  const emitted = new Set();
+  list.forEach((r) => {
+    const k = groupKeyOf(r);
+    if (!k) return out.push(r);
+    if (emitted.has(k)) return;
+    emitted.add(k);
+    members.get(k).forEach((m) => out.push(m));
+  });
+  return out;
+}
+
+function groupRuns(rows) {
+  const keys = (rows || []).map(groupKeyOf);
+  return keys.map((k, i) => {
+    if (!k) return '';
+    const prev = i > 0 && keys[i - 1] === k;
+    const next = i < keys.length - 1 && keys[i + 1] === k;
+    return prev && next ? 'middle' : prev ? 'end' : next ? 'start' : 'solo';
+  });
+}
+
 function chunk(list, size) {
   const out = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
@@ -320,6 +368,11 @@ module.exports = {
   roadmapLayout,
   shortAsk,
   chunk,
+  GROUP_TONES,
+  groupToneIndex,
+  groupTone,
+  clusterByGroup,
+  groupRuns,
   noteFor,
   monthDay,
   laterLabel,
