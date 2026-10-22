@@ -70,12 +70,12 @@ plugins:
       - skills/amplitude-planning
       - skills/amplitude-analysis
 
-  # ai-quality:
-  #   name: AI quality
-  #   description: Design, evaluate, and launch trustworthy Workiva AI product experiences using appropriate quality and readiness practices.
-  #
-  #   skills:
-  #     # - skills/ai-quality
+  ai-quality:
+    name: AI quality
+    description: Design, evaluate, and launch trustworthy Workiva AI product experiences using appropriate quality and readiness practices.
+
+    skills:
+      - skills/ai-quality
 
   # product-operations:
   #   name: Product operations
