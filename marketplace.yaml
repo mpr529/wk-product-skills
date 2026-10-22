@@ -1,21 +1,19 @@
 version: 1
 
-# Skill paths stay commented until they are ready to publish.
-# Uncomment a path to include that skill in the Marketplace.
-
 # Category plugins stay commented until at least one skill is ready to publish.
 # Active plugins with an empty skills list would still appear as empty plugins in the Marketplace.
+# Uncomment a skill path when that skill is ready to include in the Marketplace.
 
 plugins:
-  # planning:
-  #   name: Planning
-  #   description: Frame opportunities, define problems and solutions, build the business case, and create the core artifacts that guide product work.
-  #
-  #   skills:
-  #     # - skills/framing-slide
-  #     # - skills/opportunity-proposal
-  #     # - skills/product-brief
-  #     # - skills/data-classification
+  planning:
+    name: Planning
+    description: Frame opportunities, define problems and solutions, build the business case, and create the core artifacts that guide product work.
+
+    skills:
+      - skills/framing-slide
+      - skills/opportunity-proposal
+      - skills/product-brief
+      - skills/data-classification
 
   # context:
   #   name: Context
