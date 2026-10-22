@@ -61,14 +61,14 @@ plugins:
   #   skills:
   #     # Future: visual design and visual quality review
 
-  # measurement:
-  #   name: Measurement
-  #   description: Define success and adoption measures, plan product analytics instrumentation, and interpret results after launch.
-  #
-  #   skills:
-  #     # - skills/product-adoption
-  #     # - skills/amplitude-planning
-  #     # - skills/amplitude-analysis
+  measurement:
+    name: Measurement
+    description: Define success and adoption measures, plan product analytics instrumentation, and interpret results after launch.
+
+    skills:
+      - skills/product-adoption
+      - skills/amplitude-planning
+      - skills/amplitude-analysis
 
   # ai-quality:
   #   name: AI quality
