@@ -77,13 +77,13 @@ plugins:
     skills:
       - skills/ai-quality
 
-  # product-operations:
-  #   name: Product operations
-  #   description: Manage product workflow, project context, Jira structure, status, and progression through the PDLC.
-  #
-  #   skills:
-  #     # Future: Jira hierarchy, project status, project progression
-  #     # - .cursor/skills/transcript-bug-documentation
+  product-operations:
+    name: Product operations
+    description: Manage product workflow, project context, Jira structure, status, and progression through the PDLC.
+
+    skills:
+      # Future: Jira hierarchy, project status, project progression
+      - .cursor/skills/transcript-bug-documentation
 
   # delivery-launch:
   #   name: Delivery & launch
