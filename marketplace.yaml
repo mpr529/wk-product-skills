@@ -23,13 +23,13 @@ plugins:
       # Future: prior work and project references
       - skills/evidence-review
 
-  # research:
-  #   name: Research
-  #   description: Plan and conduct product discovery, synthesize customer evidence, and apply Jobs-to-be-Done and outcome-based methods.
-  #
-  #   skills:
-  #     # - skills/product-discovery
-  #     # - skills/jtbd
+  research:
+    name: Research
+    description: Plan and conduct product discovery, synthesize customer evidence, and apply Jobs-to-be-Done and outcome-based methods.
+
+    skills:
+      - skills/product-discovery
+      - skills/jtbd
 
   # content:
   #   name: Content design
