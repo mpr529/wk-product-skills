@@ -15,13 +15,13 @@ plugins:
       - skills/product-brief
       - skills/data-classification
 
-  context:
-    name: Context
-    description: Gather, assess, and maintain the evidence, references, and prior work needed to make grounded product decisions.
-
-    skills:
-      # Future: prior work and project references
-      - skills/evidence-review
+  # context:
+  #   name: Context
+  #   description: Gather, assess, and maintain the evidence, references, and prior work needed to make grounded product decisions.
+  #
+  #   skills:
+  #     # Future: prior work and project references
+  #     # evidence-review lives under Research
 
   research:
     name: Research
@@ -30,6 +30,7 @@ plugins:
     skills:
       - skills/product-discovery
       - skills/jtbd
+      - skills/evidence-review
 
   # content:
   #   name: Content design
