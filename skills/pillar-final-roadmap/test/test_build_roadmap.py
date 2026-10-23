@@ -486,16 +486,55 @@ class ChangeCandidatesTest(unittest.TestCase):
         self.assertEqual((out["change_candidates"], out["changes_since"]), ([], None))
 
 
+class PlatformTest(unittest.TestCase):
+    def setUp(self):
+        self.data = load_plan()
+        self.keys = [c["key"] for i in self.data["initiatives"] for c in i["capabilities"]]
+
+    def build(self, labels, catalog=CATALOG):
+        warnings = []
+        out = build_roadmap.build(self.data, raw_for(self.data, labels=labels), today=datetime.date(2026, 10, 19),
+                                  warn=warnings.append, catalog=catalog)
+        caps = {c["key"]: c for i in out["initiatives"] for c in i["capabilities"]}
+        return out, caps, warnings
+
+    def test_platform_label_is_a_grey_solution_outside_the_groups(self):
+        out, caps, warnings = self.build({self.keys[0]: ["solution-platform"], self.keys[1]: ["solution-carbon"]})
+        self.assertEqual(caps[self.keys[0]]["solutions"], ["platform"])
+        self.assertEqual(warnings, [], "solution-platform is not an unknown label")
+        self.assertEqual(out["solution_catalog"]["solutions"]["platform"], {"name": "Platform", "group": "Platform"})
+        self.assertNotIn("Platform", out["solution_catalog"]["groups"])
+        self.assertIn("platform", next(i for i in out["initiatives"] if any(c["key"] == self.keys[0] for c in i["capabilities"]))["solutions"])
+
+    def test_platform_with_specific_solutions_is_flagged(self):
+        _, caps, warnings = self.build({self.keys[0]: ["solution-platform", "solution-carbon"]})
+        self.assertEqual(caps[self.keys[0]]["solutions"], ["platform", "carbon"])
+        self.assertTrue(any(self.keys[0] in w and "on its own" in w for w in warnings), warnings)
+
+    def test_tagging_most_of_the_catalog_suggests_platform(self):
+        catalog = {"groups": ["G"], "solutions": [{"id": "s%d" % n, "name": "S%d" % n, "group": "G"} for n in range(6)]}
+        _, _, warnings = self.build({self.keys[0]: ["solution-s%d" % n for n in range(4)], self.keys[1]: ["solution-s0", "solution-s1"]},
+                                    catalog=catalog)
+        broad = [w for w in warnings if "picks Platform" in w]
+        self.assertEqual(len(broad), 1, warnings)
+        self.assertIn(self.keys[0], broad[0])
+
+
 class CliTest(unittest.TestCase):
-    def run_cli(self, data, raw):
+    def run_cli(self, data, raw, notes=None):
         with tempfile.TemporaryDirectory() as d:
-            paths = {n: os.path.join(d, n) for n in ("pillar_data.json", "jira_raw.json", "roadmap_data.json")}
+            paths = {n: os.path.join(d, n) for n in ("pillar_data.json", "jira_raw.json", "roadmap_data.json", "roadmap_notes.json")}
             with open(paths["pillar_data.json"], "w") as f:
                 json.dump(data, f)
             with open(paths["jira_raw.json"], "w") as f:
                 json.dump(raw, f)
+            extra = []
+            if notes is not None:
+                with open(paths["roadmap_notes.json"], "w") as f:
+                    json.dump(notes, f)
+                extra = ["--notes", paths["roadmap_notes.json"]]
             run = subprocess.run(
-                [sys.executable, os.path.join(SCRIPTS, "build_roadmap.py"), paths["pillar_data.json"], paths["jira_raw.json"], paths["roadmap_data.json"], "--today", "2026-10-19"],
+                [sys.executable, os.path.join(SCRIPTS, "build_roadmap.py"), paths["pillar_data.json"], paths["jira_raw.json"], paths["roadmap_data.json"], "--today", "2026-10-19"] + extra,
                 capture_output=True, text=True,
             )
             self.assertEqual(run.returncode, 0, run.stderr)
@@ -512,6 +551,19 @@ class CliTest(unittest.TestCase):
         self.assertIn("warning: no Solutions on", stderr)
         self.assertIn("no capability is tagged yet", stderr)
         self.assertNotIn("fetched without `labels`", stderr)
+
+    def test_untagged_warning_asks_platform_or_specific(self):
+        data = load_plan()
+        keys = [c["key"] for i in data["initiatives"] for c in i["capabilities"]]
+        labels = {k: [] for k in keys}
+        labels[keys[0]] = ["solution-platform"]
+        stderr, _ = self.run_cli(data, raw_for(data, labels=labels))
+        self.assertIn("(1 Platform)", stderr)
+        untagged = next(line for line in stderr.splitlines() if line.startswith("warning: no Solutions on"))
+        self.assertNotIn(keys[0] + ",", untagged)
+        self.assertIn("80%", untagged)
+        self.assertIn("one or two", untagged)
+        self.assertIn("Never tick every Solution", untagged)
 
     def test_lists_candidates_for_the_user_to_confirm(self):
         data = load_plan()

@@ -145,12 +145,29 @@ python3 $SK/scripts/build_roadmap.py pillar_data.json jira_raw.json roadmap_data
 `--plan-asks` is Step 2c's output; leave it off only when Step 2c was skipped.
 Exit 2 means the snapshot is for another pillar or quarter: stop and ask. Read
 the report and pass all of it on: capabilities fetched without `labels` (re-fetch
-them), capabilities with no Solutions (their owners tag them), labels the catalog
+them), capabilities with no Solutions (sort them with the user, below), labels the catalog
 does not know (the bundled catalog is older than the dashboard's: list them and
 leave them off; refreshing it is a change to this skill, not a deck run),
 tentative dates
 (drawn dashed with "?"), L2s released this quarter (re-added as Done), the
 change candidates (Step 4b), and any note or change that was dropped.
+
+**L2s with no Solutions.** Ask the user, about each L2 the warning names (key
+and name), which of these it is. Its owner then sets it in the Initiative
+Dashboard (Details drawer → Solutions), and the deck shows it after a re-fetch:
+
+- **All or most Solutions** (about 80% or more of the list): **Platform**, the first option
+  in the picker (label `solution-platform`). The row gets a grey Platform pill.
+- **Built mainly for one or two Solutions:** those, even when it is platform
+  work: they say what it is for. A Solution Group is not a tag: when the user
+  names a group, the owner picks that group's Solutions the work is for.
+- **Not sure:** report it as awaiting its owner.
+
+Owners' tags never hold up the run: deliver with the rest listed as awaiting
+their owners, and offer to draft the ask (the user sends it).
+
+Never have an owner tick every Solution to mean "all": Step 4 warns at four or
+more, and when Platform is mixed with specific Solutions.
 
 ## Step 4b — Confirm what changed
 
@@ -205,8 +222,8 @@ For Slides output, also read every slide with `read_slide_page_thumbnail`. If
 neither render is possible, say the visual pass was skipped. Check:
 
 - Every capability in `roadmap_data.json` is a row, with its key and status, and
-  Solution pills where it is tagged; a lane with tagged L2s shows the dashed
-  rollup. When Step 4 said nothing is tagged yet, tell the user the deck shows
+  Solution pills where it is tagged (Platform in grey); a lane with tagged L2s
+  shows the dashed rollup. When Step 4 said nothing is tagged yet, tell the user the deck shows
   no Solutions until owners tag them, rather than adding any yourself.
 - Capability Group members sit together, each row has the tone bar, and the
   CAPABILITY GROUPS key names every group on the slide (none when no L2 has a
@@ -229,6 +246,10 @@ L1s and L2s on the roadmap, asking L2s, changes, and every Step 4 warning.
 - **Fetching Capabilities without `labels`.** Solution pills come out blank.
 - **Typing Solutions into the data.** The deck shows only what Jira's
   `solution-*` labels say. An untagged L2 stays untagged until its owner tags it.
+- **"Fixing" platform work with every tag, or a note.** Work that serves all or
+  most Solutions is Platform, set by its owner in the dashboard. Never write the
+  label yourself, even when asked, never suggest ticking every Solution, and
+  never record "platform work" as a leadership note.
 - **Treating candidates as changes.** A candidate is evidence to show the user,
   not a fact for the slide. Rebuilding an old snapshot "from the plan deck" to
   diff against is the same mistake: it is your reading of old slides, not Jira.

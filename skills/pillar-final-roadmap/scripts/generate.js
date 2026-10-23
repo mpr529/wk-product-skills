@@ -643,7 +643,8 @@ roadmapSlides(`${data.pillar} — ${data.quarter} roadmap`, [
   ...SPLIT.hosts.map((init) => capabilityLane(init, { eyebrow: 'UNDER', color: C.lavender })),
 ], {
   notes: 'Markers sit on their Jira dates: EAP/GA from the date fields, C0 from the description. The orange line is today. A dashed marker with "?" is a date the Jira heading names but does not commit to. Lanes marked UNDER are our L2s that sit under another team\u2019s L1.' +
-    (Object.keys(CATALOG.solutions).length ? ' Pills are the GTM Solutions each capability drives toward (its solution-* Jira labels, set in the Initiative Dashboard), coloured by Solution Group; dashed pills on a lane roll them up for the L1.' : ''),
+    (Object.keys(CATALOG.solutions).length ? ' Pills are the GTM Solutions each capability drives toward (its solution-* Jira labels, set in the Initiative Dashboard), coloured by Solution Group; dashed pills on a lane roll them up for the L1.' : '') +
+    (CATALOG.solutions.platform ? ' A grey Platform pill marks work that serves all or most Solutions.' : ''),
 });
 
 const COMMIT = lib.commitmentLanes(ASKS, new Set());

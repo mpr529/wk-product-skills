@@ -92,6 +92,25 @@ test('an untagged deck drops the Solutions header, key and notes line', { skip: 
   assert.ok(!notes.flatMap(texts).join('\n').includes('GTM Solutions'));
 });
 
+test('Platform is a grey pill on its row and lane, outside the group key', { skip: skip() }, () => {
+  let platform;
+  const { slides, notes } = render((d) => {
+    d.solution_catalog = { groups: ['Sustainability'], solutions: { platform: { name: 'Platform', group: 'Platform' } } };
+    d.initiatives.forEach((init) => { init.solutions = []; init.capabilities.forEach((c) => { c.solutions = []; }); });
+    const cap = d.initiatives[0].capabilities[0];
+    platform = cap.key;
+    cap.solutions = ['platform'];
+    d.initiatives[0].solutions = ['platform'];
+  });
+  const all = slides.flatMap(texts);
+  assert.strictEqual(all.filter((t) => t === 'Platform').length, 2, 'row pill and lane rollup');
+  assert.ok(all.includes('INITIATIVE / CAPABILITY  \u00b7  SOLUTIONS'));
+  assert.ok(!all.includes('SOLUTION GROUPS'), 'no group key without a Solution Group');
+  const text = notes.flatMap(texts).join('\n');
+  assert.ok(text.includes(`${platform} Solutions: Platform`));
+  assert.ok(text.includes('marks work that serves all or most Solutions'));
+});
+
 test('confirmed changes make a What changed slide with their sources; notes print on their row', { skip: skip() }, () => {
   let noted;
   const { slides, notes } = render((d) => {

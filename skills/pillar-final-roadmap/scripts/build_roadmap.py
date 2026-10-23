@@ -39,6 +39,11 @@ import parse_jira  # noqa: E402  (sibling skill; see SKILL.md Prerequisites)
 
 SOLUTION_LABEL_PREFIX = "solution-"
 CATALOG_PATH = os.path.join(HERE, "solutions_catalog.json")
+# An L2 tagged this widely is usually being tagged to mean "all Solutions".
+BROAD_TAGS = 4
+# Platform (`solution-platform`): work that serves all or most Solutions. The
+# dashboard offers it above the catalog; it is not a Bookings Category.
+PLATFORM = {"id": "platform", "name": "Platform", "group": "Platform"}
 MILESTONES = ("c0", "eap", "ga")
 MILESTONE_LABEL = {"c0": "C0", "eap": "EAP", "ga": "GA"}
 
@@ -54,6 +59,13 @@ MONTHS = {m.lower(): i + 1 for i, m in enumerate(
 def load_catalog(path=CATALOG_PATH):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
+
+
+def with_platform(catalog):
+    """The catalog with Platform first, outside every Solution Group."""
+    if any(s["id"] == PLATFORM["id"] for s in catalog["solutions"]):
+        return catalog
+    return dict(catalog, solutions=[PLATFORM] + catalog["solutions"])
 
 
 def solutions_of(fields, catalog):
@@ -521,7 +533,7 @@ def _sorted(changes):
 
 def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=None, since=None, plan_asks=None):
     warn = warn or (lambda message: None)
-    catalog = catalog or load_catalog()
+    catalog = with_platform(catalog or load_catalog())
     if baseline is not None:
         for field in ("pillar", "quarter"):
             if baseline.get(field) != data.get(field):
@@ -545,6 +557,12 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=N
                 warn("%s has %s, not in solutions_catalog.json — refresh the catalog (reference.md#solutions)"
                      % (cap["key"], ", ".join(unknown)))
             used.update(cap["solutions"])
+            if PLATFORM["id"] in cap["solutions"] and len(cap["solutions"]) > 1:
+                warn("%s has Platform and specific Solutions — Platform is saved on its own; ask its owner which "
+                     "it is (both are drawn)" % cap["key"])
+            elif len(cap["solutions"]) >= BROAD_TAGS:
+                warn("%s is tagged with %d Solutions — if it serves all or most Solutions, its owner picks Platform "
+                     "instead; otherwise keep the one or two it is built for" % (cap["key"], len(cap["solutions"])))
             cap["group"] = capability_group(issue)
             cap["tentative"] = (
                 tentative_milestones(issue, cap.get("milestones") or {}, year, quarter_start)
@@ -624,16 +642,20 @@ def main(argv=None):
         json.dump(out, f, indent=1, ensure_ascii=False)
     caps = [c for i in out["initiatives"] for c in i["capabilities"]]
     unfetched = set(out["labels_unfetched"])
+    platform = [c["key"] for c in caps if PLATFORM["id"] in c["solutions"]]
     untagged = [c["key"] for c in caps if not c["solutions"] and c["key"] not in unfetched]
     tentative = ["%s %s" % (c["key"], "/".join(MILESTONE_LABEL[s] for s in c["tentative"])) for c in caps if c["tentative"]]
     tagged = len([c for c in caps if c["solutions"]])
-    print("roadmap: %d capabilities, %d tagged with Solutions" % (len(caps), tagged), file=sys.stderr)
+    print("roadmap: %d capabilities, %d tagged with Solutions (%d Platform)" % (len(caps), tagged, len(platform)),
+          file=sys.stderr)
     if unfetched:
         print("warning: %s were fetched without `labels`, so their Solutions are unknown — re-fetch them with "
               "`labels` (Step 1) before trusting the pills" % ", ".join(sorted(unfetched)), file=sys.stderr)
     if untagged:
-        print("warning: no Solutions on %s — their owners tag them in the Initiative Dashboard (Details drawer → "
-              "Solutions) or add `solution-<id>` labels in Jira" % ", ".join(untagged), file=sys.stderr)
+        print("warning: no Solutions on %s — ask the user about each, then their owners set them in the Initiative "
+              "Dashboard (Details drawer → Solutions): serves all or most Solutions (about 80%% or more)? Platform "
+              "(`solution-platform`). Built mainly for one or two Solutions, even as platform work? Those. "
+              "Never tick every Solution to mean \"all\"" % ", ".join(untagged), file=sys.stderr)
     if caps and not tagged and not unfetched:
         print("note: no capability is tagged yet, so the deck shows no Solutions — tell the user before sharing it",
               file=sys.stderr)

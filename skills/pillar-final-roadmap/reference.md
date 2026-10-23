@@ -72,8 +72,9 @@ no firm date, and never shown as firm.
 Each L2 row shows the GTM Solutions it drives toward, so leadership sees what
 the work is for (the deck has no health/RAG pill). They come from the L2's Jira
 labels, `solution-<id>` (for example `solution-sec-reporting`). Owners set them
-from the Initiative Dashboard's Details drawer, which only offers catalog
-Solutions, or add the labels in Jira; labels outside the catalog are not drawn.
+from the Initiative Dashboard's Details drawer, which offers Platform and the
+catalog Solutions, or add the labels in Jira; labels outside the catalog are not
+drawn.
 
 - **Row pills:** up to two names, then `+N`. When a name does not fit, only the
   longest is shortened with "…". When two names would both be cut short, one
@@ -85,9 +86,18 @@ Solutions, or add the labels in Jira; labels outside the catalog are not drawn.
 - **Colour:** one outline colour per Solution Group (Financial Reporting, GRC,
   Operational Reporting, Sustainability), keyed right of the slide title. `+N` is
   grey.
-- **No Solutions:** no pills, and a Step 4 warning that names the L2. Fetched
-  without `labels` gets its own warning: re-fetch rather than report it untagged.
-  With nothing tagged, the column header drops "· SOLUTIONS" and there is no key.
+- **Platform or specific:** an L2 that serves all or most Solutions (about 80%
+  or more) is **Platform**, `solution-platform`, saved on its own. Platform work
+  built mainly for one or two Solutions carries those instead. Ticking every
+  Solution to mean "all" is wrong: Step 4 warns at four or more, and when
+  Platform is mixed with specific Solutions.
+- **Platform pill:** grey, on the row and in the lane rollup like any Solution,
+  but never in the group key. Platform is not a Bookings Category, so the
+  scripts add it to the catalog copy (`PLATFORM` in `build_roadmap.py`).
+- **No Solutions:** no pills, and a Step 4 warning that names the L2, for the
+  user to sort (SKILL.md Step 4). Fetched without `labels` gets its own
+  warning: re-fetch rather than report it untagged. With nothing tagged, the
+  column header drops "· SOLUTIONS" and there is no key.
 - **Unknown labels:** a `solution-*` label that is not in the catalog is not
   drawn, and Step 4 warns.
 
@@ -232,7 +242,8 @@ changes, change it here too.
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | No Solution pills anywhere | Capabilities fetched without `labels` | Re-fetch with `labels` (Step 1) |
-| Some L2s have no pills | They are not tagged yet (Step 4 names them) | Ask their owners to tag them in the Initiative Dashboard drawer |
+| Some L2s have no pills | Not tagged yet (Step 4 names them) | Ask the user which each is (Platform, or the one or two it is built for); its owner sets it in the Initiative Dashboard drawer |
+| Step 4 says an L2 is tagged with four or more Solutions | Its owner ticked widely to mean "all" | If it serves all or most Solutions, the owner picks Platform instead; otherwise keeps the one or two it is built for |
 | Step 4 warns about an unknown `solution-*` label | The catalog copy is older than the dashboard's | Refresh `scripts/solutions_catalog.json` ([Solutions](#solutions)) |
 | Every L2 listed as an ADDED candidate | Plan snapshot from another pillar or quarter, or `--since` set too early | Use the plan run's own snapshot, and the date the plan was reviewed |
 | No ask changes, only "(today)" asks | No `--plan-asks` | Use the quarter's copy in `asks_baselines.json`, or ask for a Version history copy (Inputs) |
