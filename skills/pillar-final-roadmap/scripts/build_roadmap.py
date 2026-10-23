@@ -69,14 +69,19 @@ def with_platform(catalog):
 
 
 def solutions_of(fields, catalog):
-    """(catalog ids in catalog order, solution-* labels the catalog does not know)."""
+    """(catalog ids in catalog order, solution-* labels the catalog does not know).
+
+    A label from the dashboard's older, finer list counts as the category that
+    covers it (`aliases`), as it does in the dashboard."""
     order = {s["id"]: i for i, s in enumerate(catalog["solutions"])}
+    aliases = catalog.get("aliases") or {}
     ids, unknown = [], []
     for label in (fields or {}).get("labels") or []:
         label = str(label).strip()
         if not label.lower().startswith(SOLUTION_LABEL_PREFIX):
             continue
         sid = label[len(SOLUTION_LABEL_PREFIX):].lower()
+        sid = sid if sid in order else aliases.get(sid, sid)
         if sid in order:
             if sid not in ids:
                 ids.append(sid)

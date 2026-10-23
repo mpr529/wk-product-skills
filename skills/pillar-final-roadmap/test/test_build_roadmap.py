@@ -54,6 +54,11 @@ class SolutionsTest(unittest.TestCase):
         self.assertEqual(build_roadmap.solutions_of(labels, CATALOG), (["sec-reporting", "carbon"], ["solution-made-up"]))
         self.assertEqual(build_roadmap.solutions_of({}, CATALOG), ([], []))
 
+    def test_older_labels_count_as_the_category_that_covers_them(self):
+        catalog = dict(CATALOG, aliases={"sec-reporting-old": "sec-reporting"})
+        labels = {"labels": ["solution-sec-reporting-old", "solution-sec-reporting", "solution-carbon"]}
+        self.assertEqual(build_roadmap.solutions_of(labels, catalog), (["sec-reporting", "carbon"], []))
+
     def test_rollup_is_most_used_first(self):
         caps = [{"solutions": ["carbon"]}, {"solutions": ["esef-reporting", "carbon"]}, {"solutions": ["sec-reporting"]}, {}]
         self.assertEqual(build_roadmap.rollup_solutions(caps, CATALOG), ["carbon", "sec-reporting", "esef-reporting"])
@@ -63,6 +68,7 @@ class SolutionsTest(unittest.TestCase):
         ids = [s["id"] for s in catalog["solutions"]]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(s["group"] in catalog["groups"] for s in catalog["solutions"]))
+        self.assertTrue(set(catalog["aliases"].values()) <= set(ids), "every older id maps to a catalog entry")
 
 
 class AsksBaselinesTest(unittest.TestCase):
@@ -591,7 +597,8 @@ class CliTest(unittest.TestCase):
         stderr, out = self.run_cli(data, raw_for(data, labels={keys[0]: ["solution-sec-reporting"]}))
         self.assertEqual(out["today"], "2026-10-19")
         self.assertIn("1 tagged with Solutions", stderr)
-        self.assertEqual(out["solution_catalog"]["solutions"]["sec-reporting"]["name"], "SEC Reporting")
+        self.assertEqual(out["solution_catalog"]["solutions"]["sec-sedar"]["name"], "SEC/SEDAR",
+                         "the older solution-sec-reporting label counts as its category")
 
 
 class CapabilityGroupTest(unittest.TestCase):

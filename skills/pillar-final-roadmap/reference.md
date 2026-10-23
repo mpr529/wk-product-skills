@@ -71,7 +71,7 @@ no firm date, and never shown as firm.
 
 Each L2 row shows the GTM Solutions it drives toward, so leadership sees what
 the work is for (the deck has no health/RAG pill). They come from the L2's Jira
-labels, `solution-<id>` (for example `solution-sec-reporting`). Owners set them
+labels, `solution-<id>` (for example `solution-sec-sedar`). Owners set them
 from the Initiative Dashboard's Details drawer, which offers Platform and the
 catalog Solutions, or add the labels in Jira; labels outside the catalog are not
 drawn.
@@ -84,8 +84,7 @@ drawn.
 - **Lane rollup:** each L1 lane header shows its L2s' Solutions as dashed pills,
   most-used first. An L1 never has Solutions of its own.
 - **Colour:** one outline colour per Solution Group (Financial Reporting, GRC,
-  Operational Reporting, Sustainability), keyed right of the slide title. `+N` is
-  grey.
+  Sustainability), keyed right of the slide title. `+N` is grey.
 - **Platform or specific:** an L2 that serves all or most Solutions (about 80%
   or more) is **Platform**, `solution-platform`, saved on its own. Platform work
   built mainly for one or two Solutions carries those instead. Ticking every
@@ -103,8 +102,10 @@ drawn.
 
 `scripts/solutions_catalog.json` is a copy of the dashboard's catalog
 (`apps/initiative-dashboard/src/solutions-catalog.js` in
-`Workiva/tpm-utility-apps`, added by tpm-utility-apps#716). That catalog is
-generated from Salesforce Product2 and Solution Hub data. When Step 4 keeps
+`Workiva/tpm-utility-apps`): Salesforce Bookings Categories by Solution Group
+(tpm-utility-apps#735), generated from Salesforce Product2 and Solution Hub data.
+Its `aliases` map labels from the older, finer list (`solution-sec-reporting`)
+to the category that covers them (SEC/SEDAR), as the dashboard does. When Step 4 keeps
 reporting unknown labels, refresh the copy in a wk-product-skills checkout and
 open a PR (never during a deck run), with `SK` set to this skill's folder there:
 
@@ -115,6 +116,7 @@ console.log(JSON.stringify({
   _comment: 'Copy of the Initiative Dashboard Solutions catalog (Workiva/tpm-utility-apps apps/initiative-dashboard/src/solutions-catalog.js). Refresh it with the command in reference.md#solutions; do not edit by hand.',
   source: { ...m.SOLUTIONS_CATALOG_SOURCE }, groups: [...m.SOLUTION_GROUPS],
   solutions: m.SOLUTIONS_CATALOG.map((s) => ({ id: s.id, name: s.name, group: s.group })),
+  aliases: { ...m.SOLUTION_ALIASES },
 }, null, 1))" > "$SK/scripts/solutions_catalog.json"
 ```
 
