@@ -200,10 +200,12 @@ def released_capabilities(data, raw, today):
     start_iso = start.isoformat()
     excluded = {c["key"] for c in (data.get("excluded") or {}).get("capabilities_by_status", [])
                 if c.get("status") in DONE_STATUSES}
+    # An L2 the user left out (jira_raw.json `exclude`) stays out, shipped or not.
+    left_out = {e.get("key") for e in raw.get("exclude") or []}
     out = {}
     for init in raw.get("initiatives", []):
         for issue in init.get("capabilities", []):
-            if issue.get("key") not in excluded:
+            if issue.get("key") not in excluded or issue.get("key") in left_out:
                 continue
             cap = parse_jira.build_capability(issue, (year, q), [])
             dates = [(cap["milestones"].get(s) or {}).get("date") for s in MILESTONES]

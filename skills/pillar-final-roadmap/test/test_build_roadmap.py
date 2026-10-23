@@ -259,6 +259,19 @@ class GuardsTest(unittest.TestCase):
         self.assertIn(("RELEASED", "TPMO-SHIPPED"), kinds)
         self.assertNotIn(("REMOVED", "TPMO-SHIPPED"), kinds)
 
+    def test_a_release_left_out_by_request_stays_off(self):
+        data = copy.deepcopy(self.data)
+        init = data["initiatives"][0]
+        data.setdefault("excluded", {}).setdefault("capabilities_by_status", []).append(
+            {"initiative": init["key"], "key": "TPMO-SHIPPED", "name": "Shipped", "status": "Done"})
+        raw = raw_for(data)
+        raw["exclude"] = [{"key": "TPMO-SHIPPED", "reason": "old work closed late"}]
+        raw["initiatives"][0]["capabilities"].append({"key": "TPMO-SHIPPED", "fields": {
+            "summary": "Shipped", "status": {"name": "Done"}, "description": "h2. Scope\nx", "customfield_39725": "2026-10-09"}})
+        out = build_roadmap.build(data, raw, today=datetime.date(2026, 10, 19))
+        keys = [c["key"] for i in out["initiatives"] for c in i["capabilities"]]
+        self.assertNotIn("TPMO-SHIPPED", keys)
+
     def test_closed_with_a_future_date_is_not_a_release(self):
         data = copy.deepcopy(self.data)
         data.setdefault("excluded", {}).setdefault("capabilities_by_status", []).append(
