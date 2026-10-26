@@ -221,7 +221,7 @@ pdftoppm -png -r 110 final_roadmap.pdf qa
 For Slides output, also read every slide with `read_slide_page_thumbnail`. If
 neither render is possible, say the visual pass was skipped. Check:
 
-- Every capability in `roadmap_data.json` is a row, with its key and status, and
+- Every capability in `roadmap_data.json` is a row, with its name and small key, and
   Solution pills where it is tagged (Platform in grey); a lane with tagged L2s
   shows the dashed rollup. When Step 4 said nothing is tagged yet, tell the user the deck shows
   no Solutions until owners tag them, rather than adding any yourself.

@@ -22,7 +22,9 @@ follow-on, built from the same Jira data and drawn in the same family.
      we do not own that hosts some of our L2s, marked **UNDER** (the `separate`
      layout; in `inline` those L1s are ordinary lanes). They are still our
      roadmap, so they are here, not on the commitments slide.
-   - A row per L2: name, then key (linked), Jira status and its Solution pills.
+   - A row per L2: name, then its key as a small link and its Solution pills.
+     No Jira status: the markers show where it stands, and the room goes to the
+     name and the Solutions.
      The name is never cut short: a long one wraps at the label column's full
      width and its row grows a line. The lane header for each L1 carries the
      dashed rollup. See [Solutions](#solutions).

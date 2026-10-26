@@ -226,6 +226,9 @@ const COMPACT_ROW_H = 0.28;
 // grows a line per extra name line.
 const NAME_FONT = 9.5;
 const NAME_LINE_H = (NAME_FONT * plan.LINE_H_RATIO) / 72;
+// An L2's Jira key, small and muted under its name.
+const KEY_FONT = 7.5;
+const KEY_CHAR_W = 0.056;
 
 function todayX() {
   const loc = lib.locate(WIN, TODAY);
@@ -312,8 +315,9 @@ function compactLabel(s, y, rh, row) {
   const pillW = row.pill ? pillsWidth([row.pill]) : pillsWidth(pills);
   let x = GRID.x0 + 0.14;
   if (row.key) {
-    s.addText(row.key, { x, y, w: 1.2, h: rh, fontFace: FONT, fontSize: 8.5, bold: true, color: C.foggy, valign: 'middle', margin: 0, ...(row.url ? { hyperlink: { url: row.url } } : {}) });
-    x += row.key.length * 0.07 + 0.1;
+    const small = row.wrapName;
+    s.addText(row.key, { x, y, w: 1.2, h: rh, fontFace: FONT, fontSize: small ? KEY_FONT : 8.5, bold: !small, color: small ? G.mute : C.foggy, valign: 'middle', margin: 0, ...(row.url ? { hyperlink: { url: row.url } } : {}) });
+    x += row.key.length * (small ? KEY_CHAR_W : 0.07) + 0.1;
   }
   const nameW = GRID.x0 + GRID.labelW - 0.12 - pillW - 0.1 - x;
   s.addText(plan.fitTextToBox(row.name || '', nameW * 1.1, (9 * plan.LINE_H_RATIO) / 72, 9), {
@@ -332,7 +336,7 @@ const rowHeight = (row) => MIN_ROW_H + (nameLines(row) - 1) * NAME_LINE_H;
 function compactNameFits(row) {
   if (!row.wrapName) return true;
   const pills = row.solutions ? lib.solutionPills(row.solutions, CATALOG, 1.35, { shown: 1 }) : [];
-  const x = GRID.x0 + 0.14 + (row.key ? row.key.length * 0.07 + 0.1 : 0);
+  const x = GRID.x0 + 0.14 + (row.key ? row.key.length * KEY_CHAR_W + 0.1 : 0);
   const nameW = GRID.x0 + GRID.labelW - 0.12 - pillsWidth(pills) - 0.1 - x;
   return plan.textFitsBox(row.name || '', nameW, (9 * plan.LINE_H_RATIO) / 72, 9);
 }
@@ -359,15 +363,17 @@ function rowLabel(s, y, rh, row) {
   }
   let x = GRID.x0 + 0.14;
   if (row.key) {
-    s.addText(row.key, { x, y: my, w: 1.2, h: 0.18, fontFace: FONT, fontSize: 9.5, bold: true, color: C.foggy, valign: 'middle', margin: 0, ...(row.url ? { hyperlink: { url: row.url } } : {}) });
-    x += row.key.length * 0.078 + 0.1;
+    // An L2's key is a small link: its name and Solutions carry the row.
+    const small = row.wrapName;
+    s.addText(row.key, { x, y: my, w: 1.2, h: 0.18, fontFace: FONT, fontSize: small ? KEY_FONT : 9.5, bold: !small, color: small ? G.mute : C.foggy, valign: 'middle', margin: 0, ...(row.url ? { hyperlink: { url: row.url } } : {}) });
+    x += row.key.length * (small ? KEY_CHAR_W : 0.078) + 0.1;
   }
   const end = GRID.x0 + GRID.labelW - 0.12;
   let pills = [];
   let pillW = row.pill ? pillsWidth([row.pill]) : 0;
   if (row.solutions && row.solutions.length) {
-    // Solutions get what the key and status leave; status gives up room before
-    // the pills drop below one name and "+N".
+    // Solutions get what the key and any status leave; a status gives up room
+    // before the pills drop below one name and "+N".
     const metaNatural = row.meta ? 0.1 + row.meta.length * 0.064 + 0.1 : 0;
     pills = lib.solutionPills(row.solutions, CATALOG, end - x - metaNatural);
     if (pills.length < 2 && row.solutions.length > 1) pills = lib.solutionPills(row.solutions, CATALOG, end - x - 0.75);
@@ -574,7 +580,8 @@ function capabilityRow(cap) {
   const { marks, later } = lib.capabilityMarks(cap, WIN, TODAY);
   const note = lib.noteFor(NOTES, cap.key);
   return {
-    key: cap.key, url: cap.url, name: cap.name, wrapName: true, meta: cap.status,
+    // No status: the markers say where it stands, and the name and Solutions need the room.
+    key: cap.key, url: cap.url, name: cap.name, wrapName: true,
     solutions: cap.solutions || [], group: cap.group || null,
     marks, later, note: note ? noteText(note) : null,
   };

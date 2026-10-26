@@ -122,6 +122,18 @@ test('L2 names are drawn whole, wrapping instead of ending in an ellipsis', { sk
   assert.ok(!all.some((t) => t.endsWith('\u2026') && long.startsWith(t.slice(0, -1))), 'not cut short');
 });
 
+test('roadmap rows leave off the Jira status and draw the key small', { skip: skip() }, () => {
+  const { data, slides } = render();
+  const roadmap = slides.filter((x) => texts(x).includes(`${data.pillar} — ${data.quarter} roadmap`) || texts(x).includes(`${data.pillar} — ${data.quarter} roadmap (cont.)`));
+  const all = roadmap.flatMap(texts);
+  ['Discovery', 'In Progress', 'Scoping'].forEach((status) => assert.ok(!all.includes(status), `no "${status}" on the roadmap`));
+  const key = data.initiatives[0].capabilities[0].key;
+  const run = roadmap.join('').match(new RegExp(`<a:rPr[^>]*sz="(\\d+)"[^>]*>(?:(?!</a:rPr>).)*</a:rPr><a:t>${key}</a:t>`, 's')) ||
+    roadmap.join('').match(new RegExp(`sz="(\\d+)"[^<]*>[^]*?<a:t>${key}</a:t>`));
+  assert.ok(run, 'key run found');
+  assert.ok(Number(run[1]) <= 800, `key is small (sz ${run[1]})`);
+});
+
 test('confirmed changes make a What changed slide with their sources; notes print on their row', { skip: skip() }, () => {
   let noted;
   const { slides, notes } = render((d) => {
