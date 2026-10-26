@@ -23,17 +23,21 @@ follow-on, built from the same Jira data and drawn in the same family.
      layout; in `inline` those L1s are ordinary lanes). They are still our
      roadmap, so they are here, not on the commitments slide.
    - A row per L2: name, then key (linked), Jira status and its Solution pills.
-     The lane header for each L1 carries the dashed rollup. See [Solutions](#solutions).
+     The name is never cut short: a long one wraps at the label column's full
+     width and its row grows a line. The lane header for each L1 carries the
+     dashed rollup. See [Solutions](#solutions).
    - Markers: C0 (purple), EAP (blue), GA (green), each on its exact date. Close
      markers sit side by side, the latest kept in its own month. A line joins a
      row's first and last marker. The first milestone after the window is drawn
      in Later as `GA Mar '27`. Milestones before the window are not drawn.
    - **Fitting, in order:** everything on one slide with two-line rows; else one
-     slide with compact one-line rows (key, name, one Solution pill and +N); else
-     compact rows over as few slides as needed, balanced at lane boundaries,
-     splitting a lane (header repeated with `(cont.)`) only when it is too big
-     for a slide. Large pillars stay dense rather than sprawling across many
-     two-line slides. One slide beats two for an executive read.
+     slide with compact one-line rows (key, name, one Solution pill and +N), but
+     only when every name fits whole on its line; else compact rows over as few
+     slides as needed, under the same condition; else two-line rows, with wrapped
+     names, over as few slides as needed. Pages balance at lane boundaries and
+     split a lane (header repeated with `(cont.)`) only when it is too big for a
+     slide. One slide beats two for an executive read, but never at the cost of
+     an L2's name.
 4. **`<Pillar> — cross-pillar commitments`** (only when there are asks):
    - **WE DELIVER FOR `<pillar>`** — a lane per pillar that asked us, a row per
      deliverable (our L3): what it is (the ask's first clause), our ticket, who it

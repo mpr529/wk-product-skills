@@ -111,6 +111,17 @@ test('Platform is a grey pill on its row and lane, outside the group key', { ski
   assert.ok(text.includes('marks work that serves all or most Solutions'));
 });
 
+test('L2 names are drawn whole, wrapping instead of ending in an ellipsis', { skip: skip() }, () => {
+  const long = 'Managed Links for Sustainability Program and Extended Trial Balance Facts Across Every Entity';
+  const { slides } = render((d) => {
+    d.initiatives[0].capabilities[0].name = long;
+  });
+  const roadmap = slides.filter((x) => texts(x).some((t) => t.includes('roadmap')));
+  const all = roadmap.flatMap(texts);
+  assert.ok(all.includes(long), 'the full name is on the slide');
+  assert.ok(!all.some((t) => t.endsWith('\u2026') && long.startsWith(t.slice(0, -1))), 'not cut short');
+});
+
 test('confirmed changes make a What changed slide with their sources; notes print on their row', { skip: skip() }, () => {
   let noted;
   const { slides, notes } = render((d) => {

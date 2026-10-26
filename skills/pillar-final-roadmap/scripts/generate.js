@@ -222,6 +222,10 @@ const MAX_ROW_H = 0.5;
 // Compact mode: one-line rows, so a pillar that just overflows stays on one slide.
 const COMPACT_LANE_H = 0.26;
 const COMPACT_ROW_H = 0.28;
+// L2 names are never cut short: a name wraps at full label width, and its row
+// grows a line per extra name line.
+const NAME_FONT = 9.5;
+const NAME_LINE_H = (NAME_FONT * plan.LINE_H_RATIO) / 72;
 
 function todayX() {
   const loc = lib.locate(WIN, TODAY);
@@ -319,13 +323,40 @@ function compactLabel(s, y, rh, row) {
   else solutionPillsAt(s, GRID.x0 + GRID.labelW - 0.12 - pillW, y + rh / 2 - 0.085, pills);
 }
 
+// How many lines a wrapped name takes. No width allowance, so a name never
+// needs more room than its row was given.
+const nameLines = (row) => (row.wrapName ? plan.wrapEstimate(row.name || '', GRID.labelW - 0.2, NAME_FONT).lines : 1);
+const rowHeight = (row) => MIN_ROW_H + (nameLines(row) - 1) * NAME_LINE_H;
+
+// One-line rows only when every wrapped name fits whole beside its key and pill.
+function compactNameFits(row) {
+  if (!row.wrapName) return true;
+  const pills = row.solutions ? lib.solutionPills(row.solutions, CATALOG, 1.35, { shown: 1 }) : [];
+  const x = GRID.x0 + 0.14 + (row.key ? row.key.length * 0.07 + 0.1 : 0);
+  const nameW = GRID.x0 + GRID.labelW - 0.12 - pillsWidth(pills) - 0.1 - x;
+  return plan.textFitsBox(row.name || '', nameW, (9 * plan.LINE_H_RATIO) / 72, 9);
+}
+
 function rowLabel(s, y, rh, row) {
   if (rh < MIN_ROW_H - 0.05) return compactLabel(s, y, rh, row);
-  const nameH = rh * 0.42;
-  s.addText(plan.fitTextToBox(row.name || '', (GRID.labelW - 0.2) * 1.1, (9.5 * plan.LINE_H_RATIO) / 72, 9.5), {
-    x: GRID.x0 + 0.14, y: y + rh * 0.06, w: GRID.labelW - 0.2, h: nameH, fontFace: FONT, fontSize: 9.5, color: 'FFFFFF', valign: 'middle', margin: 0, wrap: false,
-  });
-  const my = y + rh * 0.52;
+  let my;
+  if (row.wrapName) {
+    // The name block (all its lines, then the key line) sits centred in the row.
+    const lines = nameLines(row);
+    const top = y + (rh - rowHeight(row)) / 2;
+    s.addText(row.name || '', {
+      // Bottom-anchored: when Slides fits the name on fewer lines than estimated,
+      // the spare room goes above the name, not between it and its key.
+      x: GRID.x0 + 0.14, y: top + 0.03, w: GRID.labelW - 0.2, h: lines * NAME_LINE_H, fontFace: FONT, fontSize: NAME_FONT, color: 'FFFFFF', valign: 'bottom', margin: 0, wrap: true,
+    });
+    my = top + 0.04 + lines * NAME_LINE_H;
+  } else {
+    const nameH = rh * 0.42;
+    s.addText(plan.fitTextToBox(row.name || '', (GRID.labelW - 0.2) * 1.1, (9.5 * plan.LINE_H_RATIO) / 72, 9.5), {
+      x: GRID.x0 + 0.14, y: y + rh * 0.06, w: GRID.labelW - 0.2, h: nameH, fontFace: FONT, fontSize: 9.5, color: 'FFFFFF', valign: 'middle', margin: 0, wrap: false,
+    });
+    my = y + rh * 0.52;
+  }
   let x = GRID.x0 + 0.14;
   if (row.key) {
     s.addText(row.key, { x, y: my, w: 1.2, h: 0.18, fontFace: FONT, fontSize: 9.5, bold: true, color: C.foggy, valign: 'middle', margin: 0, ...(row.url ? { hyperlink: { url: row.url } } : {}) });
@@ -477,7 +508,12 @@ function groupKey(s, y, page) {
 function roadmapSlides(title, lanes, opts = {}) {
   const usable = GRID.bottom - (GRID.top + GRID.headH);
   lanes.forEach((lane) => { if (lane.total === undefined) lane.total = lane.rows.length; });
-  const layout = lib.roadmapLayout(lanes, usable, { row: MIN_ROW_H, lane: LANE_H, compactRow: COMPACT_ROW_H, compactLane: COMPACT_LANE_H });
+  const wrap = lanes.some((l) => l.rows.some((r) => r.wrapName));
+  const layout = lib.roadmapLayout(lanes, usable, {
+    row: MIN_ROW_H, lane: LANE_H, compactLane: COMPACT_LANE_H,
+    rowH: wrap ? rowHeight : undefined,
+    compactRow: lanes.every((l) => l.rows.every(compactNameFits)) ? COMPACT_ROW_H : null,
+  });
   const compact = layout.mode === 'compact';
   const laneH = compact ? COMPACT_LANE_H : LANE_H;
   layout.pages.forEach((page, pi) => {
@@ -489,6 +525,11 @@ function roadmapSlides(title, lanes, opts = {}) {
     const nRows = page.reduce((n, l) => n + l.rows.length, 0);
     const fit = (usable - page.length * laneH) / Math.max(1, nRows);
     const rh = compact ? Math.min(MIN_ROW_H - 0.06, fit) : Math.max(MIN_ROW_H - 0.02, Math.min(MAX_ROW_H, fit));
+    // Two-line rows with wrapped names: each row's own height, plus an even share
+    // of the slack so a short page still fills the slide.
+    const baseH = page.reduce((h, l) => h + l.rows.reduce((m, r) => m + rowHeight(r), 0), 0);
+    const slack = Math.max(0, Math.min(MAX_ROW_H - MIN_ROW_H, (usable - page.length * laneH - baseH) / Math.max(1, nRows)));
+    const heightOf = (row) => (wrap && !compact ? rowHeight(row) + slack : rh);
     let y = GRID.top + GRID.headH;
     const overflowNotes = [];
     let tentative = false;
@@ -501,8 +542,8 @@ function roadmapSlides(title, lanes, opts = {}) {
         // Pills shorten names and fold the rest into "+N"; the notes keep them whole.
         if (row.solutions && row.solutions.length) overflowNotes.push(`${row.key} Solutions: ${solutionNames(row.solutions).join('; ')}`);
         if (row.group) overflowNotes.push(`${row.key} Capability Group: ${row.group.label}`);
-        drawRow(s, y, rh, row, overflowNotes, runs[ri]);
-        y += rh;
+        drawRow(s, y, heightOf(row), row, overflowNotes, runs[ri]);
+        y += heightOf(row);
       });
     });
     const extra = (opts.legendExtra || []).slice();
@@ -533,7 +574,7 @@ function capabilityRow(cap) {
   const { marks, later } = lib.capabilityMarks(cap, WIN, TODAY);
   const note = lib.noteFor(NOTES, cap.key);
   return {
-    key: cap.key, url: cap.url, name: cap.name, meta: cap.status,
+    key: cap.key, url: cap.url, name: cap.name, wrapName: true, meta: cap.status,
     solutions: cap.solutions || [], group: cap.group || null,
     marks, later, note: note ? noteText(note) : null,
   };

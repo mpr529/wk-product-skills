@@ -208,17 +208,19 @@ function commitmentLanes(asks, ownKeys) {
   };
 }
 
-// Split lanes across slides. A page fits `maxUnits` where a row costs 1 and a lane
-// header costs `laneCost`. When more than one slide is needed, pages are balanced
-// at lane boundaries (11 + 2 rows becomes 5 + 8, not 11 + a near-empty slide).
-// Only a lane too big for a page is split, and it repeats its header as (cont.).
-function paginateLanes(lanes, maxUnits, laneCost) {
+// Split lanes across slides. A page fits `maxUnits` where a row costs `rowCost(row)`
+// (1 by default; more for a row whose name wraps) and a lane header costs
+// `laneCost`. When more than one slide is needed, pages are balanced at lane
+// boundaries (11 + 2 rows becomes 5 + 8, not 11 + a near-empty slide). Only a lane
+// too big for a page is split, and it repeats its header as (cont.).
+function paginateLanes(lanes, maxUnits, laneCost, rowCost = () => 1) {
+  const cost = (rows) => rows.reduce((n, row) => n + rowCost(row), 0);
   const fill = (cap) => {
     const pages = [];
     let page = [];
     let used = 0;
     lanes.forEach((lane) => {
-      const whole = laneCost + lane.rows.length;
+      const whole = laneCost + cost(lane.rows);
       if (page.length && used + whole > cap && whole <= cap) {
         pages.push(page);
         page = [];
@@ -227,15 +229,18 @@ function paginateLanes(lanes, maxUnits, laneCost) {
       let rows = lane.rows.slice();
       let cont = false;
       while (rows.length) {
-        if (page.length && used + laneCost + 1 > cap) {
+        if (page.length && used + laneCost + rowCost(rows[0]) > cap) {
           pages.push(page);
           page = [];
           used = 0;
         }
-        const room = Math.max(1, Math.floor(cap - used - laneCost));
-        const take = rows.slice(0, room);
+        // As many rows as fit, and always at least one.
+        let n = 0;
+        let h = 0;
+        while (n < rows.length && (n === 0 || used + laneCost + h + rowCost(rows[n]) <= cap)) h += rowCost(rows[n++]);
+        const take = rows.slice(0, n);
         page.push({ ...lane, rows: take, cont });
-        used += laneCost + take.length;
+        used += laneCost + h;
         rows = rows.slice(take.length);
         cont = true;
       }
@@ -245,7 +250,7 @@ function paginateLanes(lanes, maxUnits, laneCost) {
   };
   const greedy = fill(maxUnits);
   if (greedy.length < 2) return greedy;
-  const total = lanes.reduce((n, l) => n + laneCost + l.rows.length, 0);
+  const total = lanes.reduce((n, l) => n + laneCost + cost(l.rows), 0);
   for (let cap = total / greedy.length; cap < maxUnits; cap += 0.25) {
     const balanced = fill(cap);
     if (balanced.length === greedy.length) return balanced;
@@ -259,10 +264,17 @@ function paginateLanes(lanes, maxUnits, laneCost) {
 // pages. Large pillars (Platform-sized) paginate denser so leadership gets fewer
 // (cont.) slides instead of many sparse two-line pages.
 function roadmapLayout(lanes, usable, sizes) {
+  // `rowH(row)` is a two-line row's height (taller when its name wraps); a null
+  // `compactRow` rules out one-line rows, e.g. when they would cut a name short.
+  const rowH = sizes.rowH || (() => sizes.row);
   const rows = lanes.reduce((n, l) => n + l.rows.length, 0);
-  const need = (row, lane) => rows * row + lanes.length * lane;
-  if (need(sizes.row, sizes.lane) <= usable) return { mode: 'comfortable', pages: [lanes.map((l) => ({ ...l, cont: false }))] };
-  if (need(sizes.compactRow, sizes.compactLane) <= usable) return { mode: 'compact', pages: [lanes.map((l) => ({ ...l, cont: false }))] };
+  const comfortable = lanes.reduce((h, l) => h + sizes.lane + l.rows.reduce((m, r) => m + rowH(r), 0), 0);
+  const onePage = (mode) => ({ mode, pages: [lanes.map((l) => ({ ...l, cont: false }))] });
+  if (comfortable <= usable) return onePage('comfortable');
+  if (!sizes.compactRow) {
+    return { mode: 'comfortable', pages: paginateLanes(lanes, usable / sizes.row, sizes.lane / sizes.row, (r) => rowH(r) / sizes.row) };
+  }
+  if (rows * sizes.compactRow + lanes.length * sizes.compactLane <= usable) return onePage('compact');
   return {
     mode: 'compact',
     pages: paginateLanes(lanes, usable / sizes.compactRow, sizes.compactLane / sizes.compactRow),

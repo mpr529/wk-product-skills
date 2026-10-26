@@ -150,6 +150,24 @@ test('roadmapLayout: comfortable, then compact on one slide, then compact pagina
   assert.ok(big.pages.length > 1);
 });
 
+test('paginateLanes: a taller row costs more of the page', () => {
+  const lanes = [{ name: 'A', rows: [2, 2, 2] }];
+  const cost = (row) => row;
+  const pages = lib.paginateLanes(lanes, 6, 1, cost);
+  assert.deepStrictEqual(pages.map((p) => p.map((l) => [l.name, l.rows.length, l.cont])), [[['A', 2, false]], [['A', 1, true]]]);
+  pages.forEach((p) => assert.ok(p.reduce((n, l) => n + 1 + l.rows.reduce((m, r) => m + cost(r), 0), 0) <= 6));
+});
+
+test('roadmapLayout: row heights and no compact mode paginate two-line rows', () => {
+  const sizes = { row: 0.38, lane: 0.3, compactRow: null, compactLane: 0.26, rowH: (r) => (r.long ? 0.54 : 0.38) };
+  const lanes = (n, long) => [{ name: 'A', rows: Array.from({ length: n }, () => ({ long })) }];
+  assert.deepStrictEqual([lib.roadmapLayout(lanes(9, false), 4.97, sizes).mode, lib.roadmapLayout(lanes(9, false), 4.97, sizes).pages.length], ['comfortable', 1]);
+  const tall = lib.roadmapLayout(lanes(9, true), 4.97, sizes);
+  assert.strictEqual(tall.mode, 'comfortable', 'never one-line rows when they would cut a name');
+  assert.strictEqual(tall.pages.length, 2);
+  tall.pages.forEach((p) => assert.ok(p.reduce((h, l) => h + 0.3 + l.rows.length * 0.54, 0) <= 4.97 + 1e-9));
+});
+
 test('shortAsk: first sentence, then the part before a colon or comma', () => {
   assert.strictEqual(lib.shortAsk('Save Carbon data into the fact repo. First deliverable will be row level.'), 'Save Carbon data into the fact repo');
   assert.strictEqual(lib.shortAsk('Ironcore multi-key support: re-key lifecycle discovery and re-encryption'), 'Ironcore multi-key support');

@@ -230,8 +230,9 @@ neither render is possible, say the visual pass was skipped. Check:
   group).
 - Markers sit in the month of their date; same-day markers sit side by side.
 - The current month is highlighted and the orange Today line is inside it.
-- Names and notes end in "…" rather than wrapping into the next row; a pillar
-  that just overflows switches to compact one-line rows on a single slide.
+- Every L2 name is whole, wrapping within its row; nothing spills into the
+  next row. Notes and Solution pill names may still end in "…" (the speaker
+  notes keep them in full).
 - The What changed slide shows exactly the changes the user confirmed in Step
   4b, each with its source, or there is no such slide.
 
