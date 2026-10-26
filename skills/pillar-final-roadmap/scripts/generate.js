@@ -327,9 +327,25 @@ function compactLabel(s, y, rh, row) {
   else solutionPillsAt(s, GRID.x0 + GRID.labelW - 0.12 - pillW, y + rh / 2 - 0.085, pills);
 }
 
-// How many lines a wrapped name takes. No width allowance, so a name never
-// needs more room than its row was given.
-const nameLines = (row) => (row.wrapName ? plan.wrapEstimate(row.name || '', GRID.labelW - 0.2, NAME_FONT).lines : 1);
+// A wrapped name's lines, broken here at a conservative width rather than left
+// to Slides: each line then fits for sure, the line count is known, and the name
+// and key block can sit exactly centred in its row.
+function nameLinesOf(row) {
+  // The same 10% width allowance as the deck's other fits; Roboto at 9.5pt
+  // still has room to spare at this count.
+  const cpl = plan.charsPerLine((GRID.labelW - 0.2) * 1.1, NAME_FONT);
+  const lines = [];
+  let line = '';
+  String(row.name || '').split(/\s+/).filter(Boolean).forEach((word) => {
+    if (line && line.length + 1 + word.length > cpl) {
+      lines.push(line);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  });
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+const nameLines = (row) => (row.wrapName ? nameLinesOf(row).length : 1);
 const rowHeight = (row) => MIN_ROW_H + (nameLines(row) - 1) * NAME_LINE_H;
 
 // One-line rows only when every wrapped name fits whole beside its key and pill.
@@ -346,12 +362,11 @@ function rowLabel(s, y, rh, row) {
   let my;
   if (row.wrapName) {
     // The name block (all its lines, then the key line) sits centred in the row.
-    const lines = nameLines(row);
+    const nameText = nameLinesOf(row);
+    const lines = nameText.length;
     const top = y + (rh - rowHeight(row)) / 2;
-    s.addText(row.name || '', {
-      // Bottom-anchored: when Slides fits the name on fewer lines than estimated,
-      // the spare room goes above the name, not between it and its key.
-      x: GRID.x0 + 0.14, y: top + 0.03, w: GRID.labelW - 0.2, h: lines * NAME_LINE_H, fontFace: FONT, fontSize: NAME_FONT, color: 'FFFFFF', valign: 'bottom', margin: 0, wrap: true,
+    s.addText(nameText.map((text, i) => ({ text, options: { breakLine: i < lines - 1 } })), {
+      x: GRID.x0 + 0.14, y: top + 0.03, w: GRID.labelW - 0.2, h: lines * NAME_LINE_H, fontFace: FONT, fontSize: NAME_FONT, color: 'FFFFFF', valign: 'middle', margin: 0, wrap: true,
     });
     my = top + 0.04 + lines * NAME_LINE_H;
   } else {

@@ -118,7 +118,18 @@ test('L2 names are drawn whole, wrapping instead of ending in an ellipsis', { sk
   });
   const roadmap = slides.filter((x) => texts(x).some((t) => t.includes('roadmap')));
   const all = roadmap.flatMap(texts);
-  assert.ok(all.includes(long), 'the full name is on the slide');
+  // The name is broken into lines by the generator, so Slides never re-wraps it
+  // and the name and key block always sits centred in its row.
+  const at = all.findIndex((t) => long.startsWith(t) && t.length > 10);
+  assert.ok(at >= 0, 'the name starts on the slide');
+  const lines = [];
+  for (let i = at, joined = ''; i < all.length && joined.length < long.length; i++) {
+    lines.push(all[i]);
+    joined = lines.join(' ');
+  }
+  assert.strictEqual(lines.join(' '), long, 'the full name is on the slide, line by line');
+  assert.ok(lines.length >= 2, 'a long name is broken into lines');
+  assert.ok(lines.every((l) => l.length <= 55), 'each line fits the label column');
   assert.ok(!all.some((t) => t.endsWith('\u2026') && long.startsWith(t.slice(0, -1))), 'not cut short');
 });
 
