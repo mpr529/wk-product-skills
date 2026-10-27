@@ -211,7 +211,14 @@ for (const f of slideFiles) {
   }
 
   const newInner = out.map((o) => o.xml).join('');
-  xml = xml.replace(treeM[0], treeM[1] + newInner + treeM[3]);
+  // Splice by index rather than String.replace. The new spTree carries Jira
+  // text verbatim, and on the replacement SIDE of replace() the sequences $&,
+  // $`, $' and $$ are substitutions, not literals: a capability whose Scope
+  // said "$&" used to have the entire spTree pasted into its own text run.
+  // treeM.index is where the match starts, so this needs no re-scan either.
+  const treeStart = treeM.index;
+  const treeEnd = treeStart + treeM[0].length;
+  xml = xml.slice(0, treeStart) + treeM[1] + newInner + treeM[3] + xml.slice(treeEnd);
   fs.writeFileSync(p, xml, 'utf8');
 }
 

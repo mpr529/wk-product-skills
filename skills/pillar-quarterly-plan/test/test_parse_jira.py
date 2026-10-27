@@ -1464,6 +1464,35 @@ class TestFinding3LinkSections(LiveFixtureCase):
         self.assertNotIn("h2. Demos", self.descriptions["TPMO-362"])
         self.assertIsNone(self.caps["TPMO-362"]["links"]["demo"])
 
+    def test_sectioned_link_does_not_also_fill_a_keyword_slot(self):
+        # A link under a link section belongs to that section. The keyword
+        # fallback must not let the same link fill a second chip, or one
+        # recording shows up as both the Brief and the Demo on the card.
+        desc = (
+            "h2. Scope\nx\n"
+            "h2. Demos\n[Walkthrough of the brief|https://example.com/v1]\n"
+        )
+        links = pj.extract_links(desc)
+        self.assertEqual(links["demo"]["url"], "https://example.com/v1")
+        self.assertIsNone(links["brief"])
+        self.assertIsNone(links["prototype"])
+
+    def test_sectioned_link_that_lost_its_slot_is_still_reported(self):
+        # The second link in a section is superseded, not quietly re-filed
+        # under whatever its label happens to spell.
+        desc = (
+            "h2. Demos\n"
+            "[First demo|https://example.com/a]\n"
+            "[Second brief walkthrough|https://example.com/b]\n"
+        )
+        drops = []
+        links = pj.extract_links(
+            desc, on_unmatched=lambda label, url, reason: drops.append((url, reason))
+        )
+        self.assertEqual(links["demo"]["url"], "https://example.com/a")
+        self.assertIsNone(links["brief"])
+        self.assertEqual(drops, [("https://example.com/b", "superseded")])
+
     def test_description_only_call_path_still_works(self):
         links = pj.extract_links(self.descriptions["TPMO-574"])
         self.assertEqual(links, self.caps["TPMO-574"]["links"])

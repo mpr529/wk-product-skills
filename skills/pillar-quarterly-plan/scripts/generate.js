@@ -1626,6 +1626,7 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
   const groups = (initiatives || [])
     .map((init) => ({ init, caps: byInit.get(init.key) || [] }))
     .filter((group) => group.caps.length);
+  if (!groups.length) return;
 
   const top = CONTENT_PAD + TITLE_H + 0.42;
   // Logo sits near y 6.9. Cards that run to 7.05 collide with it.
@@ -1633,25 +1634,22 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
   const gap = 0.08;
   const lineH = 0.22;
   const headH = 0.3;
-  const heights = groups.map((group) => headH + group.caps.length * lineH + 0.08);
 
-  const pages = [];
-  let page = [];
-  let used = 0;
-  groups.forEach((group, index) => {
-    const h = heights[index];
-    const next = used + h + (page.length ? gap : 0);
-    if (page.length && next > bottom - top) {
-      pages.push(page);
-      page = [];
-      used = 0;
-    }
-    page.push({ group, h });
-    used += h + (page.length > 1 ? gap : 0);
-  });
-  if (page.length) pages.push(page);
+  // These cards have the same geometry as a coverage block — a heading over a
+  // run of lines — so they use the same paginator. It breaks BETWEEN cards and,
+  // when one initiative's undated list is taller than a page, WITHIN a card as
+  // well, carrying a "(cont.)" heading onto the next slide. Paginating only
+  // between cards let a single long list run past the logo and off the slide.
+  const pages = lib.planCoverageBlocks(
+    groups.map((group) => ({
+      heading: group.init.name,
+      lines: group.caps.map((cap) => `${cap.key}   ${cap.name}    ·  ${cap.status}`),
+      meta: group.init,
+    })),
+    { y: top, bottom, gap, headingH: headH, lineH, bottomPad: 0.08, maxExtra: 0.12 }
+  );
 
-  pages.forEach((pageGroups, pageIndex) => {
+  pages.forEach((pageBlocks, pageIndex) => {
     const slide = pres.addSlide();
     slide.background = { color: C.darkMatter };
     addChrome(slide, true, false);
@@ -1684,36 +1682,34 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
       }
     );
 
-    const pageH = pageGroups.reduce((sum, item) => sum + item.h, 0) + gap * (pageGroups.length - 1);
-    const grow = Math.min(0.12, Math.max(0, (bottom - top - pageH) / pageGroups.length));
-    let y = top;
-    pageGroups.forEach(({ group, h: natural }) => {
-      const h = natural + grow;
-      const color = A4label(
-        group.init.color !== undefined && group.init.color !== null ? group.init.color : 0
-      );
+    pageBlocks.forEach((block) => {
+      const init = block.meta;
+      const color = A4label(init.color !== undefined && init.color !== null ? init.color : 0);
       slide.addShape(pres.ShapeType.roundRect, {
         x: MX,
-        y,
+        y: block.y,
         w: CARD_W,
-        h,
+        h: block.h,
         fill: { color: '2E2E2E' },
         line: { color: '3F3F3F' },
         rectRadius: 0.07,
       });
       slide.addShape(pres.ShapeType.rect, {
         x: MX,
-        y,
+        y: block.y,
         w: 0.08,
-        h,
+        h: block.h,
         fill: { color },
         line: { color },
       });
       // In the separate layout a host L1 is never presented as one of ours.
-      const hostNote = SPLIT.hosts.includes(group.init) ? ' — another initiative' : '';
-      slide.addText(`${group.init.name}${hostNote}  (${group.caps.length})`, {
+      const hostNote = SPLIT.hosts.includes(init) ? ' — another initiative' : '';
+      // The count stays the initiative's full total across every chunk, so a
+      // split card never looks like it holds fewer capabilities than it does.
+      const contNote = block.isContinuation ? ' (cont.)' : '';
+      slide.addText(`${init.name}${hostNote}${contNote}  (${block.totalLines})`, {
         x: MX + 0.22,
-        y: y + 0.02,
+        y: block.y + 0.02,
         w: CARD_W - 0.36,
         h: 0.26,
         fontFace: FONT,
@@ -1723,21 +1719,17 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
         align: 'left',
         valign: 'middle',
       });
-      slide.addText(
-        group.caps.map((cap) => `${cap.key}   ${cap.name}    ·  ${cap.status}`).join('\n'),
-        {
-          x: MX + 0.22,
-          y: y + headH,
-          w: CARD_W - 0.36,
-          h: h - headH - 0.04,
-          fontFace: FONT,
-          fontSize: 12,
-          color: 'E6E6E6',
-          align: 'left',
-          valign: 'top',
-        }
-      );
-      y += h + gap;
+      slide.addText(block.lines.join('\n'), {
+        x: MX + 0.22,
+        y: block.y + headH,
+        w: CARD_W - 0.36,
+        h: block.h - headH - 0.04,
+        fontFace: FONT,
+        fontSize: 12,
+        color: 'E6E6E6',
+        align: 'left',
+        valign: 'top',
+      });
     });
   });
 }

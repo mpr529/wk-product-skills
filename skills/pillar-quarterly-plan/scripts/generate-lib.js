@@ -1118,6 +1118,10 @@ function planCoverageBlocks(blocks, opts = {}) {
         isContinuation: !first,
         y,
         h,
+        // Opaque passthrough, so a caller that paginates something other than
+        // coverage text (the Dates-not-set cards) can carry its own styling
+        // data — the initiative, its colour — alongside each chunk.
+        ...(block.meta !== undefined ? { meta: block.meta } : {}),
       });
       remaining = remaining.slice(taken.length);
       y += h + gap;
