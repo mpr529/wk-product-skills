@@ -84,6 +84,7 @@ plugins:
 
     skills:
       # Future: Jira hierarchy, project status, project progression
+      - skills/stage-gate-slack-notification
       - .cursor/skills/transcript-bug-documentation
 
   # delivery-launch:

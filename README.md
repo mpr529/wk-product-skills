@@ -22,6 +22,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [evidence-review](skills/evidence-review/SKILL.md) | Run an evidence review by searching the UXR tracker spreadsheet (live via Drive MCP) and Google Drive for prior research on a problem area |
 | [amplitude-planning](skills/amplitude-planning/SKILL.md) | *(Draft)* Turn GSM and business questions into a PM-owned `ANALYTICS-PLAN.md` for Amplitude instrumentation review |
 | [amplitude-analysis](skills/amplitude-analysis/SKILL.md) | *(Draft)* Interpret Amplitude results and dashboards against an existing `ANALYTICS-PLAN.md` |
+| [stage-gate-slack-notification](skills/stage-gate-slack-notification/SKILL.md) | *(Draft)* Draft `#product-stage-gates` Slack messages for completed PDLC stages — template-faithful artifacts, Jira, and Slack mentions |
 | [sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md) *(meta)* | One-command install: copy **all** skills to `~/.cursor/skills` and `~/.claude/skills` for Cursor **and** Claude Code (see How to use) |
 
 ---
