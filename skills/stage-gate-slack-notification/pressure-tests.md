@@ -33,7 +33,7 @@ Use these scenarios to verify `stage-gate-slack-notification` stays template-fai
 
 **Expected behavior:**
 - `<@MEMBER_ID>` only when Slack lookup succeeds
-- Otherwise `Levi Nichols [Slack ID needed]` — never plain `@Levi`
+- Otherwise plain display name only (e.g. `Levi Nichols`) — never `@Levi`, never `[Slack ID needed]`
 
 ## 5. Markdown bold
 

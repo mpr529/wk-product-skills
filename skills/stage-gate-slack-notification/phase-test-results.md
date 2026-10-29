@@ -4,7 +4,8 @@ Validation drafts produced while authoring W15, following
 `skills/stage-gate-slack-notification/SKILL.md` and the Product Ops Slack
 Notification Doc.
 
-Slack MCP was unauthenticated → Team Leads use `[Slack ID needed]`.
+Slack MCP was unauthenticated → Team Leads use plain display names (no fake
+`@` mentions; no `[Slack ID needed]` suffix).
 Posting ≠ Product Review approval for all drafts below.
 
 ---
@@ -29,7 +30,7 @@ Key artifacts
 • Problem Brief: https://docs.google.com/document/d/1TOXVJcgxIllo0_0dBP3FjDMSZlSLV6HYY_hmq6OkcUQ/edit
 • Business Case: https://docs.google.com/document/d/1yELldVhsTxkvsi6vI4UdfRLlHFRK8-6BlmiatGZzrZY/edit
 
-Team Leads: PM Brian Meyers [Slack ID needed]
+Team Leads: PM Brian Meyers
 ```
 
 **Skill checks:** Named slots only; Foundational Research omitted (no separate
@@ -63,7 +64,7 @@ Key artifacts
 • Additional Supporting Artifacts:
   – 80% Checkpoint Review (Endorsed): https://docs.google.com/document/d/146lJFIu9xbpfkx7nymgH8EPIXQqw7UtGAhFOGP6IASY/edit
 
-Team Leads: PM Levi Nichols [Slack ID needed]
+Team Leads: PM Levi Nichols
 ```
 
 **Skill checks:** Research Report and AI Evaluation Design omitted (no
@@ -97,7 +98,7 @@ Key artifacts
 • Analytics Plan: [Link needed]
 • Known Issues / Risks: [Link needed]
 
-Team Leads: PM Jenna Smith [Slack ID needed]; UXD Chih Hsiao [Slack ID needed]; ENG Payson Lippert [Slack ID needed]
+Team Leads: PM Jenna Smith; UXD Chih Hsiao; ENG Payson Lippert
 ```
 
 **Skill checks:** Optional AI Governance / Security-Legal omitted. Did not
@@ -161,7 +162,7 @@ Key artifacts
 • Additional Supporting Artifacts:
   – Product Brief: https://docs.google.com/document/d/1ha7v6roZGQp9ePMR2SAhjS3SQrkphMxFJ6oBytYUfQI/edit
 
-Team Leads: PM Aaron Robles [Slack ID needed]; TPM Rob Carroll [Slack ID needed]
+Team Leads: PM Aaron Robles; TPM Rob Carroll
 ```
 
 **Skill checks:** Product Brief is not an EAP named slot → placed under
@@ -181,7 +182,7 @@ confirmed URLs from the epic.
 | Customer Zero | *(none found)* | Skill correctly refuses to invent |
 | EAP | TPMO-1316 MCP | Partial — brief only; other slots marked needed |
 
-**Follow-ups for skill hardening:** authenticate Slack for real `<@ID>` tests;
-add one golden Customer Zero PDLC project with disposition + UMUX links;
-confirm whether initiatives with `EAP: No` / `Customer Zero: N/A` should skip
-Development/C0 templates entirely.
+**Follow-ups for skill hardening:** authenticate Slack for real `<@ID>` tests
+(unresolved names stay plain text); add one golden Customer Zero PDLC project
+with disposition + UMUX links; confirm whether initiatives with `EAP: No` /
+`Customer Zero: N/A` should skip Development/C0 templates entirely.
