@@ -51,7 +51,7 @@ plugins:
   #   description: Design and evaluate product interactions for usability, accessibility, states, behaviors, and overall experience quality.
   #
   #   skills:
-  #     # - skills/prototype-usability-evaluation
+  #     # - skills/usability-evaluation
   #     # - skills/wcag-accessibility-review
   #     # - .claude/skills/loading-interaction-auditor
 

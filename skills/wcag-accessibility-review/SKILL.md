@@ -79,7 +79,7 @@ Use these links to **ground** why accessibility matters; always separate **techn
 
 When W3C publishes a **new finished Recommendation** that your org or the industry treats as the successor to WCAG 2.2 (for example a future **WCAG 3** once it is a full Recommendation, not a draft):
 
-1. **Update this skill file** (and companion skills such as **prototype-usability-evaluation**) so every **URL** points to the new normative spec and the current WAI “How to Meet,” “Understanding,” and “Techniques” bases for that version.
+1. **Update this skill file** (and companion skills such as **usability-evaluation**) so every **URL** points to the new normative spec and the current WAI “How to Meet,” “Understanding,” and “Techniques” bases for that version.
 2. **Update SC numbers and names** from the new spec—do not assume 2.x numbering carries forward unchanged.
 3. **State the WCAG version** in the header of every report.
 
@@ -193,5 +193,5 @@ Tools, human audit, specialist sign-off. Link to org issue path if user provides
 
 ## Related Skills
 
-- **prototype-usability-evaluation** — Broader UX heuristics (Nielsen, complex apps, GRC product principles) with WCAG at the design-decision level; see its `reference.md` for WCAG 2.2 pointers.
+- **usability-evaluation** — Usability review (Nielsen, complex apps, GRC product principles, Core Web Vitals). It leaves all accessibility to this skill.
 

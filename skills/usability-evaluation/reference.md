@@ -174,31 +174,3 @@ Per NN/g: credit Jakob Nielsen and link [nngroup.com/articles/ten-usability-heur
 10. **As little design as possible** — “Less but better”; focus, not absence of craft.
 
 *Bridge to software:* Rams pairs well with **heuristic 8** (minimalist) and **GRC “necessary pieces / side quests”** checks—question decorative chrome that obscures tasks.
-
----
-
-## WCAG 2.2: normative spec and WAI companions
-
-**Normative technical recommendation (authoritative SC text, glossary, conformance):**
-
-- [Web Content Accessibility Guidelines (WCAG) 2.2](https://www.w3.org/TR/WCAG22/) — W3C Recommendation; use this for exact success criterion wording, levels (A / AA / AAA), and definitions.
-
-**WAI supporting documents (non-normative but essential for review work):**
-
-- [How to Meet WCAG (Quick Reference) — WCAG 2.2](https://www.w3.org/WAI/WCAG22/quickref/) — filterable checklist, links to Understanding and techniques.
-- [Understanding WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/) — per-guideline and per-SC guidance.
-- [Techniques for WCAG 2.2](https://www.w3.org/WAI/WCAG22/Techniques/) — sufficient/advisory techniques and common failures.
-- [What’s New in WCAG 2.2](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/) — new in 2.2 vs 2.1 (e.g. 2.4.11 Focus Not Obscured, 2.5.7 Dragging Movements, 2.5.8 Target Size, 3.2.6 Consistent Help, 3.3.7 Redundant Entry, 3.3.8/3.3.9 Accessible Authentication).
-- [WCAG overview (WAI)](https://www.w3.org/WAI/standards-guidelines/wcag/) — how WCAG fits with other WAI guidance.
-
-**Plain-language companion (not a substitute for the TR):**
-
-- [WCAG, but in language I can understand](https://www.tempertemper.net/blog/wcag-but-in-language-i-can-understand) — informal AA-oriented summaries (author simplified 2.1-era text; cross-check numbers and requirements against WCAG 2.2 TR when they differ).
-
-**Point-by-point WCAG audits:** use **`wcag-accessibility-review`** in this skills library for SC-by-SC reviews, mandatory AI-limitation disclosure, and tooling suggestions.
-
-### When a newer *complete* WCAG supersedes 2.2
-
-If W3C publishes a **new completed Recommendation** that replaces or supersedes WCAG 2.2 for your context (e.g. a future **WCAG 3** once finalized), **update this file and all related skill files** so links, TR URLs, and “How to Meet” / “Understanding” paths point at the **current** normative specification. Until then, treat **WCAG 2.2** as the latest published baseline for web content.
-
-When reporting from this skill: name the SC where possible; flag anything that needs **measurement** (contrast, timing, flash rate) or **assistive technology** verification rather than claiming pass/fail from static inspection alone.
