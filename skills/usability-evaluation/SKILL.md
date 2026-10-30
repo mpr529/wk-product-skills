@@ -214,6 +214,8 @@ Assumptions, what couldn't be verified (and how to verify it), skipped files, dr
 - Say "should", not "must".
 - Number findings across both sections (1, 2, 3…) so the person can refer to them.
 - Don't label findings with how they were verified, such as "confirmed in the recording" or "from code only." State the finding and its evidence plainly; verification gaps go only under ℹ️.
+- Don't praise or congratulate the author, in a report or a PR review.
+- Avoid stock phrases that read as AI-written, such as "worth addressing," "nothing shows when," "nothing flags," and "nobody." Say what happens and to whom instead.
 
 **Humanify before showing.** Run the **`humanify`** skill on the finished report, and on a PR review draft before showing it, so it reads like plain human writing. Keep the headings, emoji, numbering, and locations exactly as they are; humanify only rewrites the sentences. If `humanify` isn't installed, skip this step.
 
