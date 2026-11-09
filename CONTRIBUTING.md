@@ -109,7 +109,7 @@ Merging a skill into `master` does not publish it. To include it in the Workiva 
 
 1. Add its directory under a plugin in `marketplace.yaml`. Uncomment the plugin block and the skill path. A path that is still commented (including a second `#`) is not packaged.
 2. Leave categories with no ready skill commented out.
-3. Merge that change, then cut a release from `master`. The release steps, including the first `0.0.1` tag, are in the [README](README.md#releasing).
+3. Merge that change, then publish a package from `master` with a semver tag. `Workiva/ai-marketplace` adopts feeder packages in a separate, reviewed sync. This package is not wired into that sync yet. The release steps are in the [README](README.md#releasing).
 
 ## Questions
 

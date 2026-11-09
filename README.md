@@ -97,7 +97,12 @@ This is a shared asset. The goal is a library that reflects how Workiva's best p
 
 ## Releasing
 
-The Workiva AI Marketplace installs this library from Artifactory as `@workiva/wk-product-skills`. Publishing is a semver tag on `master`, the same pattern as `Workiva/agent-skills`. Merging to `master` runs CI and stores a build artifact in Workiva Build. It does not put a new version in Artifactory, and it does not update Cursor or Claude.
+This follows the same two-step path as `Workiva/agent-skills` and `Workiva/tpm-skills`. The source of truth for that path is the [AI Marketplace](https://wiki.atl.workiva.net/spaces/PTAI/pages/518535816/AI+Marketplace) wiki and [Agent Skills Promotion & Distribution](https://wiki.atl.workiva.net/spaces/PTAI/pages/518535925/Agent+Skills+Promotion+Distribution).
+
+1. This repo publishes a versioned npm package to Artifactory.
+2. `Workiva/ai-marketplace` adopts that package and regenerates the Cursor and Claude plugins.
+
+Merging to `master` only runs CI and stores a build artifact in Workiva Build. It does not publish the npm package, and it does not update Cursor or Claude.
 
 `marketplace.yaml` decides what is inside the package. An active plugin and its uncommented skill paths are published. A commented plugin, or a skill path that is still commented, stays out. Leave a category commented until it has at least one skill to publish. An active plugin with an empty `skills` list shows up in the marketplace with nothing in it.
 
@@ -114,6 +119,14 @@ npm view @workiva/wk-product-skills versions --json --registry https://workivaea
 ```
 
 A 404 means the package has never been published.
+
+Before tagging, run the same local checks CI runs:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm validate:skills
+pnpm pack
+```
 
 ### Tag `master`
 
@@ -132,18 +145,16 @@ Use the version from `package.json` in place of `0.0.1` on later releases. Tag `
 
 The tag push runs the `CI` workflow. `Validate Product Skills` checks every skill. `Package Product Skills` runs `pnpm pack`, which writes `workiva-wk-product-skills-<version>.tgz`, and uploads that tarball.
 
-When the tag workflow is green, confirm the version is in Artifactory before telling anyone it is in the marketplace:
+When the tag workflow is green, confirm the version is in Artifactory:
 
 ```sh
 npm view @workiva/wk-product-skills@0.0.1 version --registry https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/
 ```
 
-`wk login` first if the registry asks for credentials. The query above should print `0.0.1`.
+`wk login` first if the registry asks for credentials. The query above should print `0.0.1`. That confirms the package publish. It does not mean the skills are in Cursor or Claude yet.
 
-Before tagging, run the same local checks CI runs:
+### Marketplace sync
 
-```sh
-pnpm install --frozen-lockfile
-pnpm validate:skills
-pnpm pack
-```
+`ai-marketplace` is what Cursor and Claude install. It lists feeder packages in `scripts/skill-sources.ts` (`SKILL_SOURCES`). Today those feeders are `@workiva/agent-skills` and `@workiva/tpm-skills`. A nightly sync, `.github/workflows/sync-skill-sources.yml`, opens a pull request that bumps the pin and regenerates plugins. Renovate is the intended replacement for that manual bump ([PTAI-831](https://jira.atl.workiva.net/browse/PTAI-831)). Those pull requests are reviewed and merged. They do not automerge.
+
+`@workiva/wk-product-skills` is not in `SKILL_SOURCES` ([PTAI-828](https://jira.atl.workiva.net/browse/PTAI-828), [PTAI-831](https://jira.atl.workiva.net/browse/PTAI-831)). The `0.0.1` tag publishes the package and stops there. Wiring this package as a skill source is a change in `ai-marketplace`. After that, the next sync pull request is what puts these plugins in Cursor and Claude.
