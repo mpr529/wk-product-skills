@@ -81,6 +81,7 @@ remove_retired_skill_dirs() {
     product-adoption-workiva \
     product-brief-workiva \
     product-discovery-workiva \
+    prototype-usability-evaluation \
     prototype-usability-evaluation-workiva \
     set-up-dev-server-workiva \
     wcag-accessibility-review-workiva \

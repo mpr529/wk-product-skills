@@ -17,8 +17,8 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [local-prototyping-workspace](skills/local-prototyping-workspace/SKILL.md) | *(Draft)* Set up or fix a local prototyping workspace — repo root, environment checks, Cursor/agent constraints, troubleshooting when local runs fail |
 | [set-up-dev-server](skills/set-up-dev-server/SKILL.md) | Align git, run the dev server (e.g. port 8080), open Simple Browser, troubleshoot Vite — typical ts-grc monorepo flow |
 | [jtbd](skills/jtbd/SKILL.md) | Apply Strategyn's ODI methodology — market definition, job mapping, desired outcome statements, Opportunity Algorithm, outcome-based segmentation, JTBD Growth Strategy Matrix |
-| [prototype-usability-evaluation](skills/prototype-usability-evaluation/SKILL.md) | Review prototypes and UI for usability and design-level accessibility — Nielsen, NN/g, Rams, GRC UX principles |
-| [wcag-accessibility-review](skills/wcag-accessibility-review/SKILL.md) | Point-by-point WCAG 2.2 reviews with pass/fail/cannot determine, evidence, and required limitations |
+| [usability-evaluation](https://github.com/Workiva/ux-skills/tree/master/ux-design/claude/usability-evaluation) | Moved to `Workiva/ux-skills`. Usability review of prototypes, PRs, code, and designs |
+| [wcag-accessibility-review](https://github.com/Workiva/ux-skills/tree/master/ux-design/claude/wcag-accessibility-review) | Moved to `Workiva/ux-skills`. Point-by-point WCAG 2.2 review |
 | [evidence-review](skills/evidence-review/SKILL.md) | Run an evidence review by searching the UXR tracker spreadsheet (live via Drive MCP) and Google Drive for prior research on a problem area |
 | [amplitude-planning](skills/amplitude-planning/SKILL.md) | *(Draft)* Turn GSM and business questions into a PM-owned `ANALYTICS-PLAN.md` for Amplitude instrumentation review |
 | [amplitude-analysis](skills/amplitude-analysis/SKILL.md) | *(Draft)* Interpret Amplitude results and dashboards against an existing `ANALYTICS-PLAN.md` |
