@@ -97,20 +97,50 @@ This is a shared asset. The goal is a library that reflects how Workiva's best p
 
 ## Releasing
 
-Releases use semantic version tags and publish the `@workiva/wk-product-skills` package to Workiva Artifactory for the Workiva AI Marketplace.
+The Workiva AI Marketplace installs this library from Artifactory as `@workiva/wk-product-skills`. Publishing is a semver tag on `master`, the same pattern as `Workiva/agent-skills`. Merging to `master` runs CI and stores a build artifact in Workiva Build. It does not put a new version in Artifactory, and it does not update Cursor or Claude.
 
-1. Update `version` in `package.json`, run `pnpm install --lockfile-only`, and merge any resulting lockfile change to `master`.
-2. From the merged commit on `master`, create and push the matching tag:
+`marketplace.yaml` decides what is inside the package. An active plugin and its uncommented skill paths are published. A commented plugin, or a skill path that is still commented, stays out. Leave a category commented until it has at least one skill to publish. An active plugin with an empty `skills` list shows up in the marketplace with nothing in it.
 
-   ```sh
-   git tag 0.0.1
-   git push origin 0.0.1
-   ```
+### Pick a version
 
-3. The `CI` workflow validates every skill, creates `workiva-wk-product-skills-<version>.tgz` with `pnpm pack`, and uploads the tarball to Workiva Build / Artifactory.
-4. Confirm the tag workflow succeeds and the package version is available in Artifactory before announcing the Marketplace release.
+The `version` field in `package.json` is the version `pnpm pack` writes. The git tag must be that exact number, with no `v` prefix. Tagging `0.1.0` while `package.json` still says `0.0.1` publishes `0.0.1`.
 
-Before tagging, run the same local checks used by CI:
+Check the registry before choosing a number. On November 9, 2026, `@workiva/wk-product-skills` was not in Artifactory, so the first release is the `0.0.1` already in `package.json`. No version-bump pull request is required for that first tag.
+
+For a later release, bump `version` to a number that is not already in Artifactory, merge that change to `master`, and tag the merge commit. npm will not replace a version that was already published.
+
+```sh
+npm view @workiva/wk-product-skills versions --json --registry https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/
+```
+
+A 404 means the package has never been published.
+
+### Tag `master`
+
+Check out the `master` commit you intend to publish. For the first release, that is the current tip of `master`.
+
+```sh
+git checkout master
+git pull origin master
+git tag 0.0.1
+git push origin 0.0.1
+```
+
+Use the version from `package.json` in place of `0.0.1` on later releases. Tag `master` only. A tag on a feature branch publishes that branch.
+
+### Confirm the release
+
+The tag push runs the `CI` workflow. `Validate Product Skills` checks every skill. `Package Product Skills` runs `pnpm pack`, which writes `workiva-wk-product-skills-<version>.tgz`, and uploads that tarball.
+
+When the tag workflow is green, confirm the version is in Artifactory before telling anyone it is in the marketplace:
+
+```sh
+npm view @workiva/wk-product-skills@0.0.1 version --registry https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/
+```
+
+`wk login` first if the registry asks for credentials. The query above should print `0.0.1`.
+
+Before tagging, run the same local checks CI runs:
 
 ```sh
 pnpm install --frozen-lockfile

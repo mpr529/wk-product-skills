@@ -103,6 +103,14 @@ Too generic: `"Covers product discovery and opportunity proposals."`
 
 ---
 
+## Publishing a skill
+
+Merging a skill into `master` does not publish it. To include it in the Workiva AI Marketplace:
+
+1. Add its directory under a plugin in `marketplace.yaml`. Uncomment the plugin block and the skill path. A path that is still commented (including a second `#`) is not packaged.
+2. Leave categories with no ready skill commented out.
+3. Merge that change, then cut a release from `master`. The release steps, including the first `0.0.1` tag, are in the [README](README.md#releasing).
+
 ## Questions
 
 Reach out to the repo owner with questions about fit, scope, or whether a skill idea is worth developing.
