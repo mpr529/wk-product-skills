@@ -97,64 +97,66 @@ This is a shared asset. The goal is a library that reflects how Workiva's best p
 
 ## Releasing
 
-This follows the same two-step path as `Workiva/agent-skills` and `Workiva/tpm-skills`. The source of truth for that path is the [AI Marketplace](https://wiki.atl.workiva.net/spaces/PTAI/pages/518535816/AI+Marketplace) wiki and [Agent Skills Promotion & Distribution](https://wiki.atl.workiva.net/spaces/PTAI/pages/518535925/Agent+Skills+Promotion+Distribution).
+A skill reaches Cursor and Claude in two steps, the same as `Workiva/agent-skills` and `Workiva/tpm-skills`. Neither of those repos is tagged by hand. See [Agent Skills Promotion & Distribution](https://wiki.atl.workiva.net/spaces/PTAI/pages/518535925/Agent+Skills+Promotion+Distribution) and [AI Marketplace](https://wiki.atl.workiva.net/spaces/PTAI/pages/518535816/AI+Marketplace) for the policy, and `Workiva/ai-marketplace` [CONTRIBUTING.md](https://github.com/Workiva/ai-marketplace/blob/master/CONTRIBUTING.md#generated-plugins-nightly-skill-source-sync) for the mechanics.
 
-1. This repo publishes a versioned npm package to Artifactory.
-2. `Workiva/ai-marketplace` adopts that package and regenerates the Cursor and Claude plugins.
+1. **This repo publishes a versioned package.** `@workiva/wk-product-skills` goes to Artifactory.
+2. **`Workiva/ai-marketplace` adopts it.** A reviewed pull request there bumps the pin and regenerates the Cursor and Claude plugins.
 
-Merging to `master` only runs CI and stores a build artifact in Workiva Build. It does not publish the npm package, and it does not update Cursor or Claude.
+### How `agent-skills` and `tpm-skills` do it
 
-`marketplace.yaml` decides what is inside the package. An active plugin and its uncommented skill paths are published. A commented plugin, or a skill path that is still commented, stays out. Leave a category commented until it has at least one skill to publish. An active plugin with an empty `skills` list shows up in the marketplace with nothing in it.
+Every merged pull request is a release. Rosie, the release bot in RMConsole, does the work after the merge:
 
-### Pick a version
+1. CI runs on `master`. It validates the skills, runs `pnpm pack`, and stores the tarball.
+2. Rosie commits `Bump version to X` straight to `master`. That commit changes only `version` in `package.json`.
+3. Rosie tags that commit `X` and creates a GitHub Release with notes built from the merged pull request. The release body links the RMConsole pipeline.
+4. The tag runs CI again. `Workiva/gha-store-artifacts` publishes `workiva-<package>-X.tgz` to Artifactory.
+5. `ai-marketplace` finds the new GitHub Release, bumps its pin, regenerates plugins, and opens a pull request. A person reviews and merges it. It never automerges.
 
-The `version` field in `package.json` is the version `pnpm pack` writes. The git tag must be that exact number, with no `v` prefix. Tagging `0.1.0` while `package.json` still says `0.0.1` publishes `0.0.1`.
+`tpm-skills` was at `0.2.104` on November 9, 2026 and `agent-skills` at `0.0.57` on November 4, 2026. Both versions came from that loop. Nobody chose them.
 
-Check the registry before choosing a number. On November 9, 2026, `@workiva/wk-product-skills` was not in Artifactory, so the first release is the `0.0.1` already in `package.json`. No version-bump pull request is required for that first tag.
+### What this repo has today
 
-For a later release, bump `version` to a number that is not already in Artifactory, merge that change to `master`, and tag the merge commit. npm will not replace a version that was already published.
+CI here already matches those repos. It validates and packs on every merge to `master`, and `.github/workflows/package.yaml` publishes on a tag push.
+
+As of November 10, 2026 this repo has no tags, no GitHub Releases, and no `Bump version` commits. `package.json` still says `0.0.1`, and `@workiva/wk-product-skills` is not in Artifactory. So nothing ever triggers the publish step. The missing piece is Rosie's release setting for this repo in RMConsole. It is not a file in this repo.
+
+`ai-marketplace` does not list this package yet either. Its `SKILL_SOURCES` has only `agent-skills` (alias `eng`) and `tpm-skills` (alias `tpm`).
+
+### One-time setup for the first release
+
+1. **Turn on releases for this repo in RMConsole.** Open the Rosie Control Panel for `Workiva/wk-product-skills` and use **Direct Commit Setup**. It sets Rosie to release after every merged pull request and commit the version bump directly. Some settings are admin-only. Ask in `#support-ci-cd` if Direct Commit Setup is not available to you, and ask them to match the settings on `Workiva/tpm-skills`. See the [Rosie](https://wiki.atl.workiva.net/spaces/RM/pages/118852201/Rosie) page.
+2. **Let Rosie cut a release.** The next merged pull request does it. Check that the `Bump version` commit, the tag, and the GitHub Release all appear, and that the tag run of `CI` is green.
+3. **Confirm the package is in Artifactory.**
+
+   ```sh
+   npm view @workiva/wk-product-skills versions --json --registry https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/
+   ```
+
+   `wk login` first if the registry asks for credentials. A 404 means nothing has been published yet.
+4. **Add this package to `ai-marketplace`.** That is a pull request in `Workiva/ai-marketplace`, not here:
+   - Add `@workiva/wk-product-skills` to `dependencies` in `package.json` with a `~0.0.x` range. A caret on `0.0.x` pins the patch and never picks up a release.
+   - Add one entry to `SKILL_SOURCES` in `scripts/skill-sources.ts` with an unused alias, `cooldownDays: 0`, and `skillsRoot: "."` because the paths in `marketplace.yaml` start with `skills/`.
+   - Run `pnpm run sync:skills` and `pnpm run validate:marketplace`.
+   - [PR #51](https://github.com/Workiva/ai-marketplace/pull/51) did this once and was closed without merging. Reuse it if it helps.
+5. **Review and merge the `ai-marketplace` pull request.** After it merges, plugins named `<alias>-<plugin key>` appear in the marketplace. Cursor can take about ten minutes to reindex. Cursor users may need Settings, Plugins, the plugin, Clear Cache, Reinstall to see an update.
+
+Steps 1 to 3 are in this repo's control. Steps 4 and 5 need a pull request and review in `Workiva/ai-marketplace`.
+
+### Every release after that
+
+Merge a pull request. That is the whole release for this repo. Rosie bumps the patch version and the new package version reaches `ai-marketplace` through its sync. A skill only ships when it is listed under an active plugin in `marketplace.yaml`.
+
+`marketplace.yaml` decides what is inside the package. An active plugin and its uncommented skill paths are published. A commented plugin, or a skill path that is still commented, stays out. Leave a category commented until it has at least one skill to publish. An active plugin with an empty `skills` list shows up in the marketplace with nothing in it. Do not put the marketplace alias in a plugin key. `ai-marketplace` adds it.
+
+### Manual tag (fallback only)
+
+If Rosie releases are not available, a semver tag on `master` runs the same publish workflow.
 
 ```sh
-npm view @workiva/wk-product-skills versions --json --registry https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/
+git checkout master && git pull origin master
+git tag 0.0.1 && git push origin 0.0.1
 ```
 
-A 404 means the package has never been published.
+The tag must equal `version` in `package.json`, with no `v` prefix. Tagging `0.1.0` while `package.json` says `0.0.1` publishes `0.0.1`. npm will not replace a published version.
 
-Before tagging, run the same local checks CI runs:
-
-```sh
-pnpm install --frozen-lockfile
-pnpm validate:skills
-pnpm pack
-```
-
-### Tag `master`
-
-Check out the `master` commit you intend to publish. For the first release, that is the current tip of `master`.
-
-```sh
-git checkout master
-git pull origin master
-git tag 0.0.1
-git push origin 0.0.1
-```
-
-Use the version from `package.json` in place of `0.0.1` on later releases. Tag `master` only. A tag on a feature branch publishes that branch.
-
-### Confirm the release
-
-The tag push runs the `CI` workflow. `Validate Product Skills` checks every skill. `Package Product Skills` runs `pnpm pack`, which writes `workiva-wk-product-skills-<version>.tgz`, and uploads that tarball.
-
-When the tag workflow is green, confirm the version is in Artifactory:
-
-```sh
-npm view @workiva/wk-product-skills@0.0.1 version --registry https://workivaeast.jfrog.io/workivaeast/api/npm/npm-prod/
-```
-
-`wk login` first if the registry asks for credentials. The query above should print `0.0.1`. That confirms the package publish. It does not mean the skills are in Cursor or Claude yet.
-
-### Marketplace sync
-
-`ai-marketplace` is what Cursor and Claude install. It lists feeder packages in `scripts/skill-sources.ts` (`SKILL_SOURCES`). Today those feeders are `@workiva/agent-skills` and `@workiva/tpm-skills`. A nightly sync, `.github/workflows/sync-skill-sources.yml`, opens a pull request that bumps the pin and regenerates plugins. Renovate is the intended replacement for that manual bump ([PTAI-831](https://jira.atl.workiva.net/browse/PTAI-831)). Those pull requests are reviewed and merged. They do not automerge.
-
-`@workiva/wk-product-skills` is not in `SKILL_SOURCES` ([PTAI-828](https://jira.atl.workiva.net/browse/PTAI-828), [PTAI-831](https://jira.atl.workiva.net/browse/PTAI-831)). The `0.0.1` tag publishes the package and stops there. Wiring this package as a skill source is a change in `ai-marketplace`. After that, the next sync pull request is what puts these plugins in Cursor and Claude.
+A manual tag only publishes the package. It does not create a GitHub Release, and the `ai-marketplace` sync waits for a published GitHub Release for each tag. Create one for the tag, or step 4 above will not pick it up.

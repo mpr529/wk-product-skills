@@ -105,11 +105,13 @@ Too generic: `"Covers product discovery and opportunity proposals."`
 
 ## Publishing a skill
 
-Merging a skill into `master` does not publish it. To include it in the Workiva AI Marketplace:
+A skill is only packaged if `marketplace.yaml` lists it. Merging a skill that is not listed there adds it to this repo and nothing else.
 
 1. Add its directory under a plugin in `marketplace.yaml`. Uncomment the plugin block and the skill path. A path that is still commented (including a second `#`) is not packaged.
 2. Leave categories with no ready skill commented out.
-3. Merge that change, then publish a package from `master` with a semver tag. `Workiva/ai-marketplace` adopts feeder packages in a separate, reviewed sync. This package is not wired into that sync yet. The release steps are in the [README](README.md#releasing).
+3. Merge the pull request. In `agent-skills` and `tpm-skills`, merging also releases: Rosie bumps the version, tags it, and creates a GitHub Release, and CI publishes the package. `Workiva/ai-marketplace` then adopts the new release in a separate, reviewed pull request.
+
+This repo is not wired into either step yet. Release setup and the `ai-marketplace` onboarding are in the [README](README.md#releasing).
 
 ## Questions
 
