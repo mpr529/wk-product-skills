@@ -92,9 +92,10 @@ plugins:
   #   skills:
   #     # Future: launch intake, EAP, Beta, LA, GA
 
-  # enablement-gtm:
-  #   name: Enablement & GTM
-  #   description: Prepare customer-facing and internal materials needed to launch, support, communicate, and drive adoption of product capabilities.
-  #
-  #   skills:
-  #     # Future: CPX enablement, PMM briefs, help content, release notes
+  enablement-gtm:
+    name: Enablement & GTM
+    description: Prepare customer-facing and internal materials needed to launch, support, communicate, and drive adoption of product capabilities.
+
+    skills:
+      # Future: CPX enablement, PMM briefs, help content, release notes
+      - skills/demo-video-voiceover

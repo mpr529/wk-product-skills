@@ -21,6 +21,7 @@ A quick reference for all skills in this library. Each skill is a structured fil
 | W12 | **[amplitude-planning](skills/amplitude-planning/SKILL.md)** *(draft)* | Drafting or reviewing Amplitude analytics plans, turning GSM and business questions into events/properties, preparing PM/Engineering/COE instrumentation review | Produces a PM-owned `ANALYTICS-PLAN.md`; emphasizes GSM first, smallest valuable signal set, Workiva-safe taxonomy, and Amplitude branch/handoff |
 | W13 | **[amplitude-analysis](skills/amplitude-analysis/SKILL.md)** *(draft)* | Interpreting Amplitude data, reviewing dashboards, comparing live results against an `ANALYTICS-PLAN.md`, or deciding what product action to take from analytics | Downstream companion to W12; uses the analytics plan as the contract for post-instrumentation interpretation and launch learning |
 | W14 | **[evidence-review](skills/evidence-review/SKILL.md)** | Searching Workiva's UXR Research Repository for prior research before planning primary research, or checking what's already known about a problem area | Reads the UXR tracker spreadsheet live via Google Drive MCP, then runs a complementary Drive search for non-tracked content and full artifacts; integrates with the PDLC repo when detected |
+| W15 | **[demo-video-voiceover](skills/demo-video-voiceover/SKILL.md)** | Turning a rough screen recording of a product demo into a narrated video, recording the voiceover for one in progress, or changing demo video defaults | Cuts pauses and mistakes, writes the script from the rough narration, makes a timing preview, then mixes in the user's recorded voiceover with retakes removed. Optional title card, speed, captions and privacy blur. Runs local tools, so it needs Cursor or Claude Code on a Mac |
 
 ---
 
@@ -63,6 +64,7 @@ Discovery  →  Opportunity Proposal  →  Product Brief  →  Launch
 - **W12 (Amplitude Planning)** turns GSM and business questions into the smallest valuable analytics plan before instrumentation
 - **W13 (Amplitude Analysis)** interprets Amplitude results against the approved `ANALYTICS-PLAN.md` after events and dashboards exist
 - **W14 (Evidence Review)** reads the UXR tracker spreadsheet and searches Google Drive for prior research on a problem area; feeds into W4 (Discovery) and W3 (Opportunity Proposal) by surfacing what's already known
+- **W15 (Demo Video Voiceover)** produces narrated demo videos for EAP, Beta and launch enablement (see W1 and W2 launch milestones). It's the first skill in the library that bundles scripts (`scripts/`), and it runs them locally
 
 ---
 

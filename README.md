@@ -22,6 +22,7 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [evidence-review](skills/evidence-review/SKILL.md) | Run an evidence review by searching the UXR tracker spreadsheet (live via Drive MCP) and Google Drive for prior research on a problem area |
 | [amplitude-planning](skills/amplitude-planning/SKILL.md) | *(Draft)* Turn GSM and business questions into a PM-owned `ANALYTICS-PLAN.md` for Amplitude instrumentation review |
 | [amplitude-analysis](skills/amplitude-analysis/SKILL.md) | *(Draft)* Interpret Amplitude results and dashboards against an existing `ANALYTICS-PLAN.md` |
+| [demo-video-voiceover](skills/demo-video-voiceover/SKILL.md) | Turn a rough screen recording into a narrated demo video: script, timing preview, your recorded voiceover with retakes removed, and final speed and caption versions *(Cursor or Claude Code on a Mac)* |
 | [sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md) *(meta)* | One-command install: copy **all** skills to `~/.cursor/skills` and `~/.claude/skills` for Cursor **and** Claude Code (see How to use) |
 
 ---
