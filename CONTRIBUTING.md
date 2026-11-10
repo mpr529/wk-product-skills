@@ -109,9 +109,9 @@ A skill is only packaged if `marketplace.yaml` lists it. Merging a skill that is
 
 1. Add its directory under a plugin in `marketplace.yaml`. Uncomment the plugin block and the skill path. A path that is still commented (including a second `#`) is not packaged.
 2. Leave categories with no ready skill commented out.
-3. Merge the pull request. In `agent-skills` and `tpm-skills`, merging also releases: Rosie bumps the version, tags it, and creates a GitHub Release, and CI publishes the package. `Workiva/ai-marketplace` then adopts the new release in a separate, reviewed pull request.
+3. Merge the pull request. Rosie bumps the version, tags it, and publishes the package. `Workiva/ai-marketplace` adopts that release in its own reviewed pull request, which is what updates Cursor and Claude.
 
-This repo is not wired into either step yet. Release setup and the `ai-marketplace` onboarding are in the [README](README.md#releasing).
+The release steps are in the [README](README.md#releasing).
 
 ## Questions
 
