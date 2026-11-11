@@ -21,7 +21,7 @@ A quick reference for all skills in this library. Each skill is a structured fil
 | W12 | **[amplitude-planning](skills/amplitude-planning/SKILL.md)** *(draft)* | Drafting or reviewing Amplitude analytics plans, turning GSM and business questions into events/properties, preparing PM/Engineering/COE instrumentation review | Produces a PM-owned `ANALYTICS-PLAN.md`; emphasizes GSM first, smallest valuable signal set, Workiva-safe taxonomy, and Amplitude branch/handoff |
 | W13 | **[amplitude-analysis](skills/amplitude-analysis/SKILL.md)** *(draft)* | Interpreting Amplitude data, reviewing dashboards, comparing live results against an `ANALYTICS-PLAN.md`, or deciding what product action to take from analytics | Downstream companion to W12; uses the analytics plan as the contract for post-instrumentation interpretation and launch learning |
 | W14 | **[evidence-review](skills/evidence-review/SKILL.md)** | Searching Workiva's UXR Research Repository for prior research before planning primary research, or checking what's already known about a problem area | Reads the UXR tracker spreadsheet live via Google Drive MCP, then runs a complementary Drive search for non-tracked content and full artifacts; integrates with the PDLC repo when detected |
-| W15 | **[pillar-quarterly-plan](skills/pillar-quarterly-plan/SKILL.md)** | Building the quarterly plan deck for one product Pillar from live Jira TPMO data — a month-column plan slide swimlaned by Initiative, a detail slide per Initiative, and a coverage slide naming everything left out | Four-stage pipeline (fetch → parse → summarize → render) over TPMO Initiatives and Capabilities; produces a dark Workiva-branded PPTX with C0/EAP/Beta/GA dates and brief/demo/prototype links, optionally imported into Google Slides. The library's first skill with executable scripts and tests. |
+| W15 | **[pillar-proposed-roadmap](skills/pillar-proposed-roadmap/SKILL.md)** | Building the proposed quarterly roadmap deck for one product Pillar from live Jira TPMO data — a month-column plan slide swimlaned by Initiative, a detail slide per Initiative, and a coverage slide naming everything left out | Four-stage pipeline (fetch → parse → summarize → render) over TPMO Initiatives and Capabilities; produces a dark Workiva-branded PPTX with C0/EAP/Beta/GA dates and brief/demo/prototype links, optionally imported into Google Slides. The library's first skill with executable scripts and tests. |
 
 ---
 
@@ -64,7 +64,7 @@ Discovery  →  Opportunity Proposal  →  Product Brief  →  Launch
 - **W12 (Amplitude Planning)** turns GSM and business questions into the smallest valuable analytics plan before instrumentation
 - **W13 (Amplitude Analysis)** interprets Amplitude results against the approved `ANALYTICS-PLAN.md` after events and dashboards exist
 - **W14 (Evidence Review)** reads the UXR tracker spreadsheet and searches Google Drive for prior research on a problem area; feeds into W4 (Discovery) and W3 (Opportunity Proposal) by surfacing what's already known
-- **W15 (Pillar Quarterly Plan)** turns TPMO Initiative and Capability data into a stakeholder-ready quarterly plan deck for a single Pillar; sits downstream of W3 and W2, whose briefs the capability cards link out to
+- **W15 (Pillar Proposed Roadmap)** turns TPMO Initiative and Capability data into a stakeholder-ready proposed quarterly roadmap deck for a single Pillar; sits downstream of W3 and W2, whose briefs the capability cards link out to
 
 ---
 

@@ -20,7 +20,7 @@ const ASSETS_DIR =
     require('node:os').homedir(),
     '.cache',
     'wk-product-skills',
-    'pillar-quarterly-plan',
+    'pillar-proposed-roadmap',
     'assets'
   );
 // A deck with no brand assets builds fine and exits 0 — it just silently loses
