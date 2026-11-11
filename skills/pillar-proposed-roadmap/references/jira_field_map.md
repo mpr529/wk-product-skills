@@ -176,10 +176,17 @@ first link in the section wins:
 Headings are normalized as described above, so `h2. *Prototypes*` counts.
 
 Only after that does any category still empty fall back to the keyword rules
-below, applied across the whole description. This ordering matters: a capability
-whose Overview paragraph links an "Opportunity Brief" would otherwise beat the
-real link under `h2. Product Brief`, and a prototype labelled "Agent factory"
-(no keyword) would be dropped despite sitting under `h2. Prototypes`.
+below, and that fallback sees **only the links that sit outside every link
+section**. This ordering matters: a capability whose Overview paragraph links an
+"Opportunity Brief" would otherwise beat the real link under `h2. Product
+Brief`, and a prototype labelled "Agent factory" (no keyword) would be dropped
+despite sitting under `h2. Prototypes`.
+
+A link under a link section belongs to that section even when it loses the slot
+to an earlier link there. It is never re-filed by keyword into a different
+category — otherwise one recording under `h2. Demos` whose label happened to say
+"brief" would fill both the Demo and the Brief chip on the same card. It is
+reported as `classified, but that slot was already filled` instead.
 
 Every link that does not reach the deck is reported with the issue key, the link
 label, and why. There are three reasons:

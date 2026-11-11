@@ -317,8 +317,12 @@ def extract_links(description, on_unmatched=None):
     Section membership wins: a link under `h2. Product Brief`, `h2. Demos` or
     `h2. Prototypes` takes that section's category regardless of its label, first
     link per category wins. Any category still empty then falls back to keyword
-    classification over the whole description. `on_unmatched(label, url, reason)`
-    is called for every link that does not reach the deck, with `reason` one of:
+    classification over the links that sit OUTSIDE every link section (a link
+    under a section belongs to that section even when it loses the slot there,
+    so it is never re-filed by keyword into a second category).
+
+    `on_unmatched(label, url, reason)` is called for every link that does not
+    reach the deck, with `reason` one of:
     `"unclassified"` (matched neither a link-section nor a keyword),
     `"superseded"` (classified, but that category was already filled), or
     `"malformed"` (written as a link but with an empty or non-http URL).
@@ -368,7 +372,13 @@ def extract_links(description, on_unmatched=None):
         if links[category] is None:
             links[category] = {"label": label, "url": url}
 
+    # Keyword fallback, for links that sit outside every link section. A link
+    # the section pass already saw belongs to that section even if it lost the
+    # slot, so it is skipped here: otherwise one recording could fill a second
+    # chip by keyword and show up twice on the capability card.
     for position, label, url in ordered:
+        if position in sectioned:
+            continue
         category = _classify(label)
         if category and links[category] is None:
             links[category] = {"label": label, "url": url}

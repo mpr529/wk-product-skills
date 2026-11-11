@@ -8,7 +8,7 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 
 const skillDir = path.join(__dirname, '..');
-const FIXTURE = path.join(skillDir, '..', 'pillar-quarterly-plan', 'test', 'fixtures', 'pillar_data_sustainability_2026q4.json');
+const FIXTURE = path.join(skillDir, '..', 'pillar-proposed-roadmap', 'test', 'fixtures', 'pillar_data_sustainability_2026q4.json');
 
 function skip() {
   try {

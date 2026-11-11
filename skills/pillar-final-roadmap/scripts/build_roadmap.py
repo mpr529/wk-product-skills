@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Enrich a pillar-quarterly-plan `pillar_data.json` into `roadmap_data.json`.
+"""Enrich a pillar-proposed-roadmap `pillar_data.json` into `roadmap_data.json`.
 
 Adds what the final roadmap needs and the plan parse does not keep:
 
@@ -33,7 +33,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PLAN_SCRIPTS = os.path.join(HERE, "..", "..", "pillar-quarterly-plan", "scripts")
+PLAN_SCRIPTS = os.path.join(HERE, "..", "..", "pillar-proposed-roadmap", "scripts")
 sys.path.insert(0, os.path.abspath(PLAN_SCRIPTS))
 import parse_jira  # noqa: E402  (sibling skill; see SKILL.md Prerequisites)
 

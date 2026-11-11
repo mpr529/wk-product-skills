@@ -14,27 +14,6 @@ into a presentable deck is manual. This skill reads Jira and produces the deck.
 
 ## What it produces
 
-Two decks, from the same `pillar_data.json`, selected with `PQP_VARIANT`
-(default `proposed`; see SKILL.md "Output variants"):
-
-- **`proposed`** — the full plan taken INTO the quarterly review. Everything
-  listed below.
-- **`final`** — the committed plan published after it. The cover, the initiative
-  overview slide, and every plan/roadmap slide: the Pillar's own roadmap, the
-  "our L2s under other initiatives" roadmap, and the "supporting other pillars"
-  asks plan, each with its `(cont.)` spills. It drops items 4, 5 and the
-  **Dates not set** slide below, plus the hosted detail slides and the
-  Cross-pillar dependencies slides. Nothing else differs: `final` is the same
-  render with those sections switched off, so the slides it keeps — the overview
-  band included — are the ones the proposed deck shows.
-
-Both covers are labelled (`<Pillar> Quarterly Plan — Proposed` / `— Final`) and
-the two decks have distinct default filenames (`pillar_plan_proposed.pptx`,
-`pillar_plan_final.pptx`, and `_grouped` counterparts), so a deck on someone's
-desktop always says which plan it is and neither overwrites the other.
-
-The proposed deck, in order:
-
 1. Cover slide.
 2. An **initiative overview** slide, directly before the plan: one card per
    included L1, carrying its name, key, status and its Vision, with the card's
@@ -150,14 +129,7 @@ Four stages, each with a file hand-off so any one can be re-run alone:
    length in place: an initiative's `vision_raw` into `vision`, a capability's
    `scope_raw` into `scope`, ~40 words each.
 4. **Generate** — `scripts/generate.js` renders the deck and `scripts/group.js`
-   groups each plan item's shapes. Both read `PQP_VARIANT` through
-   `generate-lib.js` (`planVariant`, `deckSections`, `coverTitle`,
-   `defaultDeckFilename`, `defaultGroupedFilename`), so the variant's cover label
-   and default filenames are defined once and the ungrouped/grouped pair can
-   never disagree. `deckSections` is a gate on the single emission sequence —
-   the `final` deck is not a parallel copy of the build, which is what keeps the
-   two decks from drifting apart slide by slide. An unrecognised `PQP_VARIANT`
-   exits non-zero naming the valid values rather than falling back.
+   groups each plan item's shapes.
 
 When Google Slides output is requested, `scripts/import_slides.js` then uploads
 the grouped deck with rclone and has Drive convert it on upload. rclone is used
@@ -248,9 +220,6 @@ they are only shown where they signal risk, on the coverage slide.
 | An initiative is missing entirely                                      | Its own status is ineligible, or it has no eligible capabilities                                                                                                         | Check the coverage slide                                                                                                                                                                                                                                                                       |
 | Asset extraction refuses an existing file                              | The destination already has a different file with the same name                                                                                                          | Choose a skill-specific `PQP_ASSETS_DIR`, or set `PQP_ASSETS_FORCE=1` only when replacement is intentional                                                                                                                                                                                     |
 | `generate.js` throws `... "months" ... does not match ...`             | `pillar_data.json` was hand-edited so `months` and `quarter` disagree                                                                                                    | Fix whichever of the two is wrong, or delete `months` and let the quarter drive the columns                                                                                                                                                                                                    |
-| `generate.js` or `group.js` exits 2, `Unrecognized PQP_VARIANT` | `PQP_VARIANT` is set to something other than `proposed` or `final` — an empty value and a near-miss like `finalized` both land here | Set it to `proposed` or `final`, or unset it for the default `proposed`. It never guesses from a prefix |
-| `group.js` exits with `source deck not found` after a `final` build | `PQP_VARIANT` was set on `generate.js` but not on `group.js`, so `group.js` looked for `pillar_plan_proposed.pptx` | Pass the same `PQP_VARIANT` to both, or set `PQP_OUT` and `PQP_GROUPED` explicitly on both |
-| The deck is missing its detail, dependencies and coverage slides | It is the `final` variant, which is trimmed to the cover, the overview and the plan slides by design | Build with `PQP_VARIANT=proposed` if the full deck was wanted; the cover says which variant it is |
 | `group.js` exits with `source deck not found`                          | `PQP_OUT` does not name a file in the current directory                                                                                                                  | Run it from the directory `generate.js` wrote to, or set `PQP_OUT` to the deck's path                                                                                                                                                                                                          |
 | `generate.js` throws `Column bucket "..." was not resolved`            | `resolveColumns()` in `scripts/generate-lib.js` was called with a different initiatives list than the one whose capabilities are being placed with `planItemsFor()`      | Call `resolveColumns()` with the exact same initiatives array that will be rendered before placing any capability                                                                                                                                                                              |
 | `import_slides.js` exits 3, `rclone not found` | rclone is not installed | Ask the user first, then `brew install rclone` (or follow https://rclone.org/install/) |

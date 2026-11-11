@@ -2,20 +2,6 @@ const path = require('node:path');
 const fs = require('node:fs');
 const lib = require('./generate-lib.js');
 
-// Which plan this deck is: the full `proposed` plan (the default) or the
-// trimmed, committed `final` plan. Resolved before any work so an unrecognized
-// value fails immediately with the valid values named, rather than silently
-// building the wrong deck. lib.deckSections is the only gate — the final deck
-// runs the same emission sequence with sections switched off.
-let VARIANT;
-try {
-  VARIANT = lib.planVariant(process.env.PQP_VARIANT);
-} catch (err) {
-  console.error(`generate.js: ${err.message}`);
-  process.exit(2);
-}
-const SECTIONS = lib.deckSections(VARIANT);
-
 let pptxgen;
 try {
   pptxgen = require('pptxgenjs');
@@ -34,7 +20,7 @@ const ASSETS_DIR =
     require('node:os').homedir(),
     '.cache',
     'wk-product-skills',
-    'pillar-quarterly-plan',
+    'pillar-proposed-roadmap',
     'assets'
   );
 // A deck with no brand assets builds fine and exits 0 — it just silently loses
@@ -1557,7 +1543,7 @@ function A4label(i) {
 // Resolve against the current working directory so the path printed at the end is
 // unambiguous — the agent hands that path to the user.
 const DATA_PATH = path.resolve(process.cwd(), process.env.PQP_DATA || 'pillar_data.json');
-const OUT_PATH = path.resolve(process.cwd(), process.env.PQP_OUT || lib.defaultDeckFilename(VARIANT));
+const OUT_PATH = path.resolve(process.cwd(), process.env.PQP_OUT || 'pillar_plan.pptx');
 const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'));
 const bounds = lib.quarterBounds(data.quarter);
 // `data.months` is written by parse_jira.py from the same quarter string. The
@@ -1583,14 +1569,13 @@ const ROADMAP_LEGEND = HAS_C0 ? PLAN_LEGEND_C0 : PLAN_LEGEND;
 const columns = lib.resolveColumns(SPLIT.owned, bounds, PLAN_OPTS);
 const hostColumns = SPLIT.hosts.length ? lib.resolveColumns(SPLIT.hosts, bounds, PLAN_OPTS) : null;
 
-if (SECTIONS.cover)
-  buildCover(deck, {
-    title: lib.coverTitle(data.pillar, VARIANT),
-    subtitle: data.quarter,
-    date: data.generated,
-    dark: true,
-    variant: 1,
-  });
+buildCover(deck, {
+  title: `${data.pillar} Quarterly Plan`,
+  subtitle: data.quarter,
+  date: data.generated,
+  dark: true,
+  variant: 1,
+});
 
 // A capability planItemsFor leaves barless still appears on the chart: one bar
 // across every column. No in-quarter date is badged TBD. Dates that all fall
@@ -1641,6 +1626,7 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
   const groups = (initiatives || [])
     .map((init) => ({ init, caps: byInit.get(init.key) || [] }))
     .filter((group) => group.caps.length);
+  if (!groups.length) return;
 
   const top = CONTENT_PAD + TITLE_H + 0.42;
   // Logo sits near y 6.9. Cards that run to 7.05 collide with it.
@@ -1648,25 +1634,22 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
   const gap = 0.08;
   const lineH = 0.22;
   const headH = 0.3;
-  const heights = groups.map((group) => headH + group.caps.length * lineH + 0.08);
 
-  const pages = [];
-  let page = [];
-  let used = 0;
-  groups.forEach((group, index) => {
-    const h = heights[index];
-    const next = used + h + (page.length ? gap : 0);
-    if (page.length && next > bottom - top) {
-      pages.push(page);
-      page = [];
-      used = 0;
-    }
-    page.push({ group, h });
-    used += h + (page.length > 1 ? gap : 0);
-  });
-  if (page.length) pages.push(page);
+  // These cards have the same geometry as a coverage block — a heading over a
+  // run of lines — so they use the same paginator. It breaks BETWEEN cards and,
+  // when one initiative's undated list is taller than a page, WITHIN a card as
+  // well, carrying a "(cont.)" heading onto the next slide. Paginating only
+  // between cards let a single long list run past the logo and off the slide.
+  const pages = lib.planCoverageBlocks(
+    groups.map((group) => ({
+      heading: group.init.name,
+      lines: group.caps.map((cap) => `${cap.key}   ${cap.name}    ·  ${cap.status}`),
+      meta: group.init,
+    })),
+    { y: top, bottom, gap, headingH: headH, lineH, bottomPad: 0.08, maxExtra: 0.12 }
+  );
 
-  pages.forEach((pageGroups, pageIndex) => {
+  pages.forEach((pageBlocks, pageIndex) => {
     const slide = pres.addSlide();
     slide.background = { color: C.darkMatter };
     addChrome(slide, true, false);
@@ -1699,36 +1682,34 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
       }
     );
 
-    const pageH = pageGroups.reduce((sum, item) => sum + item.h, 0) + gap * (pageGroups.length - 1);
-    const grow = Math.min(0.12, Math.max(0, (bottom - top - pageH) / pageGroups.length));
-    let y = top;
-    pageGroups.forEach(({ group, h: natural }) => {
-      const h = natural + grow;
-      const color = A4label(
-        group.init.color !== undefined && group.init.color !== null ? group.init.color : 0
-      );
+    pageBlocks.forEach((block) => {
+      const init = block.meta;
+      const color = A4label(init.color !== undefined && init.color !== null ? init.color : 0);
       slide.addShape(pres.ShapeType.roundRect, {
         x: MX,
-        y,
+        y: block.y,
         w: CARD_W,
-        h,
+        h: block.h,
         fill: { color: '2E2E2E' },
         line: { color: '3F3F3F' },
         rectRadius: 0.07,
       });
       slide.addShape(pres.ShapeType.rect, {
         x: MX,
-        y,
+        y: block.y,
         w: 0.08,
-        h,
+        h: block.h,
         fill: { color },
         line: { color },
       });
       // In the separate layout a host L1 is never presented as one of ours.
-      const hostNote = SPLIT.hosts.includes(group.init) ? ' — another initiative' : '';
-      slide.addText(`${group.init.name}${hostNote}  (${group.caps.length})`, {
+      const hostNote = SPLIT.hosts.includes(init) ? ' — another initiative' : '';
+      // The count stays the initiative's full total across every chunk, so a
+      // split card never looks like it holds fewer capabilities than it does.
+      const contNote = block.isContinuation ? ' (cont.)' : '';
+      slide.addText(`${init.name}${hostNote}${contNote}  (${block.totalLines})`, {
         x: MX + 0.22,
-        y: y + 0.02,
+        y: block.y + 0.02,
         w: CARD_W - 0.36,
         h: 0.26,
         fontFace: FONT,
@@ -1738,21 +1719,17 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
         align: 'left',
         valign: 'middle',
       });
-      slide.addText(
-        group.caps.map((cap) => `${cap.key}   ${cap.name}    ·  ${cap.status}`).join('\n'),
-        {
-          x: MX + 0.22,
-          y: y + headH,
-          w: CARD_W - 0.36,
-          h: h - headH - 0.04,
-          fontFace: FONT,
-          fontSize: 12,
-          color: 'E6E6E6',
-          align: 'left',
-          valign: 'top',
-        }
-      );
-      y += h + gap;
+      slide.addText(block.lines.join('\n'), {
+        x: MX + 0.22,
+        y: block.y + headH,
+        w: CARD_W - 0.36,
+        h: block.h - headH - 0.04,
+        fontFace: FONT,
+        fontSize: 12,
+        color: 'E6E6E6',
+        align: 'left',
+        valign: 'top',
+      });
     });
   });
 }
@@ -1891,34 +1868,32 @@ if (SPLIT.fallback) {
   console.warn('warning: no initiative is the pillar\'s own, so the other-initiatives layout falls back to inline');
 }
 const OVERVIEW_TITLE = `${data.pillar} — Initiatives`;
-if (SECTIONS.overview)
-  (SPLIT.layout === 'separate'
-    ? lib.overviewPagesWithBand(
-        SPLIT.owned,
-        lib.otherWorkRows(SPLIT.hosts, ASKS.inbound, SPLIT.owned.map((init) => init.color)),
-        OVERVIEW_TITLE
-      )
-    : lib.overviewPages(SPLIT.owned, OVERVIEW_TITLE)
-  ).forEach((page) => buildOverview(deck, { page }));
+(SPLIT.layout === 'separate'
+  ? lib.overviewPagesWithBand(
+      SPLIT.owned,
+      lib.otherWorkRows(SPLIT.hosts, ASKS.inbound, SPLIT.owned.map((init) => init.color)),
+      OVERVIEW_TITLE
+    )
+  : lib.overviewPages(SPLIT.owned, OVERVIEW_TITLE)
+).forEach((page) => buildOverview(deck, { page }));
 
-if (SECTIONS.plan)
-  buildPlan(deck, {
-    title: `${data.pillar} — ${data.quarter}`,
-    months: columns.labels,
-    legend: ROADMAP_LEGEND,
-    initiatives: SPLIT.owned.map((init) => ({
-      name: init.name,
-      color: init.color,
-      items: init.capabilities.flatMap((capability) =>
-        itemsForCapability(capability, columns, bounds)
-      ),
-    })),
-  });
+buildPlan(deck, {
+  title: `${data.pillar} — ${data.quarter}`,
+  months: columns.labels,
+  legend: ROADMAP_LEGEND,
+  initiatives: SPLIT.owned.map((init) => ({
+    name: init.name,
+    color: init.color,
+    items: init.capabilities.flatMap((capability) =>
+      itemsForCapability(capability, columns, bounds)
+    ),
+  })),
+});
 
 // Cross-pillar asks mirror the pillar's own slides: the asks roadmap follows the
 // pillar's roadmap slides, and the dependencies detail follows the L1 detail slides.
 const OTHER_TITLES = lib.otherInitiativeTitles(data.pillar, data.quarter);
-if (SECTIONS.hostPlan && SPLIT.hosts.length) {
+if (SPLIT.hosts.length) {
   buildPlan(deck, {
     title: OTHER_TITLES.roadmap,
     months: hostColumns.labels,
@@ -1931,41 +1906,35 @@ if (SECTIONS.hostPlan && SPLIT.hosts.length) {
     })),
   });
 }
-if (SECTIONS.askPlan && HAS_ASKS) buildAskPlan(deck);
+if (HAS_ASKS) buildAskPlan(deck);
 
-if (SECTIONS.datesNotSet) {
-  const noBar = lib.capabilitiesWithoutBars(data.initiatives, bounds, PLAN_OPTS);
-  buildDatesNotSet(deck, {
-    rows: noBar.filter((row) => row.reason === lib.noDateReason(PLAN_OPTS)),
-    initiatives: data.initiatives,
-  });
-}
+const noBar = lib.capabilitiesWithoutBars(data.initiatives, bounds, PLAN_OPTS);
+buildDatesNotSet(deck, {
+  rows: noBar.filter((row) => row.reason === lib.noDateReason(PLAN_OPTS)),
+  initiatives: data.initiatives,
+});
 
-if (SECTIONS.detail) {
-  SPLIT.owned.forEach((initiative) => {
-    lib.detailSlidesFor(initiative, 3, 4).forEach((page) => {
-      buildDetail(deck, { initiative, page });
-    });
+SPLIT.owned.forEach((initiative) => {
+  lib.detailSlidesFor(initiative, 3, 4).forEach((page) => {
+    buildDetail(deck, { initiative, page });
   });
-}
-if (SECTIONS.hostedDetail && SPLIT.hosts.length) {
+});
+if (SPLIT.hosts.length) {
   const hosted = { name: OTHER_TITLES.detail };
   lib.hostedDetailPages(SPLIT.hosts, hosted.name).forEach((page) => {
     buildDetail(deck, { initiative: hosted, page });
   });
 }
 
-if (SECTIONS.dependencies) buildDependencies(deck, ASKS);
+buildDependencies(deck, ASKS);
 
-if (SECTIONS.coverage) {
-  buildCoverage(deck, {
-    asks: data.asks ? ASKS : undefined,
-    bounds,
-    excluded: data.excluded || {},
-    // Undated and pre-quarter capabilities now draw a spanning bar, so this
-    // block stays empty. The Dates not set slide lists the undated ones.
-    noBar: [],
-  });
-}
+buildCoverage(deck, {
+  asks: data.asks ? ASKS : undefined,
+  bounds,
+  excluded: data.excluded || {},
+  // Undated and pre-quarter capabilities now draw a spanning bar, so this
+  // block stays empty. The Dates not set slide lists the undated ones.
+  noBar: [],
+});
 
 deck.writeFile({ fileName: OUT_PATH }).then(() => console.log('done:', OUT_PATH));

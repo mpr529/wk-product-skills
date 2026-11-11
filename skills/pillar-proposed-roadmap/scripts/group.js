@@ -4,18 +4,6 @@ const fs = require('fs');
 const { execFileSync } = require('child_process');
 const path = require('path');
 const os = require('node:os');
-const lib = require('./generate-lib.js');
-
-// Derive the same defaults generate.js does, from the same helpers, so an
-// ungrouped/grouped pair always belongs to one variant. An unrecognized value
-// fails here exactly as it does there.
-let VARIANT;
-try {
-  VARIANT = lib.planVariant(process.env.PQP_VARIANT);
-} catch (err) {
-  console.error(`group.js: ${err.message}`);
-  process.exit(2);
-}
 
 // Resolve both env paths against the CURRENT working directory, not against the
 // temp working directory the archive commands run in. PQP_OUT / PQP_GROUPED are
@@ -23,11 +11,8 @@ try {
 // `unzip` look for the source inside the temp dir (it isn't there) and make
 // `zip` write the deliverable into the temp dir (where the user will never find
 // it). Resolving here is what makes the documented relative-path invocation work.
-const SRC = path.resolve(process.cwd(), process.env.PQP_OUT || lib.defaultDeckFilename(VARIANT));
-const DEST = path.resolve(
-  process.cwd(),
-  process.env.PQP_GROUPED || lib.defaultGroupedFilename(VARIANT)
-);
+const SRC = path.resolve(process.cwd(), process.env.PQP_OUT || 'pillar_plan.pptx');
+const DEST = path.resolve(process.cwd(), process.env.PQP_GROUPED || 'pillar_plan_grouped.pptx');
 const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'pqr-grp-'));
 
 // Always clean the temp dir up, including on a thrown error or a signal.
@@ -226,7 +211,14 @@ for (const f of slideFiles) {
   }
 
   const newInner = out.map((o) => o.xml).join('');
-  xml = xml.replace(treeM[0], treeM[1] + newInner + treeM[3]);
+  // Splice by index rather than String.replace. The new spTree carries Jira
+  // text verbatim, and on the replacement SIDE of replace() the sequences $&,
+  // $`, $' and $$ are substitutions, not literals: a capability whose Scope
+  // said "$&" used to have the entire spTree pasted into its own text run.
+  // treeM.index is where the match starts, so this needs no re-scan either.
+  const treeStart = treeM.index;
+  const treeEnd = treeStart + treeM[0].length;
+  xml = xml.slice(0, treeStart) + treeM[1] + newInner + treeM[3] + xml.slice(treeEnd);
   fs.writeFileSync(p, xml, 'utf8');
 }
 

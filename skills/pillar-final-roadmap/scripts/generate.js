@@ -3,7 +3,7 @@
 // own, cross-pillar commitments in both directions, and what changed since the
 // plan run.
 //
-// The cover and overview are drawn the way pillar-quarterly-plan draws them, using
+// The cover and overview are drawn the way pillar-proposed-roadmap draws them, using
 // that skill's layout helpers, so the final roadmap reads as the same deck family.
 
 const path = require('node:path');
@@ -26,11 +26,11 @@ try {
 
 const ASSETS_DIR =
   process.env.PQP_ASSETS_DIR ||
-  path.join(require('node:os').homedir(), '.cache', 'wk-product-skills', 'pillar-quarterly-plan', 'assets');
+  path.join(require('node:os').homedir(), '.cache', 'wk-product-skills', 'pillar-proposed-roadmap', 'assets');
 if (!fs.existsSync(path.join(ASSETS_DIR, 'workiva-logo-white.png'))) {
   console.warn(
     `generate.js: WARNING — no brand assets in ${ASSETS_DIR}; the deck builds without the logo and cover art.\n` +
-      '  Run: python3 ../pillar-quarterly-plan/scripts/stage1_extract.py'
+      '  Run: python3 ../pillar-proposed-roadmap/scripts/stage1_extract.py'
   );
 }
 
@@ -85,7 +85,7 @@ const CATALOG = data.solution_catalog || { groups: [], solutions: {} };
 const solutionNames = (ids) => (ids || []).map((id) => (CATALOG.solutions[id] || {}).name).filter(Boolean);
 const ASK_STATUS_TONE = { Committed: C.zesty, 'In Discussion': C.orange };
 
-// ---------- shared chrome, cover and overview (as pillar-quarterly-plan draws them) ----------
+// ---------- shared chrome, cover and overview (as pillar-proposed-roadmap draws them) ----------
 
 const LOGO_H = 0.42;
 const LOGO_W = +(LOGO_H * (1697 / 743)).toFixed(3);

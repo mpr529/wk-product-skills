@@ -237,7 +237,7 @@ To add a quarter after its review:
 
 ## Shared code
 
-Reused from `pillar-quarterly-plan/scripts` rather than copied: `parse_jira.py`
+Reused from `pillar-proposed-roadmap/scripts` rather than copied: `parse_jira.py`
 (also imported by `build_roadmap.py` for its section and date helpers),
 `parse_asks.py`, `generate-lib.js` (quarter bounds, the separate/inline split,
 planned-ask rules, overview page layout, text fitting), `import_slides.js`, and
@@ -259,5 +259,5 @@ changes, change it here too.
 | No change candidates at all | No `--since`, or nothing changed in the asks sheet and no L2 was created or resolved | Pass the plan date; ask the user what changed |
 | A milestone you expected is not drawn | Date is before the window, or the heading is not a readable date | Check the Step 4 report; fix the date in Jira |
 | An ask is missing from the commitments slide | Status is not Committed or In Discussion, or it is on our own L2 | Expected; the plan deck's coverage slide lists those |
-| `Cannot find module .../pillar-quarterly-plan/...` | The plan skill is not installed alongside | Sync the whole skills library, not this folder alone |
+| `Cannot find module .../pillar-proposed-roadmap/...` | The plan skill is not installed alongside | Sync the whole skills library, not this folder alone |
 | A note never appears | Its key matches no L2 or ask ticket (Step 4 warns) | Fix the key in the notes file |

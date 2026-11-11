@@ -6,7 +6,7 @@
 
 const path = require('node:path');
 
-const plan = require(path.join(__dirname, '..', '..', 'pillar-quarterly-plan', 'scripts', 'generate-lib.js'));
+const plan = require(path.join(__dirname, '..', '..', 'pillar-proposed-roadmap', 'scripts', 'generate-lib.js'));
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MILESTONE_KINDS = [['c0', 'C0'], ['eap', 'EAP'], ['ga', 'GA']];

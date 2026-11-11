@@ -13,7 +13,7 @@ SCRIPTS = os.path.join(HERE, "..", "scripts")
 sys.path.insert(0, SCRIPTS)
 import build_roadmap  # noqa: E402
 
-PLAN_FIXTURE = os.path.join(HERE, "..", "..", "pillar-quarterly-plan", "test", "fixtures", "pillar_data_sustainability_2026q4.json")
+PLAN_FIXTURE = os.path.join(HERE, "..", "..", "pillar-proposed-roadmap", "test", "fixtures", "pillar_data_sustainability_2026q4.json")
 
 
 def load_plan():
