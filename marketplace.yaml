@@ -3,10 +3,11 @@ version: 1
 # Category plugins stay commented until at least one skill is ready to publish.
 # Active plugins with an empty skills list would still appear as empty plugins in the Marketplace.
 # Uncomment a skill path when that skill is ready to include in the Marketplace.
+# `name` is the Cursor label. Claude titles the plugin id (`product-<key>`), so keep `name` starting with "Product".
 
 plugins:
   planning:
-    name: Planning
+    name: Product Planning
     description: Frame opportunities, define problems and solutions, build the business case, and create the core artifacts that guide product work.
 
     skills:
@@ -24,7 +25,7 @@ plugins:
   #     # evidence-review lives under Research
 
   research:
-    name: Research
+    name: Product Research
     description: Plan and conduct product discovery, synthesize customer evidence, and apply Jobs-to-be-Done and outcome-based methods.
 
     skills:
@@ -62,7 +63,7 @@ plugins:
   #     # Future: visual design and visual quality review
 
   measurement:
-    name: Measurement
+    name: Product Measurement
     description: Define success and adoption measures, plan product analytics instrumentation, and interpret results after launch.
 
     skills:
@@ -71,14 +72,14 @@ plugins:
       - skills/amplitude-analysis
 
   ai-quality:
-    name: AI quality
+    name: Product AI Quality
     description: Design, evaluate, and launch trustworthy Workiva AI product experiences using appropriate quality and readiness practices.
 
     skills:
       - skills/ai-quality
 
   product-operations:
-    name: Product operations
+    name: Product Operations
     description: Manage product workflow, project context, Jira structure, status, and progression through the PDLC.
 
     skills:
