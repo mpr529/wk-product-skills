@@ -109,7 +109,7 @@ A skill is only packaged if `marketplace.yaml` lists it. Merging a skill that is
 
 1. Add its directory under a plugin in `marketplace.yaml`. Uncomment the plugin block and the skill path. A path that is still commented (including a second `#`) is not packaged.
 2. Leave categories with no ready skill commented out.
-3. Merge the pull request. Rosie bumps the version, tags it, and publishes the package. `Workiva/ai-marketplace` adopts that release in its own reviewed pull request, which is what updates Cursor and Claude.
+3. Merge the pull request. Rosie bumps the version, tags it, and publishes the package. The nightly sync in `Workiva/ai-marketplace` then opens a pull request for a new `0.2.x` release. Merging that pull request is what updates Cursor and Claude.
 
 The release steps are in the [README](README.md#releasing).
 

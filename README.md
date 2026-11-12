@@ -110,6 +110,10 @@ Do not tag by hand, and do not bump `version` in a pull request. Rosie owns both
 
 ### Cursor and Claude
 
-Publishing the package does not update Cursor or Claude. `Workiva/ai-marketplace` does that. It reads the GitHub Release, bumps its pin, regenerates the plugins, and opens a pull request. Someone reviews and merges that pull request. It does not automerge.
+Publishing the package does not update Cursor or Claude. `Workiva/ai-marketplace` does that. [PR #116](https://github.com/Workiva/ai-marketplace/pull/116) added this package on November 11, 2026. It is pinned at `~0.2.0` under the alias `product`, and release `0.2.0` is published as `product-planning`, `product-research`, `product-measurement`, `product-ai-quality`, and `product-product-operations`. Those plugins start off.
 
-This package is not in that repo's `SKILL_SOURCES` yet. Adding it is a change in `Workiva/ai-marketplace`, described in its [CONTRIBUTING.md](https://github.com/Workiva/ai-marketplace/blob/master/CONTRIBUTING.md#onboarding-a-new-source-repo). After that first adoption, each new release here is picked up by the same sync. Plugin names there are `<alias>-<plugin key>`. Do not put the alias in a plugin key in this repo.
+After that, each new `0.2.x` GitHub Release is picked up by `.github/workflows/sync-skill-sources.yml`. It runs every night at 1:00 AM CT, regenerates the plugins, and opens or updates one pull request. Someone reviews and merges that pull request. It does not automerge. Cursor can take about ten minutes to reindex after the merge, and an already-installed plugin may need Clear Cache and Reinstall.
+
+`~0.2.0` accepts `0.2.x` only. A `0.3.0` release stays out until that pin is widened in `ai-marketplace`.
+
+Plugin names there are `product-<plugin key>`. Do not put `product` in a plugin key in this repo.
