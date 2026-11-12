@@ -78,7 +78,7 @@ plugins:
     skills:
       - skills/ai-quality
 
-  product-operations:
+  operations:
     name: Product Operations
     description: Manage product workflow, project context, Jira structure, status, and progression through the PDLC.
 

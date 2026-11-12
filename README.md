@@ -95,6 +95,21 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose, draft, and get a new 
 
 This is a shared asset. The goal is a library that reflects how Workiva's best product leaders think and work — not generic PM advice.
 
+## Marketplace plugin names
+
+`marketplace.yaml` maps each plugin key to a plugin. The Marketplace plugin id is `<alias>-<key>`, so the `product` alias plus the key `planning` gives `product-planning`.
+
+- The `name` value is the Cursor label. Cursor shows it as `displayName`.
+- Claude Code titles the plugin from its id, so it does not read `name`.
+- Do not start a key with `product-`. The alias already adds that prefix, so `product-operations` would become `product-product-operations`.
+
+**Renamed in this change:** the `product-operations` key is now `operations`. The plugin id changes from `product-product-operations` to `product-operations`, so Claude shows "Product operations" instead of "Product product operations". Cursor still shows "Product Operations".
+
+Migration for the change:
+
+- `product-product-operations` was only published in `0.2.0`. The next sync removes it and adds `product-operations`.
+- Anyone who installed `product-product-operations` must install `product-operations` and remove the old plugin. Skill references that include the plugin name change with it.
+
 ## Releasing
 
 Releases use semantic version tags and publish the `@workiva/wk-product-skills` package to Workiva Artifactory for the Workiva AI Marketplace.
