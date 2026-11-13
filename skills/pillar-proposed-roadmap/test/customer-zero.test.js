@@ -102,8 +102,20 @@ function roadmapXml(showC0) {
     env: { ...process.env, PQP_DATA: dataPath, PQP_OUT: out, PQP_ASSETS_DIR: path.join(root, 'assets') },
   });
   assert.strictEqual(run.status, 0, run.stderr || run.stdout);
-  const xml = spawnSync('unzip', ['-p', out, 'ppt/slides/slide3.xml'], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout;
-  assert.match(xml, new RegExp(`<a:t>${data.pillar} — ${data.quarter}</a:t>`), 'slide 3 is the roadmap');
+  const title = `${data.pillar} — ${data.quarter}`;
+  let xml = '';
+  for (let i = 1; i <= 30; i += 1) {
+    const part = spawnSync('unzip', ['-p', out, `ppt/slides/slide${i}.xml`], {
+      encoding: 'utf8',
+      maxBuffer: 1 << 28,
+    });
+    if (part.status !== 0) break;
+    if (part.stdout.includes(`<a:t>${title}</a:t>`)) {
+      xml = part.stdout;
+      break;
+    }
+  }
+  assert.ok(xml, `roadmap slide titled ${JSON.stringify(title)} must exist`);
   return xml;
 }
 

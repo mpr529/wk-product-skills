@@ -1080,17 +1080,15 @@ function buildOverview(pres, { page }) {
       status: initiative.status,
     });
 
-    const vision = initiative.vision || initiative.vision_raw || 'Not documented in Jira';
+    const vision = lib.detailSource(initiative.vision, initiative.vision_raw);
     const boxW = CARD_W - padL - 0.3;
-    // fitTextToBox returns the fitted STRING, not an object.
-    const fitted = lib.fitTextToBox(vision, boxW, visionH, 11);
-    slide.addText(fitted, {
+    slide.addText(vision, {
       x: CARD_X + padL,
       y: y + visionTop,
       w: boxW,
       h: visionH,
       fontFace: FONT,
-      fontSize: 11,
+      fontSize: lib.OVERVIEW_VISION_FONT_SIZE,
       color: 'E6E6E6',
       align: 'left',
       valign: 'top',
@@ -1207,9 +1205,7 @@ function buildDetail(pres, { initiative, page }) {
     // instead of letting it draw past the card. reserveChars covers the inline
     // bold "Vision  " prefix sharing the same box.
     const headerTextW = CARD_W - 0.32;
-    const vision = lib.fitTextToBox(page.headerVision || '', headerTextW, headerBox.h, 11, {
-      reserveChars: 8,
-    });
+    const vision = page.headerVision || '';
     slide.addShape(pres.ShapeType.roundRect, {
       x: CARD_X,
       y,
@@ -1219,10 +1215,11 @@ function buildDetail(pres, { initiative, page }) {
       line: { color: '2E2E2E' },
       rectRadius: 0.07,
     });
+    const visionLabel = page.headerContinuation ? 'Vision (cont.)  ' : 'Vision  ';
     slide.addText(
       [
-        { text: 'Vision  ', options: { bold: true, color: C.foggy, fontSize: 10 } },
-        { text: vision, options: { color: 'FFFFFF', fontSize: 11 } },
+        { text: visionLabel, options: { bold: true, color: C.foggy, fontSize: lib.DETAIL_HEADER_FONT_SIZE } },
+        { text: vision, options: { color: 'FFFFFF', fontSize: lib.DETAIL_HEADER_FONT_SIZE } },
       ],
       {
         x: CARD_X + 0.16,
@@ -1239,17 +1236,15 @@ function buildDetail(pres, { initiative, page }) {
     y += headerH + CARD_GAP;
   }
 
-  const cardH = lib.computeDetailCardHeight(y, page.capabilities.length, {
-    bottom: 6.95,
-    gap: CARD_GAP,
-    maxH: 1.55,
-  });
-  // Internal bands (title / body / footer) are derived from cardH so they can
-  // never overlap, regardless of how many cards share the page. The body band
-  // holds the card's ONE text block (its Scope). When that band is too small to
-  // read, fontScale drops below 1 and the text shrinks instead.
+  const cardH =
+    page.cardH ||
+    lib.computeDetailCardHeight(y, Math.max(1, page.capabilities.length), {
+      bottom: 6.95,
+      gap: CARD_GAP,
+      maxH: lib.DETAIL_CARD_MAX_H,
+    });
   const bands = lib.detailCardBands(cardH);
-  const bodyFontSize = Math.round(10 * bands.fontScale * 10) / 10;
+  const bodyFontSize = lib.DETAIL_BODY_FONT_SIZE;
   const bodyTextW = CARD_W - 0.5;
 
   page.capabilities.forEach((capability) => {
@@ -1271,15 +1266,18 @@ function buildDetail(pres, { initiative, page }) {
       line: { color: lib.statusStripe(capability.status) },
     });
     // A card in the shared section for L2s under other L1s names its host L1.
+    const displayName = capability.scopeContinuation
+      ? `${capability.name} (cont.)`
+      : capability.name;
     const hostTitle = capability.hostL1
-      ? lib.hostedCardTitle(lib.truncate(capability.name, CAPABILITY_NAME_MAX_CHARS), capability.hostL1, CARD_W - 3.0)
+      ? lib.hostedCardTitle(lib.truncate(displayName, CAPABILITY_NAME_MAX_CHARS), capability.hostL1, CARD_W - 3.0)
       : null;
     const cardTitle = hostTitle
       ? [
           { text: hostTitle.name, options: { bold: true, fontSize: 13, color: 'FFFFFF' } },
           { text: hostTitle.host, options: { bold: false, fontSize: 10, color: C.foggy } },
         ]
-      : lib.truncate(capability.name, CAPABILITY_NAME_MAX_CHARS);
+      : lib.truncate(displayName, CAPABILITY_NAME_MAX_CHARS);
     slide.addText(cardTitle, {
       x: CARD_X + 0.24,
       y: y + bands.titleY + 0.06,
@@ -1314,13 +1312,11 @@ function buildDetail(pres, { initiative, page }) {
     slide.addText(
       [
         {
-          text: 'Scope  ',
+          text: capability.scopeContinuation ? 'Scope (cont.)  ' : 'Scope  ',
           options: { bold: true, color: C.foggy, fontSize: bodyFontSize },
         },
         {
-          text: lib.fitTextToBox(capability.detailScope, bodyTextW, bands.bodyH, bodyFontSize, {
-            reserveChars: 7,
-          }),
+          text: capability.detailScope || lib.detailSource(capability.scope, capability.scope_raw),
           options: { color: 'E6E6E6', fontSize: bodyFontSize },
         },
       ],
@@ -1874,7 +1870,7 @@ const OVERVIEW_TITLE = `${data.pillar} — Initiatives`;
       lib.otherWorkRows(SPLIT.hosts, ASKS.inbound, SPLIT.owned.map((init) => init.color)),
       OVERVIEW_TITLE
     )
-  : lib.overviewPages(SPLIT.owned, OVERVIEW_TITLE)
+  : lib.overviewPagesForVisions(SPLIT.owned, OVERVIEW_TITLE)
 ).forEach((page) => buildOverview(deck, { page }));
 
 buildPlan(deck, {
@@ -1915,7 +1911,7 @@ buildDatesNotSet(deck, {
 });
 
 SPLIT.owned.forEach((initiative) => {
-  lib.detailSlidesFor(initiative, 3, 4).forEach((page) => {
+  lib.detailSlidesFor(initiative).forEach((page) => {
     buildDetail(deck, { initiative, page });
   });
 });

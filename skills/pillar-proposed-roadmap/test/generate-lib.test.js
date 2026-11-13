@@ -357,24 +357,18 @@ test('paginate rejects a page size below 1 instead of hanging', () => {
   assert.throws(() => lib.paginate([1, 2], -3), /page size of at least 1/);
 });
 
-// Superseded by the one-card-per-capability rule. splitDetailText() and
-// expandCapabilityDetail() are gone: a capability whose text ran long used to
-// become a second "<name> (cont.)" CARD, which read as a second capability.
-// Long text is now truncated with an ellipsis inside a single, taller card.
-test('detailSlidesFor emits exactly one card per capability, never a (cont.) card', () => {
-  const scope = 'S'.repeat(370);
-  const slides = lib.detailSlidesFor(
-    {
-      name: 'Long text',
-      capabilities: [cap({ key: 'A', scope }), cap({ key: 'B', scope })],
-    },
-    3
-  );
+test('detailSlidesFor spills long scope across continuation cards, not ellipsis', () => {
+  const scope = `${'Sentence with several words. '.repeat(200)}`.trim();
+  const slides = lib.detailSlidesFor({
+    name: 'Long text',
+    capabilities: [cap({ key: 'A', scope })],
+  });
   const cards = slides.flatMap((slide) => slide.capabilities);
-
-  assert.strictEqual(cards.length, 2);
-  assert.ok(cards.every((card) => !/\(cont\.\)$/.test(card.name)));
-  assert.strictEqual(cards[0].detailScope, scope);
+  const text = cards.map((c) => c.detailScope).join(' ');
+  assert.ok(cards.length >= 2, 'long scope should continue');
+  assert.ok(cards.some((c) => c.scopeContinuation));
+  assert.ok(text.includes(scope.slice(0, 40)));
+  assert.ok(!cards.some((c) => (c.detailScope || '').endsWith('…')));
 });
 
 // Single-narrative model (Workiva/tpm-utility-apps PR #574): a capability card
@@ -396,23 +390,17 @@ test('a capability with neither scope nor scope_raw falls back to the placeholde
   assert.strictEqual(slides[0].capabilities[0].detailScope, 'Not documented in Jira');
 });
 
-// Superseded likewise: a long INITIATIVE vision no longer spawns dedicated
-// header-only continuation slides. The header renders once, truncated to its box.
-test('detailSlidesFor renders the initiative header once, on the first slide only', () => {
-  const vision = 'V'.repeat(700);
-  const slides = lib.detailSlidesFor(
-    {
-      name: 'Long header',
-      vision,
-      capabilities: [cap({ key: 'A' }), cap({ key: 'B' }), cap({ key: 'C' })],
-    },
-    2
-  );
-
-  assert.strictEqual(slides.filter((slide) => slide.showHeader).length, 1);
-  assert.strictEqual(slides[0].showHeader, true);
-  assert.strictEqual(slides[0].headerVision, vision);
-  assert.ok(slides.slice(1).every((slide) => slide.showHeader === false));
+test('detailSlidesFor spills a long initiative vision across header continuations', () => {
+  const vision = `${'Vision sentence. '.repeat(80)}`.trim();
+  const slides = lib.detailSlidesFor({
+    name: 'Long header',
+    vision,
+    capabilities: [cap({ key: 'A' })],
+  });
+  const headerChunks = slides.filter((s) => s.showHeader).map((s) => s.headerVision);
+  assert.ok(headerChunks.length >= 2);
+  assert.ok(headerChunks.join(' ').includes(vision.slice(0, 30)));
+  assert.ok(slides.some((s) => s.headerContinuation));
 });
 
 // Single-narrative model: an initiative header carries exactly ONE text block,
@@ -422,8 +410,10 @@ test('the initiative header exposes exactly one narrative field: headerVision', 
     { name: 'One block', vision: 'the vision', capabilities: [cap({ key: 'A' })] },
     2
   );
-  const headerFields = Object.keys(slides[0]).filter((k) => /^header/.test(k));
-  assert.deepStrictEqual(headerFields, ['headerVision']);
+  const headerFields = Object.keys(slides[0]).filter(
+    (k) => k === 'headerVision' || k === 'headerContinuation'
+  );
+  assert.deepStrictEqual(headerFields.sort(), ['headerContinuation', 'headerVision']);
   assert.strictEqual(slides[0].headerVision, 'the vision');
   assert.strictEqual(slides[0].headerScope, undefined);
 });
@@ -443,35 +433,21 @@ test('detailSlidesFor marks the first page as the header page', () => {
     name: 'AI Platform',
     capabilities: [cap({ key: 'A' }), cap({ key: 'B' }), cap({ key: 'C' }), cap({ key: 'D' })],
   };
-  const slides = lib.detailSlidesFor(initiative, 3);
-  assert.strictEqual(slides.length, 2);
+  const slides = lib.detailSlidesFor(initiative);
   assert.strictEqual(slides[0].title, 'AI Platform');
   assert.strictEqual(slides[0].showHeader, true);
   assert.strictEqual(slides[0].isContinuation, false);
-  assert.strictEqual(slides[0].capabilities.length, 3);
-  assert.strictEqual(slides[1].title, 'AI Platform (cont.)');
-  assert.strictEqual(slides[1].showHeader, false);
-  assert.strictEqual(slides[1].isContinuation, true);
-  assert.strictEqual(slides[1].capabilities.length, 1);
+  assert.ok(slides[0].capabilities.length >= 1);
+  const keys = slides.flatMap((s) => s.capabilities.map((c) => c.key)).sort();
+  assert.deepStrictEqual(keys, ['A', 'B', 'C', 'D']);
 });
 
-test('detailSlidesFor packs continuations tighter and avoids a one-card tail', () => {
-  const capabilities = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => cap({ key: `C${n}` }));
-  const slides = lib.detailSlidesFor({ name: 'Pack', capabilities }, 3, 4);
-  assert.deepStrictEqual(
-    slides.map((slide) => slide.capabilities.length),
-    [3, 3, 2]
-  );
-  assert.ok(slides.slice(1).every((slide) => slide.capabilities.length >= 2));
-});
-
-test('detailSlidesFor without a continuation size keeps one page size', () => {
-  const capabilities = [1, 2, 3, 4, 5].map((n) => cap({ key: `C${n}` }));
-  const slides = lib.detailSlidesFor({ name: 'Even', capabilities }, 2);
-  assert.deepStrictEqual(
-    slides.map((slide) => slide.capabilities.length),
-    [2, 2, 1]
-  );
+test('detailSlidesFor packs short capabilities two per slide when room allows', () => {
+  const capabilities = [1, 2, 3, 4].map((n) => cap({ key: `C${n}`, scope: 'Short scope.' }));
+  const slides = lib.detailSlidesFor({ name: 'Pack', capabilities });
+  const counts = slides.flatMap((s) => s.capabilities).length;
+  assert.strictEqual(counts, 4);
+  assert.ok(slides.some((s) => s.capabilities.length === 2));
 });
 
 test('detailSlidesFor still produces one slide when there are no capabilities', () => {

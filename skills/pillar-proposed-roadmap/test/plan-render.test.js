@@ -367,20 +367,26 @@ test('the overview slide carries each initiative name, key and Vision', { skip: 
   const fixture = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
   const slides = renderedSlides();
   const overview = slides.filter((s) =>
-    s.shapes.some((sh) => typeof sh.text === 'string' && sh.text.endsWith('— Initiatives')),
+    s.shapes.some(
+      (sh) => typeof sh.text === 'string' && sh.text.includes('— Initiatives')
+    )
   );
   assert.ok(overview.length >= 1, 'an overview slide must be rendered');
 
-  const text = overview.flatMap((s) => s.shapes.map((sh) => sh.text).filter(Boolean));
+  const decodeXml = (s) =>
+    String(s)
+      .replace(/&apos;/g, "'")
+      .replace(/&amp;/g, '&');
+  const text = overview
+    .flatMap((s) => s.shapes.map((sh) => decodeXml(sh.text)).filter(Boolean));
   fixture.initiatives.forEach((init) => {
     assert.ok(text.includes(init.key), `${init.key} missing from the overview`);
     assert.ok(
       text.some((t) => t.startsWith(init.name.slice(0, 24))),
       `${init.key} name missing from the overview`,
     );
-    const vision = init.vision || init.vision_raw;
+    const vision = lib.detailSource(init.vision, init.vision_raw);
     if (!vision) return;
-    // The Vision is truncated to fit, so match on its opening words.
     const opening = vision.slice(0, 28);
     assert.ok(
       text.some((t) => t.startsWith(opening)),
@@ -392,7 +398,7 @@ test('the overview slide carries each initiative name, key and Vision', { skip: 
 test('the overview slide sits before the plan slide', { skip: skipReason }, () => {
   const slides = renderedSlides();
   const overviewAt = slides.findIndex((s) =>
-    s.shapes.some((sh) => typeof sh.text === 'string' && sh.text.endsWith('— Initiatives')),
+    s.shapes.some((sh) => typeof sh.text === 'string' && sh.text.includes('— Initiatives'))
   );
   const planAt = slides.indexOf(planSlidesOf(slides)[0]);
   assert.ok(overviewAt > 0, 'the overview must come after the cover');

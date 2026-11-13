@@ -312,12 +312,23 @@ function statusLabel(status) {
   return STATUS_LABEL[status] || status || '';
 }
 
-// Exactly ONE detail card per L2 capability, always. Text that does not fit its
-// box is truncated with an ellipsis (see fitTextToBox) rather than spilled into a
-// second "(cont.)" card — a capability split across boxes read as two separate
-// capabilities. Slide-level pagination below still spills SURPLUS CAPABILITIES
-// onto a "(cont.)" slide, which is a different thing and is wanted.
+// Slide geometry for detail pages (mirrors generate.js layout constants).
+const DETAIL_SLIDE_TOP = 1.29; // CONTENT_Y (1.41) - 0.12
+const DETAIL_SLIDE_BOTTOM = 6.95;
+const DETAIL_CARD_GAP = 0.16;
+const DETAIL_HEADER_H = 1.28;
+const DETAIL_BODY_TEXT_W = 11.75; // CARD_W - 0.5 at the deck's 13.33" content width
+const DETAIL_HEADER_TEXT_W = 11.93;
+const DETAIL_BODY_FONT_SIZE = 11;
+const DETAIL_HEADER_FONT_SIZE = 11;
+const DETAIL_SCOPE_PREFIX_CHARS = 7; // inline "Scope  " prefix
+const DETAIL_VISION_PREFIX_CHARS = 8; // inline "Vision  " prefix
+// Use the vertical space available on a slide rather than the old 1.55" cap that
+// forced tiny text and ellipsis truncation.
+const DETAIL_CARD_MAX_H = 4.5;
 const DETAIL_CARDS_PER_SLIDE = 2;
+// Two short capabilities may share a slide; longer narrative cards go one per page.
+const DETAIL_TWO_UP_MAX_CARD_H = 2.05;
 
 // ---------------------------------------------------------------------------
 // Initiative overview slide
@@ -332,7 +343,10 @@ const OVERVIEW_CARD_GAP = 0.14;
 // Below this a card cannot hold a title row plus a readable line of vision, so
 // the remaining initiatives move to a "(cont.)" slide instead of being crushed.
 const OVERVIEW_MIN_CARD_H = 0.95;
-const OVERVIEW_MAX_CARD_H = 1.6;
+const OVERVIEW_MAX_CARD_H = 5.0;
+const OVERVIEW_VISION_FONT_SIZE = 12;
+const OVERVIEW_VISION_PAD_TOP = 0.36; // title row + gap before vision text
+const OVERVIEW_VISION_PAD_BOTTOM = 0.1;
 
 // How many cards fit on one overview slide at a readable height.
 function overviewCardsPerPage(opts = {}) {
@@ -352,8 +366,37 @@ function overviewCardHeight(count, opts = {}) {
   const bottom = opts.bottom !== undefined ? opts.bottom : OVERVIEW_BOTTOM;
   const gap = opts.gap !== undefined ? opts.gap : OVERVIEW_CARD_GAP;
   const maxH = opts.maxH !== undefined ? opts.maxH : OVERVIEW_MAX_CARD_H;
+  const minRequired = opts.minRequired !== undefined ? opts.minRequired : OVERVIEW_MIN_CARD_H;
   const n = Math.max(1, count);
-  return Math.min(maxH, (bottom - top - gap * (n - 1)) / n);
+  const even = (bottom - top - gap * (n - 1)) / n;
+  const h = Math.max(minRequired, even);
+  return Math.min(maxH, h);
+}
+
+function overviewVisionTextW(opts = {}) {
+  const stripeW = 0.1;
+  const padL = stripeW + 0.22;
+  const cardW = opts.cardW !== undefined ? opts.cardW : 13.33 - 2 * 0.27;
+  return cardW - padL - 0.3;
+}
+
+function overviewCardHeightForVision(vision, opts = {}) {
+  const visionW = overviewVisionTextW(opts);
+  const visionFont = opts.visionFont !== undefined ? opts.visionFont : OVERVIEW_VISION_FONT_SIZE;
+  const minH = opts.minH !== undefined ? opts.minH : OVERVIEW_MIN_CARD_H;
+  const maxH = opts.maxH !== undefined ? opts.maxH : OVERVIEW_MAX_CARD_H;
+  const text = String(vision == null ? '' : vision).trim() || 'Not documented in Jira';
+  let lo = minH;
+  let hi = maxH;
+  const visionArea = (cardH) =>
+    Math.max(0, cardH - OVERVIEW_VISION_PAD_TOP - OVERVIEW_VISION_PAD_BOTTOM);
+  while (hi - lo > 0.02) {
+    const mid = (lo + hi) / 2;
+    const m = wrapEstimate(text, visionW, visionFont);
+    if (m.lines * m.lineH <= visionArea(mid) + 1e-9 && m.maxLineChars <= m.cpl) hi = mid;
+    else lo = mid;
+  }
+  return Math.min(maxH, Math.max(minH, hi));
 }
 
 // Pages of initiative cards. The first page carries the plain title; later ones
@@ -368,6 +411,40 @@ function overviewPages(initiatives, title, opts = {}) {
     initiatives: cards,
     cardH: overviewCardHeight(cards.length, opts),
   }));
+}
+
+// Vision-aware packing: fewer initiatives per slide when their Vision blocks need
+// more vertical room at the overview font size — no ellipsis truncation.
+function overviewPagesForVisions(initiatives, title, opts = {}) {
+  const list = initiatives || [];
+  if (!list.length) return [];
+  const pages = [];
+  let page = [];
+  let minRequired = OVERVIEW_MIN_CARD_H;
+
+  const flush = () => {
+    if (!page.length) return;
+    pages.push({
+      title: pages.length === 0 ? title : `${title} (cont.)`,
+      isContinuation: pages.length > 0,
+      initiatives: page,
+      cardH: overviewCardHeight(page.length, { ...opts, minRequired }),
+    });
+    page = [];
+    minRequired = OVERVIEW_MIN_CARD_H;
+  };
+
+  list.forEach((initiative) => {
+    const vision = detailSource(initiative.vision, initiative.vision_raw);
+    const need = overviewCardHeightForVision(vision, opts);
+    if (page.length && need > minRequired + 1e-6) flush();
+    page.push(initiative);
+    minRequired = Math.max(minRequired, need);
+    const perPage = overviewCardsPerPage(opts);
+    if (page.length >= perPage) flush();
+  });
+  flush();
+  return pages;
 }
 
 // ---------------------------------------------------------------------------
@@ -465,7 +542,7 @@ function otherBandLayout(rows, maxH) {
 // "(cont.)" page of its own, where it has the full height: a shared band is never
 // cut down to a "+N more" stub.
 function overviewPagesWithBand(owned, rows, title, opts = {}) {
-  const pages = overviewPages(owned, title, opts);
+  const pages = overviewPagesForVisions(owned, title, opts);
   if (!rows || !rows.length) return pages;
   const top = opts.top !== undefined ? opts.top : OVERVIEW_TOP;
   const bottom = opts.bottom !== undefined ? opts.bottom : OVERVIEW_BOTTOM;
@@ -541,7 +618,12 @@ function hostedCardTitle(name, host, boxW, nameFont = 13, hostFont = 10) {
 
 
 function detailSource(primary, raw) {
-  return primary || raw || 'Not documented in Jira';
+  const p = primary == null ? '' : String(primary).trim();
+  const r = raw == null ? '' : String(raw).trim();
+  if (!p && !r) return 'Not documented in Jira';
+  if (!p) return r;
+  if (!r) return p;
+  return r.length >= p.length ? r : p;
 }
 
 // Pages hold references to the caller's capability objects, not copies. Treat a
@@ -563,50 +645,7 @@ function paginate(items, perPage = DETAIL_CARDS_PER_SLIDE) {
   return pages;
 }
 
-// One page per `perPage` capabilities. The initiative header (its Vision — the
-// single narrative an L1 carries) renders on the first page only; surplus
-// capabilities spill onto "(cont.)" pages. A capability is never split.
-//
-// SINGLE-NARRATIVE MODEL: an initiative has a vision and no scope; a capability
-// has a scope and no vision. See scripts/parse_jira.py.
-function detailSlidesFor(initiative, perPage = DETAIL_CARDS_PER_SLIDE, contPerPage) {
-  const headerVision = detailSource(initiative.vision, initiative.vision_raw);
-  const capabilities = (initiative.capabilities || []).map((capability) => ({
-    ...capability,
-    detailScope: detailSource(capability.scope, capability.scope_raw),
-  }));
-
-  const firstSize = Math.max(1, Math.trunc(perPage));
-  const restSize = Math.max(1, Math.trunc(contPerPage || perPage));
-  const pages = [];
-  if (capabilities.length === 0) {
-    pages.push([]);
-  } else if (capabilities.length <= firstSize) {
-    pages.push(capabilities.slice());
-  } else if (contPerPage === undefined) {
-    paginate(capabilities, firstSize).forEach((page) => pages.push(page));
-  } else {
-    pages.push(capabilities.slice(0, firstSize));
-    let i = firstSize;
-    while (i < capabilities.length) {
-      const left = capabilities.length - i;
-      // A one-card tail is a nearly empty slide. Short this page so the last
-      // two pages share the remainder.
-      const wouldLeaveOne = left > restSize && left - restSize === 1;
-      const take = left <= restSize ? left : wouldLeaveOne ? Math.max(1, restSize - 1) : restSize;
-      pages.push(capabilities.slice(i, i + take));
-      i += take;
-    }
-  }
-
-  return pages.map((pageCapabilities, index) => ({
-    title: index === 0 ? initiative.name : `${initiative.name} (cont.)`,
-    isContinuation: index > 0,
-    showHeader: index === 0,
-    headerVision: index === 0 ? headerVision : '',
-    capabilities: pageCapabilities,
-  }));
-}
+// detailSlidesFor() is defined after the text-fitting helpers (below).
 
 // ---------- Text fitting ----------
 // ONE character-width heuristic for the whole deck. generate.js used to carry
@@ -694,6 +733,209 @@ function fitTextToBox(text, boxW, boxH, fontSize, opts = {}) {
   const fits = (candidate) =>
     textFitsBox(reserve > 0 ? `${'X'.repeat(reserve)} ${candidate}` : candidate, w, h, fontSize);
   return truncateToFit(text, fits);
+}
+
+function narrativeFitsInBox(text, boxW, boxH, fontSize, opts = {}) {
+  const reserve = Math.max(0, Math.trunc(opts.reserveChars || 0));
+  const candidate = String(text == null ? '' : text).trim();
+  const probe = reserve > 0 ? `${'X'.repeat(reserve)} ${candidate}` : candidate;
+  return textFitsBox(probe, boxW, boxH, fontSize);
+}
+
+function longestNarrativePrefix(text, boxW, boxH, fontSize, opts = {}) {
+  const s = String(text == null ? '' : text).trim();
+  const fits = (candidate) => narrativeFitsInBox(candidate, boxW, boxH, fontSize, opts);
+  if (!s || fits(s)) return { head: s, tail: '' };
+  const words = s.split(/\s+/);
+  for (let n = words.length - 1; n >= 1; n--) {
+    const head = words.slice(0, n).join(' ');
+    if (fits(head)) return { head, tail: words.slice(n).join(' ').trim() };
+  }
+  for (let n = s.length - 1; n >= 1; n--) {
+    const head = s.slice(0, n);
+    if (fits(head)) return { head, tail: s.slice(n).trim() };
+  }
+  return { head: s, tail: '' };
+}
+
+// Split a narrative into chunks that each fit their box at a fixed font size.
+// Used for initiative Vision headers and capability Scope bodies instead of
+// ellipsis truncation.
+function splitNarrativeIntoChunks(text, boxW, boxH, fontSize, opts = {}) {
+  const chunks = [];
+  let rest = String(text == null ? '' : text).trim();
+  if (!rest) return [''];
+  while (rest) {
+    if (narrativeFitsInBox(rest, boxW, boxH, fontSize, opts)) {
+      chunks.push(rest);
+      break;
+    }
+    const { head, tail } = longestNarrativePrefix(rest, boxW, boxH, fontSize, opts);
+    chunks.push(head);
+    rest = tail;
+    if (!tail) break;
+  }
+  return chunks;
+}
+
+function detailBodyBandHeight(cardH) {
+  return Math.max(0, cardH - DETAIL_TITLE_BAND_H - DETAIL_FOOTER_BAND_H);
+}
+
+function minCardHeightForScope(scope, opts = {}) {
+  const bodyW = opts.bodyW !== undefined ? opts.bodyW : DETAIL_BODY_TEXT_W;
+  const fontSize = opts.fontSize !== undefined ? opts.fontSize : DETAIL_BODY_FONT_SIZE;
+  const reserveChars = opts.reserveChars !== undefined ? opts.reserveChars : DETAIL_SCOPE_PREFIX_CHARS;
+  const text = String(scope == null ? '' : scope).trim() || 'Not documented in Jira';
+  let lo = DETAIL_TITLE_BAND_H + DETAIL_FOOTER_BAND_H + 0.05;
+  let hi = DETAIL_CARD_MAX_H;
+  const fits = (cardH) => {
+    const bodyH = detailBodyBandHeight(cardH);
+    return narrativeFitsInBox(text, bodyW, bodyH, fontSize, { reserveChars });
+  };
+  if (!fits(hi)) return hi;
+  while (hi - lo > 0.02) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) hi = mid;
+    else lo = mid;
+  }
+  return Math.max(DETAIL_TITLE_BAND_H + DETAIL_FOOTER_BAND_H + DETAIL_MIN_MIDDLE_H, hi);
+}
+
+function expandCapabilityCards(capability) {
+  const scope = detailSource(capability.scope, capability.scope_raw);
+  const maxBodyH = detailBodyBandHeight(DETAIL_CARD_MAX_H);
+  const chunks = splitNarrativeIntoChunks(scope, DETAIL_BODY_TEXT_W, maxBodyH, DETAIL_BODY_FONT_SIZE, {
+    reserveChars: DETAIL_SCOPE_PREFIX_CHARS,
+  });
+  return chunks.map((chunk, index) => ({
+    ...capability,
+    detailScope: chunk,
+    scopeContinuation: index > 0,
+  }));
+}
+
+function detailCardsStartY(showHeader) {
+  let y = DETAIL_SLIDE_TOP;
+  if (showHeader) y += DETAIL_HEADER_H + DETAIL_CARD_GAP;
+  return y;
+}
+
+function detailPageCardHeight(showHeader, count, requiredHeights) {
+  const startY = detailCardsStartY(showHeader);
+  const remaining = DETAIL_SLIDE_BOTTOM - startY - DETAIL_CARD_GAP * Math.max(0, count - 1);
+  const needed = Math.max(...requiredHeights);
+  const even = count > 0 ? remaining / count : remaining;
+  return Math.min(DETAIL_CARD_MAX_H, Math.max(needed, even));
+}
+
+function takeDetailPageCards(cards, startIndex, showHeader) {
+  if (startIndex >= cards.length) return 0;
+  const card = cards[startIndex];
+  if (card.scopeContinuation) return 1;
+  const y = detailCardsStartY(showHeader);
+  const avail = DETAIL_SLIDE_BOTTOM - y;
+  const firstNeed = minCardHeightForScope(card.detailScope);
+  if (firstNeed > DETAIL_TWO_UP_MAX_CARD_H || firstNeed > avail - 1e-6) return 1;
+  if (startIndex + 1 >= cards.length) return 1;
+  const second = cards[startIndex + 1];
+  if (second.scopeContinuation) return 1;
+  const secondNeed = minCardHeightForScope(second.detailScope);
+  const twoNeed = firstNeed + DETAIL_CARD_GAP + secondNeed;
+  if (twoNeed <= avail + 1e-6 && firstNeed <= DETAIL_TWO_UP_MAX_CARD_H && secondNeed <= DETAIL_TWO_UP_MAX_CARD_H) {
+    return 2;
+  }
+  return 1;
+}
+
+// Pages pack capability cards (and initiative Vision headers) so narrative text
+// fits at readable fixed font sizes, spilling onto "(cont.)" slides or scope
+// continuation cards rather than ellipsis truncation.
+//
+// SINGLE-NARRATIVE MODEL: an initiative has a vision and no scope; a capability
+// has a scope and no vision. See scripts/parse_jira.py.
+function detailSlidesFor(initiative, perPage = DETAIL_CARDS_PER_SLIDE, contPerPage) {
+  void perPage;
+  void contPerPage;
+  const initiativeName = initiative.name || 'Initiative';
+  const headerVisionFull = detailSource(initiative.vision, initiative.vision_raw);
+  const headerBox = singleBox(DETAIL_HEADER_H, { topPad: 0.1, bottomPad: 0.1 });
+  const visionChunks = splitNarrativeIntoChunks(
+    headerVisionFull,
+    DETAIL_HEADER_TEXT_W,
+    headerBox.h,
+    DETAIL_HEADER_FONT_SIZE,
+    { reserveChars: DETAIL_VISION_PREFIX_CHARS }
+  );
+
+  const cards = (initiative.capabilities || []).flatMap(expandCapabilityCards);
+  const pages = [];
+  let visionIndex = 0;
+  let cardIndex = 0;
+
+  const pushPage = ({ showHeader, headerVision, headerContinuation, pageCards }) => {
+    const required = pageCards.map((c) => minCardHeightForScope(c.detailScope));
+    const cardH =
+      pageCards.length > 0
+        ? detailPageCardHeight(showHeader, pageCards.length, required)
+        : DETAIL_HEADER_H;
+    pages.push({
+      title: pages.length === 0 ? initiativeName : `${initiativeName} (cont.)`,
+      isContinuation: pages.length > 0,
+      showHeader,
+      headerVision: showHeader ? headerVision : '',
+      headerContinuation: !!headerContinuation,
+      capabilities: pageCards,
+      cardH,
+    });
+  };
+
+  if (!cards.length && !headerVisionFull) {
+    return [
+      {
+        title: initiativeName,
+        isContinuation: false,
+        showHeader: true,
+        headerVision: headerVisionFull,
+        headerContinuation: false,
+        capabilities: [],
+        cardH: DETAIL_CARD_MAX_H,
+      },
+    ];
+  }
+
+  while (visionIndex < visionChunks.length || cardIndex < cards.length) {
+    const showHeader = visionIndex < visionChunks.length;
+    const headerVision = showHeader ? visionChunks[visionIndex] : '';
+    const headerContinuation = showHeader && visionIndex > 0;
+    if (showHeader) visionIndex += 1;
+
+    const pageCards = [];
+    if (cardIndex < cards.length) {
+      const take = takeDetailPageCards(cards, cardIndex, showHeader);
+      for (let j = 0; j < take && cardIndex < cards.length; j++) {
+        pageCards.push(cards[cardIndex]);
+        cardIndex += 1;
+      }
+    }
+
+    if (!showHeader && !pageCards.length) break;
+    pushPage({ showHeader, headerVision, headerContinuation, pageCards });
+  }
+
+  if (!pages.length) {
+    pages.push({
+      title: initiativeName,
+      isContinuation: false,
+      showHeader: true,
+      headerVision: headerVisionFull,
+      headerContinuation: false,
+      capabilities: [],
+      cardH: DETAIL_CARD_MAX_H,
+    });
+  }
+
+  return pages;
 }
 
 // Which of two candidate label fits is better: the one that keeps more of the
@@ -969,7 +1211,7 @@ function truncate(text, maxLen) {
 const DETAIL_TITLE_BAND_H = 0.3;
 const DETAIL_FOOTER_BAND_H = 0.32;
 const DETAIL_MIN_MIDDLE_H = 0.5;
-const DETAIL_MIN_FONT_SCALE = 0.7;
+const DETAIL_MIN_FONT_SCALE = 1;
 
 // Computes the capability card height the same way buildDetail does: shrink
 // to fit `count` cards (with CARD_GAP between them) between `y` and `bottom`,
@@ -977,7 +1219,7 @@ const DETAIL_MIN_FONT_SCALE = 0.7;
 function computeDetailCardHeight(y, count, opts = {}) {
   const bottom = opts.bottom !== undefined ? opts.bottom : 6.95;
   const gap = opts.gap !== undefined ? opts.gap : 0.16;
-  const maxH = opts.maxH !== undefined ? opts.maxH : 1.55;
+  const maxH = opts.maxH !== undefined ? opts.maxH : DETAIL_CARD_MAX_H;
   const remaining = bottom - y;
   const n = Math.max(1, count);
   return Math.min(maxH, (remaining - gap * (n - 1)) / n);
@@ -1575,4 +1817,21 @@ module.exports = {
   overviewCardsPerPage,
   overviewCardHeight,
   overviewPages,
+  overviewPagesForVisions,
+  overviewCardHeightForVision,
+  overviewVisionTextW,
+  OVERVIEW_VISION_FONT_SIZE,
+  detailSource,
+  splitNarrativeIntoChunks,
+  narrativeFitsInBox,
+  DETAIL_SLIDE_TOP,
+  DETAIL_SLIDE_BOTTOM,
+  DETAIL_CARD_GAP,
+  DETAIL_HEADER_H,
+  DETAIL_BODY_TEXT_W,
+  DETAIL_HEADER_TEXT_W,
+  DETAIL_BODY_FONT_SIZE,
+  DETAIL_HEADER_FONT_SIZE,
+  DETAIL_CARD_MAX_H,
+  DETAIL_TWO_UP_MAX_CARD_H,
 };

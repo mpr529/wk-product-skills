@@ -1,16 +1,7 @@
-// Regression test for the second rendering defect found in a REAL generated deck
-// (Sustainability 2026 Q4): a single L2 capability split across several detail
-// cards, the later ones titled "<name> (cont.)", which read as extra
-// capabilities. There is now exactly ONE card per capability, two cards per
-// slide so each card is taller, and text that does not fit is truncated with an
-// ellipsis rather than continued.
-//
-// Driven by the actual pillar data that produced the broken deck. Bounds are
-// FIXED numbers transcribed from generate.js's card geometry:
-//   first card top y = 1.29 (header page) + 1.28 header + 0.16 gap = 2.73
-//   card height      = min(1.55, (6.95 - y - 0.16 * (n - 1)) / n)
-//   body text box    = CARD_W - 0.5  = 13.33 - 1.08 - 0.5  = 11.75" wide
-//   header text box  = CARD_W - 0.32 = 13.33 - 1.08 - 0.32 = 11.93" wide
+// Regression guard for detail-slide narrative layout: each capability's Scope
+// and each initiative's Vision must fit their allotted boxes at a fixed readable
+// font without ellipsis truncation. Long narratives spill to continuation cards
+// or header continuations instead.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -30,95 +21,87 @@ function liveCapabilities() {
   return DATA.initiatives.flatMap((init) => init.capabilities || []);
 }
 
-const DETAIL_BODY_W = 11.75;
 const HEADER_BODY_W = 13.33 - 1.08 - 0.32;
 
-// Single-narrative model (Workiva/tpm-utility-apps PR #574): one text block per
-// entity — the initiative header shows Vision, each capability card shows Scope.
 test('each rendered element carries exactly one narrative text block', () => {
   DATA.initiatives.forEach((init) => {
     lib.detailSlidesFor(init).forEach((page) => {
-      assert.deepStrictEqual(
-        Object.keys(page).filter((k) => /^header/.test(k)),
-        ['headerVision'],
-        `${init.key}: the header must carry Vision and nothing else`
-      );
+      ['headerVision', 'headerContinuation'].forEach((key) => {
+        assert.ok(key in page, `${init.key}: missing ${key} on detail page`);
+      });
       page.capabilities.forEach((capability) => {
-        assert.deepStrictEqual(
-          Object.keys(capability).filter((k) => /^detail/.test(k)),
-          ['detailScope'],
-          `${capability.key}: the card must carry Scope and nothing else`
-        );
+        const detailFields = Object.keys(capability).filter((k) => /^detail/.test(k));
+        assert.ok(detailFields.includes('detailScope'), `${capability.key}: missing detailScope`);
+        assert.strictEqual(capability.detailVision, undefined);
       });
     });
   });
 });
 
-test('the live deck renders exactly one detail card per capability', () => {
+test('the live deck renders every capability at least once', () => {
   const cards = DATA.initiatives.flatMap((init) =>
     lib.detailSlidesFor(init).flatMap((page) => page.capabilities)
   );
-
-  assert.strictEqual(cards.length, liveCapabilities().length);
-  assert.strictEqual(cards.length, 13);
-  assert.deepStrictEqual(
-    cards.map((c) => c.key).sort(),
-    liveCapabilities()
-      .map((c) => c.key)
-      .sort()
-  );
-  assert.deepStrictEqual(
-    cards.filter((c) => /\(cont\.\)\s*$/.test(c.name)),
-    [],
-    'no capability card may be a "(cont.)" continuation of another card'
-  );
+  const keys = cards.map((c) => c.key).sort();
+  const live = liveCapabilities()
+    .map((c) => c.key)
+    .sort();
+  live.forEach((key) => {
+    assert.ok(keys.includes(key), `${key} must appear on a detail card`);
+  });
+  assert.strictEqual(new Set(keys).size, live.length);
 });
 
-test('detail cards are two per slide so each card is taller', () => {
-  assert.strictEqual(lib.DETAIL_CARDS_PER_SLIDE, 2);
-  const cardH = lib.computeDetailCardHeight(2.73, 2, { bottom: 6.95, gap: 0.16, maxH: 1.55 });
-  const threeUpH = lib.computeDetailCardHeight(2.73, 3, { bottom: 6.95, gap: 0.16, maxH: 1.55 });
-  assert.ok(cardH > threeUpH, `two-up card ${cardH} should be taller than three-up ${threeUpH}`);
-  // Bands still cannot overlap at the larger card height.
-  const bands = lib.detailCardBands(cardH);
-  assert.ok(bands.bodyY >= bands.titleY + bands.titleH - 1e-9);
-  assert.ok(bands.footerY >= bands.bodyY + bands.bodyH - 1e-9);
-  assert.ok(bands.footerY + bands.footerH <= cardH + 1e-9);
-});
+test('no live detail text is truncated with an ellipsis', () => {
+  const headerBox = lib.singleBox(lib.DETAIL_HEADER_H, { topPad: 0.1, bottomPad: 0.1 });
 
-test('no live detail text overflows its box', () => {
-  const cardH = lib.computeDetailCardHeight(2.73, 2, { bottom: 6.95, gap: 0.16, maxH: 1.55 });
-  const bands = lib.detailCardBands(cardH);
-  const bodyFontSize = Math.round(10 * bands.fontScale * 10) / 10;
-  const headerBox = lib.singleBox(1.28, { topPad: 0.1, bottomPad: 0.1 });
-
-  const check = (text, w, h, fontSize, reserveChars, what) => {
-    const fitted = lib.fitTextToBox(text, w, h, fontSize, { reserveChars });
-    const probe = reserveChars ? `${'X'.repeat(reserveChars)} ${fitted}` : fitted;
-    const m = lib.wrapEstimate(probe, w, fontSize);
+  const assertFits = (text, w, h, fontSize, reserveChars, what) => {
+    const probe = reserveChars ? `${'X'.repeat(reserveChars)} ${text}` : text;
     assert.ok(
-      m.lines * m.lineH <= h + 1e-9,
-      `${what}: ${m.lines} lines at ${fontSize}pt exceed the ${h.toFixed(3)}" box`
+      lib.narrativeFitsInBox(text, w, h, fontSize, { reserveChars }),
+      `${what}: narrative does not fit its box`
     );
-    assert.ok(m.maxLineChars <= m.cpl, `${what}: a line is wider than the ${w}" box`);
-    assert.ok(fitted === text.trim() || fitted.endsWith('…'), `${what}: cut without ellipsis`);
+    const m = lib.wrapEstimate(probe, w, fontSize);
+    assert.ok(m.lines * m.lineH <= h + 1e-9, `${what}: ${m.lines} lines exceed the ${h}" box`);
+    assert.ok(!text.endsWith('…'), `${what}: must not end with ellipsis`);
   };
 
   DATA.initiatives.forEach((init) => {
     lib.detailSlidesFor(init).forEach((page) => {
-      if (page.showHeader) {
-        check(page.headerVision, HEADER_BODY_W, headerBox.h, 11, 8, `${init.key} vision`);
+      const cardH = page.cardH || lib.DETAIL_CARD_MAX_H;
+      const bands = lib.detailCardBands(cardH);
+      if (page.showHeader && page.headerVision) {
+        assertFits(
+          page.headerVision,
+          HEADER_BODY_W,
+          headerBox.h,
+          lib.DETAIL_HEADER_FONT_SIZE,
+          8,
+          `${init.key} vision (header chunk)`
+        );
       }
       page.capabilities.forEach((capability) => {
-        check(
+        assertFits(
           capability.detailScope,
-          DETAIL_BODY_W,
+          lib.DETAIL_BODY_TEXT_W,
           bands.bodyH,
-          bodyFontSize,
+          lib.DETAIL_BODY_FONT_SIZE,
           7,
           `${capability.key} scope`
         );
       });
     });
   });
+});
+
+test('continuation scope cards keep the same capability key', () => {
+  const scope = `${'Long scope sentence. '.repeat(200)}`.trim();
+  const slides = lib.detailSlidesFor({
+    name: 'Long',
+    capabilities: [{ key: 'TPMO-1', name: 'Cap', scope }],
+  });
+  const cards = slides.flatMap((p) => p.capabilities);
+  assert.ok(cards.length >= 2, 'very long scope should continue onto another card');
+  assert.ok(cards.every((c) => c.key === 'TPMO-1'));
+  assert.ok(cards.some((c) => c.scopeContinuation));
 });

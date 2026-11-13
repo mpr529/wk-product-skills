@@ -157,10 +157,12 @@ test('overviewPagesWithBand: never truncates a shared band to a "+N more" stub',
 test('hostedDetailPages: one shared section, no Vision header, each card names its host', () => {
   const hosts = [init('TPMO-240', 'Non-Initiative', false, Array.from({ length: 5 }, (_, i) => cap(`TPMO-50${i}`, `C${i}`)))];
   const pages = lib.hostedDetailPages(hosts, 'DF — our L2s under other initiatives');
-  assert.deepStrictEqual(pages.map((p) => p.capabilities.length), [3, 2]); // a lone leftover is folded back
+  assert.deepStrictEqual(pages.map((p) => p.capabilities.length), [2, 2, 1]);
   const nine = lib.hostedDetailPages([init('TPMO-1', 'H', false, Array.from({ length: 9 }, (_, i) => cap(`K-${i}`, 'c')))], 'T');
-  assert.deepStrictEqual(nine.map((p) => p.capabilities.length), [3, 4, 2]);
-  assert.deepStrictEqual(pages.map((p) => p.title), ['DF — our L2s under other initiatives', 'DF — our L2s under other initiatives (cont.)']);
+  assert.deepStrictEqual(nine.map((p) => p.capabilities.length), [2, 2, 2, 2, 1]);
+  assert.strictEqual(pages.length, 3);
+  assert.ok(pages[0].title === 'DF — our L2s under other initiatives');
+  assert.ok(pages.slice(1).every((p) => p.title === 'DF — our L2s under other initiatives (cont.)'));
   assert.ok(pages.every((p) => p.showHeader === false && p.headerVision === ''));
   assert.deepStrictEqual(pages[0].capabilities[0].hostL1, { key: 'TPMO-240', name: 'Non-Initiative', url: 'https://jira/TPMO-240' });
   assert.strictEqual(pages[0].capabilities[0].detailScope, 'Scope.');
