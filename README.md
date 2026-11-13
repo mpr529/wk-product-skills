@@ -107,7 +107,7 @@ Releases use semantic version tags and publish the `@workiva/wk-product-skills` 
    git push origin 0.0.1
    ```
 
-3. The `CI` workflow validates every skill, creates `workiva-wk-product-skills-<version>.tgz` with `pnpm pack`, and uploads the tarball to Workiva Build / Artifactory.
+3. The `CI` workflow validates every skill, creates and verifies `workiva-wk-product-skills-<version>.tgz` with `pnpm test:pack`, and uploads the tarball to Workiva Build / Artifactory.
 4. Confirm the tag workflow succeeds and the package version is available in Artifactory before announcing the Marketplace release.
 
 Before tagging, run the same local checks used by CI:
@@ -115,5 +115,7 @@ Before tagging, run the same local checks used by CI:
 ```sh
 pnpm install --frozen-lockfile
 pnpm validate:skills
-pnpm pack
+pnpm test:pack
 ```
+
+The published package contains only `skills/`, `.cursor/skills/transcript-bug-documentation/`, `marketplace.yaml`, and `README.md`, as set by the `files` list in `package.json`. When `marketplace.yaml` starts listing a skill outside `skills/`, add its folder to `files` too. Skill `evals/` directories, `__pycache__/`, and `*.pyc` files stay in the repository for local development but are never packed. `pnpm test:pack` fails if any of them reach the tarball, or if the tarball is missing a `skills/**/SKILL.md` or a skill listed in `marketplace.yaml`.

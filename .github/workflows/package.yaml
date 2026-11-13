@@ -32,9 +32,11 @@ jobs:
         with:
           package_json_file: package.json
 
-      # Pack produces workiva-wk-product-skills-<version>.tgz.
-      - name: Pack NPM tarball
-        run: pnpm pack
+      # Pack produces workiva-wk-product-skills-<version>.tgz from package.json's
+      # files list, then fails if it ships evals/ or is missing a skill.
+      # Calls the script directly because `pnpm run` would first install deps.
+      - name: Pack and verify NPM tarball
+        run: node .github/scripts/verify-pack-contents.mjs
 
       # Upload to Workiva Build / Artifactory — same pattern as intl_tools and
       # troubleshooting_services_mfe.
