@@ -51,11 +51,33 @@ def is_placeholder(body):
     return text.startswith("[") and "|" not in text and "http" not in text.lower()
 
 
+# XML 1.0 forbids every C0 control character except tab, newline and carriage
+# return, and pptxgenjs writes text into <a:t> verbatim — it neither strips nor
+# escapes them. A single \x0b in a Vision or Scope therefore yields a slide
+# whose XML is not well formed, which PowerPoint offers to repair or drops.
+# Jira stores these without complaint and text pasted out of Word carries them
+# routinely, so they are stripped the moment Jira text enters the pipeline and
+# pillar_data.json is clean by construction. generate.js strips again at the
+# pptxgenjs boundary, which also covers the Vision and Scope the summarize
+# stage writes without passing through here.
+XML_FORBIDDEN_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def strip_xml_forbidden(text):
+    """Remove characters that cannot appear in well-formed XML.
+
+    Tab, newline and carriage return are kept: they are legal and meaningful.
+    """
+    if not isinstance(text, str):
+        return text
+    return XML_FORBIDDEN_RE.sub("", text)
+
+
 def split_sections(description):
     """Split a Jira description into (preamble, {normalized heading: body})."""
     if not description:
         return "", {}
-    text = description.replace("\r\n", "\n").replace("\r", "\n")
+    text = strip_xml_forbidden(description).replace("\r\n", "\n").replace("\r", "\n")
     matches = list(HEADING_RE.finditer(text))
     if not matches:
         return text.strip(), {}
@@ -451,7 +473,9 @@ def _status_of(issue):
 
 
 def _summary_of(issue):
-    return (issue.get("fields") or {}).get("summary") or ""
+    # Summaries land in slide titles and card headings, so they go through the
+    # same strip as descriptions.
+    return strip_xml_forbidden((issue.get("fields") or {}).get("summary") or "")
 
 
 def _description_of(issue):

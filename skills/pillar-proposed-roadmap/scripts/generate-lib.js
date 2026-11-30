@@ -1208,6 +1208,70 @@ function truncate(text, maxLen) {
   return s.slice(0, maxLen - 1) + '…';
 }
 
+// XML 1.0 forbids every C0 control character except tab, newline and carriage
+// return. pptxgenjs writes text into <a:t> verbatim — it neither strips nor
+// escapes them — so a single \x0b in a Jira Vision yields a slide whose XML is
+// not well formed, and nothing downstream notices: group.js splices the spTree
+// by index without ever parsing it. PowerPoint then offers to repair the deck,
+// or drops the slide. Text pasted out of Word carries these routinely, and
+// Jira stores them without complaint.
+//
+// U+FFFE and U+FFFF are excluded for the same reason, as are unpaired
+// surrogates: neither can be encoded as well-formed XML.
+const XML_FORBIDDEN_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+const LONE_SURROGATE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])([\uDC00-\uDFFF])/g;
+
+// Strips the characters above from a string. Returns non-strings untouched so
+// it is safe to map over a pptxgenjs options object.
+function stripXmlForbidden(value) {
+  if (typeof value !== 'string') return value;
+  return value
+    .replace(XML_FORBIDDEN_RE, '')
+    .replace(LONE_SURROGATE_RE, (m, before) => (before === undefined ? '' : before));
+}
+
+// Deep variant for whatever shape is handed to slide.addText: a bare string, an
+// array of text runs, or an options object carrying a hyperlink tooltip — all
+// three end up in the slide XML.
+function stripXmlForbiddenDeep(value) {
+  if (typeof value === 'string') return stripXmlForbidden(value);
+  if (Array.isArray(value)) return value.map(stripXmlForbiddenDeep);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = stripXmlForbiddenDeep(v);
+    return out;
+  }
+  return value;
+}
+
+// normalize_date() can emit up to ~23 raw characters for an unparseable date
+// (e.g. "TBD, waiting on legal t"); with four slots plus labels/separators
+// that can run past 120 characters and straight through the link chips. The
+// line renders wrap:false (unbounded), so each slot is capped here — the full
+// untruncated date still lives in the underlying data.
+//
+// The cap is 13, not 12, because 13 is the longest display string parse_jira.py
+// emits ON PURPOSE: a parsed date is "Nov 15, 2026" (12 characters) and a
+// milestone that is planned but undated is "Planned — TBD" (13, em dash). At 12
+// that second one clipped to "Planned — T…", so a card read "Beta Planned — T…"
+// — the cap meant for runaway raw strings was eating a label the parser had
+// deliberately shortened already. Anything past 13 is an unparseable raw string
+// and is still cut.
+const MILESTONE_SLOT_MAX_CHARS = 13;
+
+// The strings parse_jira.py emits for a milestone slot that it understood.
+// MILESTONE_SLOT_MAX_CHARS must never clip one of these; the test asserts it.
+const MILESTONE_INTENDED_DISPLAYS = ['Planned — TBD', 'Nov 15, 2026'];
+
+function milestoneLine(milestones) {
+  const m = milestones || {};
+  const part = (label, slot) =>
+    `${label} ${truncate((slot && slot.display) || '—', MILESTONE_SLOT_MAX_CHARS)}`;
+  return [part('C0', m.c0), part('EAP', m.eap), part('Beta', m.beta), part('GA', m.ga)].join(
+    '   ·   '
+  );
+}
+
 const DETAIL_TITLE_BAND_H = 0.3;
 const DETAIL_FOOTER_BAND_H = 0.32;
 const DETAIL_MIN_MIDDLE_H = 0.5;
@@ -1844,4 +1908,9 @@ module.exports = {
   DETAIL_HEADER_FONT_SIZE,
   DETAIL_CARD_MAX_H,
   DETAIL_TWO_UP_MAX_CARD_H,
+  MILESTONE_SLOT_MAX_CHARS,
+  MILESTONE_INTENDED_DISPLAYS,
+  milestoneLine,
+  stripXmlForbidden,
+  stripXmlForbiddenDeep,
 };

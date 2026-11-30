@@ -112,7 +112,7 @@ function addChrome(slide, dark = true, isCover = false) {
 
 // ---------- COVER ----------
 function buildCover(pres, { title, subtitle, date, dark = true, variant = 1 }) {
-  const slide = pres.addSlide();
+  const slide = newSlide(pres);
   const bg = dark ? C.darkMatter : C.warmLight;
   slide.background = { color: bg };
   const bgFile = dark ? `cover_dark_${variant}.png` : `cover_light_${variant}.png`;
@@ -411,7 +411,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
   const plan = page.plan;
   const slotsByRow = page.slots;
 
-  const slide = pres.addSlide();
+  const slide = newSlide(pres);
   const bg = C.darkMatter;
   slide.background = { color: bg };
   addChrome(slide, true, false);
@@ -962,24 +962,28 @@ function addLinkChips(slide, { x, y, links }) {
 }
 
 // Cap per the length of each date slot's display text. parse_jira.py's
-// normalize_date() can emit up to ~23 raw characters for an unparseable date
-// (e.g. "TBD, waiting on legal t"); with four slots plus labels/separators
-// that can run past 120 characters and straight through the link chips. This
-// line renders wrap:false (unbounded), so each slot must be capped here —
-// the full untruncated date still lives in the underlying data.
-const MILESTONE_SLOT_MAX_CHARS = 12;
 // Minimum horizontal gap between the milestone-date line and where the link
 // chips begin, so a long (but capped) milestone line can never touch them.
 const MILESTONE_CHIP_GAP = 0.15;
 
-function milestoneLine(milestones) {
-  const m = milestones || {};
-  const part = (label, slot) =>
-    `${label} ${lib.truncate((slot && slot.display) || '—', MILESTONE_SLOT_MAX_CHARS)}`;
-  return [part('C0', m.c0), part('EAP', m.eap), part('Beta', m.beta), part('GA', m.ga)].join(
-    '   ·   '
-  );
+// Every slide is created through this, never by calling addSlide directly, so the
+// control-character strip cannot be forgotten on a new addText call. XML 1.0
+// forbids most C0 controls and pptxgenjs emits them into <a:t> verbatim, which
+// produces a slide PowerPoint has to repair; see stripXmlForbidden in
+// generate-lib.js. Jira text reaches nearly every text box on these slides, so
+// the strip belongs at this boundary rather than at 44 call sites.
+function newSlide(pres) {
+  const slide = pres.addSlide();
+  const addText = slide.addText.bind(slide);
+  slide.addText = (text, opts) =>
+    addText(lib.stripXmlForbiddenDeep(text), lib.stripXmlForbiddenDeep(opts));
+  const addShape = slide.addShape.bind(slide);
+  slide.addShape = (shape, opts) => addShape(shape, lib.stripXmlForbiddenDeep(opts));
+  return slide;
 }
+
+
+const milestoneLine = lib.milestoneLine;
 
 // Defensive caps for text that renders in a fixed-width, wrap:false box next
 // to other elements (key link / status chip). These are raw Jira strings
@@ -993,7 +997,7 @@ const CAPABILITY_NAME_MAX_CHARS = 60;
 // cover WHY each L1 exists before the audience sees the WHEN grid. Each card
 // carries its initiative's swimlane colour, so the two slides read together.
 function buildOverview(pres, { page }) {
-  const slide = pres.addSlide();
+  const slide = newSlide(pres);
   slide.background = { color: C.darkMatter };
   addChrome(slide, true, false);
 
@@ -1150,7 +1154,7 @@ function addOtherWorkBand(pres, slide, band) {
 }
 
 function buildDetail(pres, { initiative, page }) {
-  const slide = pres.addSlide();
+  const slide = newSlide(pres);
   const bg = C.darkMatter;
   slide.background = { color: bg };
   addChrome(slide, true, false);
@@ -1453,7 +1457,7 @@ function buildCoverage(pres, { excluded, noBar, asks, bounds }) {
   });
 
   pages.forEach((pageBlocks, pageIndex) => {
-    const slide = pres.addSlide();
+    const slide = newSlide(pres);
     slide.background = { color: C.darkMatter };
     addChrome(slide, true, false);
 
@@ -1646,7 +1650,7 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
   );
 
   pages.forEach((pageBlocks, pageIndex) => {
-    const slide = pres.addSlide();
+    const slide = newSlide(pres);
     slide.background = { color: C.darkMatter };
     addChrome(slide, true, false);
     slide.addText(pageIndex === 0 ? 'Dates not set' : 'Dates not set (cont.)', {
@@ -1799,7 +1803,7 @@ function buildDependencies(pres, asks) {
   const oneLine = (text, w) => lib.fitTextToBox(text || '', w, lineH, FS);
 
   pages.forEach((items, pageIndex) => {
-    const slide = pres.addSlide();
+    const slide = newSlide(pres);
     slide.background = { color: C.darkMatter };
     addChrome(slide, true, false);
     slide.addText(pageIndex === 0 ? 'Cross-pillar dependencies' : 'Cross-pillar dependencies (cont.)', {
