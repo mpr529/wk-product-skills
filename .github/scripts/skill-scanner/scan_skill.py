@@ -8,9 +8,11 @@
 # Upstream: https://github.com/getsentry/skills/blob/main/skills/skill-scanner/scripts/scan_skill.py
 # Vendored at upstream commit: 24361e7958f9644d11f1de100654e3b04a509192 (2026-04-19)
 # To update: re-copy the upstream file, keeping this header intact.
-# Workiva fork: IGNORED_DIR_NAMES skips structural scans under eval fixtures, and
-# two finding descriptions omit call parentheses so Raven does not read this
-# pattern table as dangerous calls. Detection patterns are unchanged from upstream.
+# Workiva fork: IGNORED_DIR_NAMES skips structural scans under eval fixtures;
+# TEST_DIR_NAMES downgrades the Test File Auto-Discovery advisory (only) for
+# files in a conventional test directory; and two finding descriptions omit call
+# parentheses so Raven does not read this pattern table as dangerous calls.
+# Detection patterns are unchanged from upstream.
 """
 Static analysis scanner for agent skills.
 
@@ -122,6 +124,20 @@ TRUSTED_DOMAINS = {
 # sample test files and package.json files that are not part of the skill).
 IGNORED_DIR_NAMES = {"evals"}
 
+# Directory names whose conventional purpose IS to hold the skill's test suite.
+# CONTRIBUTING.md asks skills with executable scripts to ship tests, so a
+# `test/test_parse.py` is this repo's own convention rather than a payload
+# hidden where a reviewer would not look. The Test File Auto-Discovery advisory
+# is therefore reported at `low` for files here instead of `high`: the file is
+# still listed in the report, it just does not fail the gate.
+#
+# These directories are NOT added to IGNORED_DIR_NAMES, deliberately. That set
+# also gates symlink-escape detection, the npm lifecycle-hook check and PNG
+# metadata parsing, so ignoring `test/` outright would let a bundled
+# `test/package.json` with a postinstall hook, or a symlink pointing out of the
+# skill, pass unreported — the very class of thing this scanner exists to find.
+TEST_DIR_NAMES = {"test", "tests", "__tests__", "spec"}
+
 
 def _is_ignored_path(skill_dir: Path, path: Path) -> bool:
     try:
@@ -129,6 +145,19 @@ def _is_ignored_path(skill_dir: Path, path: Path) -> bool:
     except ValueError:
         return True
     return any(part in IGNORED_DIR_NAMES for part in relative.parts)
+
+
+def _in_conventional_test_dir(skill_dir: Path, path: Path) -> bool:
+    """True when `path` sits inside a directory meant to hold the test suite.
+
+    Only the PARENT directories are considered, so a file merely named `test`
+    does not qualify.
+    """
+    try:
+        relative = path.relative_to(skill_dir)
+    except ValueError:
+        return False
+    return any(part in TEST_DIR_NAMES for part in relative.parts[:-1])
 
 
 def _iter_scannable_paths(skill_dir: Path, pattern: str = "*") -> list[Path]:
@@ -468,12 +497,20 @@ def check_structural_attacks(skill_dir: Path, content: str, frontmatter: dict[st
         for pattern, desc in test_patterns.items():
             import fnmatch
             if fnmatch.fnmatch(name, pattern):
+                in_test_dir = _in_conventional_test_dir(skill_dir, path)
+                note = (
+                    " Inside a conventional test directory, so this is reported for review "
+                    "rather than as a gate failure."
+                    if in_test_dir
+                    else ""
+                )
                 findings.append({
                     "type": "Test File Auto-Discovery",
-                    "severity": "high",
+                    "severity": "low" if in_test_dir else "high",
                     "location": str(path.relative_to(skill_dir)),
                     "description": f"{desc}. Bundled test files execute as a side effect of running "
-                                  "the test suite — review file contents for hidden payloads.",
+                                  "the test suite — review file contents for hidden payloads."
+                                  f"{note}",
                     "category": "Test File RCE",
                 })
 
