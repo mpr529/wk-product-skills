@@ -45,7 +45,11 @@ def findings_at(report, location):
 
 class ScannerFixture(unittest.TestCase):
     def build(self, files, symlinks=()):
-        root = Path(tempfile.mkdtemp()) / "fixture"
+        # Cleanup is registered before any file is written, so a failing
+        # write_text or os.symlink below still takes the directory with it.
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        root = Path(holder.name) / "fixture"
         root.mkdir(parents=True)
         (root / "SKILL.md").write_text(SKILL_MD, encoding="utf-8")
         for rel, body in files.items():
@@ -56,7 +60,6 @@ class ScannerFixture(unittest.TestCase):
             path = root / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             os.symlink(target, path)
-        self.addCleanup(lambda: subprocess.run(["rm", "-rf", str(root.parent)], check=False))
         return root
 
 
@@ -79,10 +82,15 @@ class TestTestDirDowngrade(ScannerFixture):
                 found = findings_at(scan(root), f"{directory}/foo.test.js")
                 self.assertEqual([f["severity"] for f in found], ["low"], found)
 
-    def test_a_nested_test_dir_counts(self):
-        root = self.build({"scripts/tests/test_x.py": "print('ok')\n"})
-        found = findings_at(scan(root), "scripts/tests/test_x.py")
-        self.assertEqual([f["severity"] for f in found], ["low"], found)
+    def test_only_a_test_dir_at_the_SKILL_ROOT_counts(self):
+        # A test-named folder buried under references/ or scripts/ is exactly
+        # the unexpected placement the high finding exists to flag, so it keeps
+        # that severity even though `spec` and `tests` are in TEST_DIR_NAMES.
+        for rel in ("scripts/tests/test_x.py", "references/spec/test_payload.py"):
+            with self.subTest(path=rel):
+                root = self.build({rel: "print('ok')\n"})
+                found = findings_at(scan(root), rel)
+                self.assertEqual([f["severity"] for f in found], ["high"], found)
 
     def test_a_test_file_OUTSIDE_a_test_dir_is_still_high(self):
         # The suspicious placement: a file that runs under pytest, sitting where
@@ -96,6 +104,26 @@ class TestTestDirDowngrade(ScannerFixture):
         root = self.build({"test_helpers.py": "print('ok')\n"})
         found = findings_at(scan(root), "test_helpers.py")
         self.assertEqual([f["severity"] for f in found], ["high"], found)
+
+    def test_conftest_py_is_still_high_even_inside_a_test_dir(self):
+        # pytest imports conftest.py at COLLECTION time, before a single test
+        # runs and before anyone has read a test body, so the "it only runs if
+        # you run the suite" reasoning behind the downgrade does not hold for
+        # it. No skill in this repo ships one.
+        for directory in ("test", "tests", "__tests__", "spec"):
+            with self.subTest(directory=directory):
+                root = self.build({f"{directory}/conftest.py": "import os\n"})
+                found = findings_at(scan(root), f"{directory}/conftest.py")
+                self.assertEqual([f["severity"] for f in found], ["high"], found)
+
+    def test_a_conftest_beside_downgraded_tests_still_fails_the_gate(self):
+        root = self.build({
+            "test/test_parse.py": "print('ok')\n",
+            "test/conftest.py": "import os\n",
+        })
+        counts = scan(root)["finding_counts"]
+        self.assertEqual(counts.get("high"), 1, counts)
+        self.assertEqual(counts.get("low"), 1, counts)
 
     def test_the_finding_is_still_reported_not_dropped(self):
         root = self.build({"test/test_parse.py": "print('ok')\n"})

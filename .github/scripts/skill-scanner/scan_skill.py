@@ -10,8 +10,9 @@
 # To update: re-copy the upstream file, keeping this header intact.
 # Workiva fork: IGNORED_DIR_NAMES skips structural scans under eval fixtures;
 # TEST_DIR_NAMES downgrades the Test File Auto-Discovery advisory (only) for
-# files in a conventional test directory; and two finding descriptions omit call
-# parentheses so Raven does not read this pattern table as dangerous calls.
+# plain test files in a top-level test directory, never for conftest.py; and two
+# finding descriptions omit call parentheses so Raven does not read this pattern
+# table as dangerous calls.
 # Detection patterns are unchanged from upstream.
 """
 Static analysis scanner for agent skills.
@@ -138,6 +139,13 @@ IGNORED_DIR_NAMES = {"evals"}
 # skill, pass unreported — the very class of thing this scanner exists to find.
 TEST_DIR_NAMES = {"test", "tests", "__tests__", "spec"}
 
+# Patterns the downgrade never applies to, whatever directory they sit in.
+# pytest imports conftest.py as soon as it COLLECTS a parent directory, before
+# a single test runs and before anyone has read a test body, so a malicious one
+# under `test/` is exactly as dangerous as one anywhere else. No skill in this
+# repo ships a conftest.py, so keeping it at `high` costs nothing.
+NEVER_DOWNGRADED_TEST_PATTERNS = {"conftest.py"}
+
 
 def _is_ignored_path(skill_dir: Path, path: Path) -> bool:
     try:
@@ -148,16 +156,19 @@ def _is_ignored_path(skill_dir: Path, path: Path) -> bool:
 
 
 def _in_conventional_test_dir(skill_dir: Path, path: Path) -> bool:
-    """True when `path` sits inside a directory meant to hold the test suite.
+    """True when `path` sits under the skill's own top-level test directory.
 
-    Only the PARENT directories are considered, so a file merely named `test`
-    does not qualify.
+    Only the skill ROOT's own `test/` (or `tests/`, `__tests__/`, `spec/`)
+    counts, and only as a parent: a file merely NAMED `test` does not qualify,
+    and neither does a test-named folder buried somewhere else. A
+    `references/spec/test_payload.py` is the unexpected placement the high
+    finding exists to flag, so it keeps that severity.
     """
     try:
         relative = path.relative_to(skill_dir)
     except ValueError:
         return False
-    return any(part in TEST_DIR_NAMES for part in relative.parts[:-1])
+    return len(relative.parts) > 1 and relative.parts[0] in TEST_DIR_NAMES
 
 
 def _iter_scannable_paths(skill_dir: Path, pattern: str = "*") -> list[Path]:
@@ -497,7 +508,10 @@ def check_structural_attacks(skill_dir: Path, content: str, frontmatter: dict[st
         for pattern, desc in test_patterns.items():
             import fnmatch
             if fnmatch.fnmatch(name, pattern):
-                in_test_dir = _in_conventional_test_dir(skill_dir, path)
+                in_test_dir = (
+                    pattern not in NEVER_DOWNGRADED_TEST_PATTERNS
+                    and _in_conventional_test_dir(skill_dir, path)
+                )
                 note = (
                     " Inside a conventional test directory, so this is reported for review "
                     "rather than as a gate failure."
