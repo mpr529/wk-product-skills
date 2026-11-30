@@ -100,8 +100,38 @@ test('askLanes: any Committed ask makes the bar Committed', () => {
   assert.strictEqual(lane.items[0].status, 'Committed');
 });
 
-test('askLanes: asks that are not Committed or In Discussion are not drawn', () => {
-  assert.deepStrictEqual(lanesFor([ask({ status: 'New' }), ask({ status: 'Declined' })]), []);
+test('askLanes: asks that are not a planned status are not drawn', () => {
+  assert.deepStrictEqual(
+    lanesFor([
+      ask({ status: 'New' }),
+      ask({ status: 'Declined' }),
+      ask({ status: 'Needs Scoping' }),
+      ask({ status: 'Deferred' }),
+      ask({ status: 'Flagged' }),
+      ask({ status: 'Completed' }),
+      ask({ status: 'Not Committed' }),
+    ]),
+    []
+  );
+});
+
+test('askLanes: a Previously Committed ask IS drawn', () => {
+  // Work the pillar already agreed to and is re-confirming this cycle. It is a
+  // commitment, so it belongs on the plan; parse_asks.py used to drop the row
+  // as an unknown status and it never reached the slide at all.
+  const [lane] = lanesFor([ask({ key: 'A-1', status: 'Previously Committed' })]);
+  assert.strictEqual(lane.items.length, 1);
+  // And it takes the Committed stripe, not the "in discussion" one: it is a
+  // commitment, and the legend has no third colour.
+  assert.strictEqual(lane.items[0].status, 'Committed');
+});
+
+test('askLanes: Previously Committed beside In Discussion still reads Committed', () => {
+  const [lane] = lanesFor([
+    ask({ key: 'A-1', status: 'In Discussion' }),
+    ask({ key: 'A-2', status: 'Previously Committed' }),
+  ]);
+  assert.strictEqual(lane.items[0].status, 'Committed');
 });
 
 test('askLanes: no need-by spans every column, badged TBD', () => {

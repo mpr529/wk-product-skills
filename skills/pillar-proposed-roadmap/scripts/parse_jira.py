@@ -135,6 +135,23 @@ MONTH_DAY_RE = re.compile(r"^\s*(\d{2})-(\d{2})\s*$")
 # jira_field_map.md). Text after the date ("(tentative ...)") is dropped from the
 # slot and reported, so the date still places the milestone.
 US_DATE_RE = re.compile(r"^\s*(\d{1,2})/(\d{1,2})/(\d{4})(?!\d)(.*)$", re.S)
+# Month-name dates as the Pillar-to-Pillar Asks list writes them: "Nov 15, 2026",
+# "November 15 2026". Unambiguous whatever the locale, so unlike MM/DD/YY it is
+# accepted rather than warned.
+MONTH_NAME_DATE_RE = re.compile(
+    r"^\s*([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)\s*$", re.I
+)
+MONTH_NAMES = {}
+for _i, _abbr in enumerate(MONTH_ABBR, start=1):
+    MONTH_NAMES[_abbr.lower()] = _i
+for _i, _full in enumerate(
+    (
+        "january", "february", "march", "april", "may", "june",
+        "july", "august", "september", "october", "november", "december",
+    ),
+    start=1,
+):
+    MONTH_NAMES[_full] = _i
 
 NO_DATE_WORDS = {"", "no", "n/a", "na", "none", "tbd", "-", "—"}
 YES_WORDS = {"yes", "y"}
@@ -208,6 +225,19 @@ def normalize_date(raw, quarter):
         if rest.strip(" -–—:,"):
             note = "read %r as %s; the text after the date is not shown" % (text[:40], found.isoformat())
         return _slot(found.isoformat(), _display_day(found), "day"), note
+
+    month_name = MONTH_NAME_DATE_RE.match(text)
+    if month_name:
+        month = MONTH_NAMES.get(month_name.group(1).lower())
+        if month:
+            try:
+                found = datetime.date(int(month_name.group(3)), month, int(month_name.group(2)))
+            except ValueError:
+                return (
+                    _slot(display=text[:DISPLAY_TRIM]),
+                    "unparseable date %r (impossible calendar date)" % (text,),
+                )
+            return _slot(found.isoformat(), _display_day(found), "day"), None
 
     month_day = MONTH_DAY_RE.match(text)
     if month_day:
@@ -609,6 +639,28 @@ def _has_plan_date(capability, show_c0=False):
     return False
 
 
+def _excluded_by_request(cap_issue, initiative_key, by_request, out):
+    """Record `cap_issue` as left out by request, if the user asked for that.
+
+    Returns True when it was recorded, so the caller skips the capability. This
+    runs for every capability, whatever its parent L1's status, so the reason the
+    user gave is what the coverage slide shows.
+    """
+    cap_key = str(cap_issue.get("key", "")).upper()
+    if cap_key not in by_request:
+        return False
+    out.append(
+        {
+            "initiative": initiative_key,
+            "key": cap_issue.get("key", ""),
+            "name": _summary_of(cap_issue),
+            "status": _status_of(cap_issue),
+            "reason": by_request[cap_key],
+        }
+    )
+    return True
+
+
 def build_pillar_data(raw, warnings=None):
     """Convert the jira_raw.json structure into the pillar_data.json structure."""
     warnings = warnings if warnings is not None else []
@@ -677,6 +729,13 @@ def build_pillar_data(raw, warnings=None):
             )
             for cap_issue in issue.get("capabilities") or []:
                 cap_status = _status_of(cap_issue)
+                # The user's own reason outranks the parent's status. Without
+                # this, a capability they asked to leave out was filed under the
+                # L1's exclusion instead and the coverage slide never showed the
+                # reason they gave. Checked in BOTH loops so the reason survives
+                # wherever the capability's parent ends up.
+                if _excluded_by_request(cap_issue, key, by_request, excluded_by_request):
+                    continue
                 if cap_status in ELIGIBLE_STATUSES:
                     excluded_orphan_caps.append(
                         {
@@ -699,17 +758,7 @@ def build_pillar_data(raw, warnings=None):
             continue
         eligible = []
         for cap_issue in issue.get("capabilities") or []:
-            cap_key = str(cap_issue.get("key", "")).upper()
-            if cap_key in by_request:
-                excluded_by_request.append(
-                    {
-                        "initiative": key,
-                        "key": cap_issue.get("key", ""),
-                        "name": _summary_of(cap_issue),
-                        "status": _status_of(cap_issue),
-                        "reason": by_request[cap_key],
-                    }
-                )
+            if _excluded_by_request(cap_issue, key, by_request, excluded_by_request):
                 continue
             if _status_of(cap_issue) in ELIGIBLE_STATUSES:
                 capability = build_capability(cap_issue, quarter, warnings)

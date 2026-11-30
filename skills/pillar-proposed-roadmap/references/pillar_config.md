@@ -75,6 +75,37 @@ For a Pillar not listed, try the deck's Pillar name. If `parse_asks.py` exits 3 
 prints every pillar name the sheet uses: ask the user which one is theirs, then
 offer to add the row here, the same way as a newly confirmed label.
 
+### Ask statuses
+
+The list's full `Ask Status` set, and what each one does here. It is the same
+set tpm-skills' `tpm-initiative-review-deck` works from (its
+`references/cross_team_asks.md` carries a rule per status), so a status the
+sheet offers never warns — a warning means a spelling neither skill has seen,
+which is a sheet to fix rather than a parser to widen.
+
+| Ask Status                  | On the plan | Note                                               |
+| --------------------------- | ----------- | -------------------------------------------------- |
+| `Committed`                 | Yes         | Drawn with the Committed stripe                     |
+| `Previously Committed`      | Yes         | Agreed earlier, re-confirming this cycle; Committed stripe |
+| `In Discussion`             | Yes         | Drawn with the In Discussion stripe                 |
+| `Needs Scoping`             | No          | Coverage slide                                      |
+| `New`                       | No          | Coverage slide                                      |
+| `Not Committed`             | No          | Coverage slide                                      |
+| `Deferred`                  | No          | Coverage slide — moved to a later quarter           |
+| `Flagged`                   | No          | Coverage slide — up for leadership review           |
+| `Completed`                 | No          | Coverage slide — done, not forward plan work        |
+| `Not an ask - intra-pillar` | No          | Row dropped entirely, with no warning: the sheet is saying to ignore it |
+
+`Need-By (date)` is read by the same `normalize_date` as every Jira milestone
+date, so the forms in [`jira_field_map.md`](jira_field_map.md) all work —
+`2026-11-30`, `11/30/2026`, `Nov 15, 2026`, `2026 Q4`. `11/30/26` is refused as
+ambiguous, exactly as it is for a ticket.
+
+The `Dependency Ticket (team L3 epic)` cell is hand-kept and holds browse URLs
+and trailing notes as well as bare keys, so the FIRST Jira key in the cell is
+used and the raw cell is kept as `ticket_raw`. Two or more keys in one cell
+warn and the first wins; no key at all warns and the ask shows with no L3.
+
 ## L2s under other initiatives
 
 How a Pillar wants its L2s under L1s it does not own shown (SKILL.md Inputs):

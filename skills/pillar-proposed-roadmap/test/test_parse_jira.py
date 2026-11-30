@@ -187,6 +187,32 @@ class TestNormalizeDate(unittest.TestCase):
         self.assertEqual(slot["date"], "2026-08-31")
         self.assertEqual(slot["precision"], "month")
 
+    def test_month_name_dates_are_read(self):
+        # The form the Pillar-to-Pillar Asks list writes. Unambiguous whatever
+        # the locale, so unlike MM/DD/YY it is accepted rather than warned.
+        for raw in ("Nov 15, 2026", "November 15, 2026", "Nov. 15 2026", "november 15 2026"):
+            with self.subTest(raw=raw):
+                slot, warning = pj.normalize_date(raw, Q4_2026)
+                self.assertEqual(slot["date"], "2026-11-15")
+                self.assertEqual(slot["precision"], "day")
+                self.assertIsNone(warning)
+
+    def test_an_impossible_month_name_date_warns(self):
+        slot, warning = pj.normalize_date("Nov 31, 2026", Q4_2026)
+        self.assertIsNone(slot["date"])
+        self.assertIn("impossible calendar date", warning)
+
+    def test_a_word_that_is_not_a_month_is_not_a_date(self):
+        slot, warning = pj.normalize_date("Smarch 3, 2026", Q4_2026)
+        self.assertIsNone(slot["date"])
+        self.assertIn("unparseable date", warning)
+
+    def test_two_digit_year_is_still_refused(self):
+        # Ambiguous by day/month order; see references/jira_field_map.md.
+        slot, warning = pj.normalize_date("11/30/26", Q4_2026)
+        self.assertIsNone(slot["date"])
+        self.assertIn("unparseable date", warning)
+
     def test_yes_means_planned_tbd(self):
         slot, warning = pj.normalize_date("Yes", Q4_2026)
         self.assertIsNone(slot["date"])
@@ -863,6 +889,28 @@ class TestExcludeByRequest(unittest.TestCase):
         # It is not double-counted as undated, and not as excluded by status.
         self.assertNotIn("TPMO-993", [c["key"] for c in data["excluded"]["capabilities_without_dates"]])
         self.assertEqual(data["excluded"]["capabilities_by_status"], [])
+
+    def test_reason_survives_when_the_parent_initiative_is_excluded_by_status(self):
+        # The by_request check used to run only inside the eligible-initiative
+        # loop, so a capability the user asked to leave out lost the reason they
+        # gave as soon as its L1 fell out on status: the coverage slide filed it
+        # under the L1's status instead.
+        raw = self._raw([{"key": "TPMO-993", "reason": "not relevant this quarter"}])
+        raw["initiatives"][0]["fields"]["status"]["name"] = "Done"
+        data = pj.build_pillar_data(raw)
+        excluded = data["excluded"]
+        self.assertEqual(
+            excluded["capabilities_by_request"],
+            [{"initiative": "TPMO-240", "key": "TPMO-993", "name": "Snowflake Shared Table GA",
+              "status": "Not Started", "reason": "not relevant this quarter"}],
+        )
+        # And it is filed ONCE: not also under the parent's status buckets.
+        for bucket in ("capabilities_by_status", "capabilities_under_excluded_initiatives"):
+            self.assertNotIn("TPMO-993", [c["key"] for c in excluded[bucket]], bucket)
+        # Its sibling still falls out under the excluded parent, as before.
+        self.assertEqual(
+            [c["key"] for c in excluded["capabilities_under_excluded_initiatives"]], ["TPMO-1466"]
+        )
 
     def test_key_is_always_present(self):
         self.assertEqual(pj.build_pillar_data(self._raw(None))["excluded"]["capabilities_by_request"], [])

@@ -8,7 +8,7 @@ try {
 } catch {
   console.error(
     'generate.js: pptxgenjs not found. Install it and set NODE_PATH, e.g.\n' +
-      '  npm install -g pptxgenjs\n' +
+      '  npm install -g pptxgenjs@4.0.1\n' +
       '  export NODE_PATH="$(npm root -g)"'
   );
   process.exit(1);
@@ -1570,7 +1570,7 @@ const columns = lib.resolveColumns(SPLIT.owned, bounds, PLAN_OPTS);
 const hostColumns = SPLIT.hosts.length ? lib.resolveColumns(SPLIT.hosts, bounds, PLAN_OPTS) : null;
 
 buildCover(deck, {
-  title: `${data.pillar} Quarterly Plan`,
+  title: `${data.pillar} Proposed Roadmap`,
   subtitle: data.quarter,
   date: data.generated,
   dark: true,

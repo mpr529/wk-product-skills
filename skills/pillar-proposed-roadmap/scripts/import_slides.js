@@ -38,7 +38,7 @@ function rclone(args) {
   return result;
 }
 
-if (!TITLE) fail(2, 'PQP_SLIDES_TITLE is required, e.g. "Intelligence Quarterly Plan 2026 Q4"');
+if (!TITLE) fail(2, 'PQP_SLIDES_TITLE is required, e.g. "Intelligence Proposed Roadmap 2026 Q4"');
 // rclone treats "/" in a destination as a folder separator.
 if (TITLE.includes('/')) fail(2, `PQP_SLIDES_TITLE must not contain "/": ${TITLE}`);
 if (FOLDER.split('/').some((part) => part === '..')) {

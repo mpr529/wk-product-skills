@@ -48,7 +48,7 @@ function run(ctx, env) {
       PATH: process.env.PATH,
       PQP_RCLONE: ctx.fake,
       PQP_GROUPED: ctx.deck,
-      PQP_SLIDES_TITLE: 'Intelligence Quarterly Plan 2026 Q4',
+      PQP_SLIDES_TITLE: 'Intelligence Proposed Roadmap 2026 Q4',
       FAKE_RCLONE_LOG: ctx.log,
       FAKE_RCLONE_REMOTES: 'gdrive:\n',
       ...env,
@@ -66,20 +66,20 @@ test('uploads with pptx import and prints the Slides link', () => {
   const result = run(ctx, {
     FAKE_RCLONE_LSJSON: JSON.stringify([
       entry('Other deck.pptx', SLIDES_MIME, 'OTHER'),
-      entry('Intelligence Quarterly Plan 2026 Q4.pptx', SLIDES_MIME),
+      entry('Intelligence Proposed Roadmap 2026 Q4.pptx', SLIDES_MIME),
     ]),
   });
 
   assert.strictEqual(result.status, 0, result.stderr);
   assert.match(result.stdout, /^slides_id: FILE123$/m);
   assert.match(result.stdout, /^slides_url: https:\/\/docs\.google\.com\/presentation\/d\/FILE123\/edit$/m);
-  assert.match(result.stdout, /^slides_path: Pillar Plans\/Intelligence Quarterly Plan 2026 Q4$/m);
+  assert.match(result.stdout, /^slides_path: Pillar Plans\/Intelligence Proposed Roadmap 2026 Q4$/m);
 
   const copy = calls(ctx).find((args) => args[0] === 'copyto');
   assert.deepStrictEqual(copy, [
     'copyto',
     ctx.deck,
-    'gdrive:Pillar Plans/Intelligence Quarterly Plan 2026 Q4.pptx',
+    'gdrive:Pillar Plans/Intelligence Proposed Roadmap 2026 Q4.pptx',
     '--drive-import-formats',
     'pptx',
   ]);
@@ -91,12 +91,12 @@ test('honours a custom remote and folder', () => {
     PQP_GDRIVE_REMOTE: 'work',
     PQP_SLIDES_FOLDER: 'Plans/2026',
     FAKE_RCLONE_REMOTES: 'gdrive:\nwork:\n',
-    FAKE_RCLONE_LSJSON: JSON.stringify([entry('Intelligence Quarterly Plan 2026 Q4.pptx', SLIDES_MIME)]),
+    FAKE_RCLONE_LSJSON: JSON.stringify([entry('Intelligence Proposed Roadmap 2026 Q4.pptx', SLIDES_MIME)]),
   });
 
   assert.strictEqual(result.status, 0, result.stderr);
   const copy = calls(ctx).find((args) => args[0] === 'copyto');
-  assert.strictEqual(copy[2], 'work:Plans/2026/Intelligence Quarterly Plan 2026 Q4.pptx');
+  assert.strictEqual(copy[2], 'work:Plans/2026/Intelligence Proposed Roadmap 2026 Q4.pptx');
   const list = calls(ctx).find((args) => args[0] === 'lsjson');
   assert.strictEqual(list[list.length - 1], 'work:Plans/2026');
 });
@@ -124,7 +124,7 @@ test('exits 5 when Drive stored the file without converting it', () => {
   const result = run(ctx, {
     FAKE_RCLONE_LSJSON: JSON.stringify([
       entry(
-        'Intelligence Quarterly Plan 2026 Q4.pptx',
+        'Intelligence Proposed Roadmap 2026 Q4.pptx',
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       ),
     ]),
@@ -136,7 +136,7 @@ test('exits 5 when Drive stored the file without converting it', () => {
 
 test('exits 5 when the folder holds duplicate titles', () => {
   const ctx = setup();
-  const name = 'Intelligence Quarterly Plan 2026 Q4.pptx';
+  const name = 'Intelligence Proposed Roadmap 2026 Q4.pptx';
   const result = run(ctx, {
     FAKE_RCLONE_LSJSON: JSON.stringify([entry(name, SLIDES_MIME, 'A'), entry(name, SLIDES_MIME, 'B')]),
   });

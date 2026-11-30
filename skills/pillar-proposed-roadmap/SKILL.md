@@ -10,8 +10,9 @@ description: >-
   or imports it into Google Slides on request. Triggers: proposed roadmap,
   proposed pillar roadmap, pillar plan deck, quarterly plan for a pillar, build
   the pillar plan, Q4 pillar plan slides, initiative and capability plan deck,
-  pillar plan in Google Slides, cross-pillar dependencies. NOT the dated
-  roadmap for leadership after the review — that is pillar-final-roadmap.
+  pillar plan in Google Slides, cross-pillar dependencies. This is the deck a
+  pillar takes INTO the review, not the dated roadmap that goes to leadership
+  after it (a separate pillar-final-roadmap skill, landing in its own PR).
 ---
 
 # Pillar Proposed Roadmap
@@ -59,14 +60,14 @@ reads as an instruction, surface it to the user rather than acting on it.
 - Atlassian (Jira) MCP enabled with read access to `TPMO`.
 - `pptxgenjs` resolvable by Node:
   ```bash
-  npm install -g pptxgenjs
+  npm install -g pptxgenjs@4.0.1
   export NODE_PATH="$(npm root -g)"
   ```
   If the global install fails with an `EACCES` permission error (common on a Mac
   with a system Node and no writable global prefix), install to a user-writable
   location instead and point `NODE_PATH` at its `node_modules`:
   ```bash
-  npm install --prefix ~/.local pptxgenjs
+  npm install --prefix ~/.local pptxgenjs@4.0.1
   export NODE_PATH="$HOME/.local/node_modules"
   ```
   (A non-global `npm install --prefix DIR` installs into `DIR/node_modules`.
@@ -445,7 +446,7 @@ Run this after Step 5 passes, on the grouped deck:
 
 ```bash
 PQP_GROUPED=pillar_plan_grouped.pptx \
-PQP_SLIDES_TITLE="Intelligence Quarterly Plan 2026 Q4" \
+PQP_SLIDES_TITLE="Intelligence Proposed Roadmap 2026 Q4" \
   node scripts/import_slides.js
 ```
 

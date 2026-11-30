@@ -1151,10 +1151,18 @@ function planCoverageBlocks(blocks, opts = {}) {
 // ---------- CROSS-PILLAR ASKS ----------
 // `asks` is written by parse_asks.py from the P&T Pillar-to-Pillar Asks list:
 // `inbound` holds asks other pillars made of this pillar (L3 work we deliver for
-// their L2), `outbound` holds asks this pillar made of others. Only Committed and
-// In Discussion asks are planned work. Anything else is reported on the coverage
-// slide rather than drawn, so an unreviewed ask never reads as a commitment.
-const PLANNED_ASK_STATUSES = ['Committed', 'In Discussion'];
+// their L2), `outbound` holds asks this pillar made of others. Committed,
+// Previously Committed and In Discussion asks are planned work; Previously
+// Committed is work the pillar already agreed to and is re-confirming this
+// cycle. Anything else (Completed, Deferred, Flagged, Needs Scoping, New, Not
+// Committed) is reported on the coverage slide rather than drawn, so an
+// unreviewed ask never reads as a commitment. parse_asks.py KNOWN_STATUSES
+// holds the sheet's full list and splits it the same way.
+const PLANNED_ASK_STATUSES = ['Committed', 'Previously Committed', 'In Discussion'];
+// Of those, the ones that are an actual commitment. A lane's bar takes the
+// Committed stripe when any of its asks is one of these, so Previously
+// Committed does not render in the "in discussion" colour.
+const COMMITTED_ASK_STATUSES = ['Committed', 'Previously Committed'];
 // Jira statuses that mean "not started", used only when an issue was saved
 // without its status category (the category is authoritative when present).
 const NOT_STARTED_JIRA_STATUSES = ['Open', 'New', 'To Do', 'Backlog', 'Not Started', 'Prioritized To Do'];
@@ -1255,7 +1263,9 @@ function askLanes(inbound, columns, bounds) {
     eyebrow: lane.pillar,
     items: [...lane.l2s.values()].map((l2) => {
       const label = [l2.key, l2.name].filter(Boolean).join(' ') || NO_L2;
-      const status = l2.asks.some((a) => a.status === 'Committed') ? 'Committed' : 'In Discussion';
+      const status = l2.asks.some((a) => COMMITTED_ASK_STATUSES.includes(a.status))
+        ? 'Committed'
+        : 'In Discussion';
       const tickets = askTicketCount(l2.asks);
       const needBy = l2.asks.map((a) => a.need_by).filter(Boolean).sort().pop();
       const bucket = needBy ? bucketOf(needBy, bounds) : 'undated';

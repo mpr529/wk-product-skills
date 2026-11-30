@@ -155,15 +155,38 @@ class TestBuildAsks(unittest.TestCase):
         self.assertEqual(asks["inbound"][0]["status"], "Declined")
         self.assertTrue(any("Declined" in w for w in warnings))
 
-    def test_ticket_that_is_not_one_key_is_not_linked(self):
+    def _with_ticket(self, text):
         rows = edited(lambda header, rows: rows[1].__setitem__(
-            header.index("Dependency Ticket (team L3 epic)"), "DPLT-1, DPLT-2"))
+            header.index("Dependency Ticket (team L3 epic)"), text))
         asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
-        first = asks["inbound"][0]
-        self.assertIsNone(first["key"])
-        self.assertEqual(first["ticket_raw"], "DPLT-1, DPLT-2")
-        self.assertNotIn("url", first)
-        self.assertTrue(any("not a single Jira key" in w for w in warnings))
+        return asks["inbound"][0], warnings
+
+    def test_ticket_cell_wrapped_in_a_browse_url_still_links(self):
+        # The list is hand-kept: people paste the URL as often as the key.
+        ask, warnings = self._with_ticket("https://jira.atl.workiva.net/browse/DPLT-1")
+        self.assertEqual(ask["key"], "DPLT-1")
+        self.assertEqual(ask["url"], "https://jira.atl.workiva.net/browse/DPLT-1")
+        self.assertEqual(ask["ticket_raw"], "https://jira.atl.workiva.net/browse/DPLT-1")
+        self.assertEqual(warnings, [])
+
+    def test_ticket_cell_with_a_note_beside_the_key_still_links(self):
+        ask, warnings = self._with_ticket("DPLT-1 (waiting on scoping)")
+        self.assertEqual(ask["key"], "DPLT-1")
+        self.assertEqual(ask["ticket_raw"], "DPLT-1 (waiting on scoping)")
+        self.assertEqual(warnings, [])
+
+    def test_ticket_cell_with_two_keys_uses_the_first_and_warns(self):
+        ask, warnings = self._with_ticket("DPLT-1, DPLT-2")
+        self.assertEqual(ask["key"], "DPLT-1")
+        self.assertEqual(ask["ticket_raw"], "DPLT-1, DPLT-2")
+        self.assertTrue(any("names 2 Jira keys" in w and "using DPLT-1" in w for w in warnings), warnings)
+
+    def test_ticket_cell_with_no_key_at_all_is_not_linked(self):
+        ask, warnings = self._with_ticket("ask Platform in #help")
+        self.assertIsNone(ask["key"])
+        self.assertEqual(ask["ticket_raw"], "ask Platform in #help")
+        self.assertNotIn("url", ask)
+        self.assertTrue(any("holds no Jira key" in w for w in warnings), warnings)
 
     def test_ticket_gets_a_browse_url(self):
         asks, _ = pa.build_asks(SHEET, "Data Foundation", "2026 Q4")
@@ -253,6 +276,97 @@ class TestBuildAsks(unittest.TestCase):
         asks, warnings = pa.build_asks({"values": []}, "Data Foundation", "2026 Q4")
         self.assertEqual(asks, {"inbound": [], "outbound": []})
         self.assertEqual(warnings, ["asks sheet is empty"])
+
+
+class TestAskStatuses(unittest.TestCase):
+    """The sheet's full Ask Status list, per tpm-initiative-review-deck's
+    references/cross_team_asks.md. A status the sheet offers must not warn."""
+
+    def _with_status(self, text):
+        rows = edited(lambda header, rows: rows[1].__setitem__(header.index("Ask Status"), text))
+        asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        return asks["inbound"], warnings
+
+    def test_previously_committed_is_planned_and_does_not_warn(self):
+        # Work the pillar already agreed to and is re-confirming. It used to be
+        # dropped with "unknown Ask Status", leaving committed work off the plan.
+        inbound, warnings = self._with_status("Previously Committed")
+        self.assertEqual(inbound[0]["status"], "Previously Committed")
+        self.assertEqual(warnings, [])
+
+    def test_every_sheet_status_is_known_and_silent(self):
+        for text in (
+            "Committed", "Previously Committed", "In Discussion", "Needs Scoping",
+            "New", "Not Committed", "Deferred", "Flagged", "Completed",
+        ):
+            with self.subTest(status=text):
+                inbound, warnings = self._with_status(text)
+                self.assertEqual(inbound[0]["status"], text)
+                self.assertEqual(warnings, [], f"{text} warned")
+
+    def test_status_matching_ignores_case_and_spacing(self):
+        inbound, warnings = self._with_status("  previously   COMMITTED ")
+        self.assertEqual(inbound[0]["status"], "Previously Committed")
+        self.assertEqual(warnings, [])
+
+    def test_intra_pillar_rows_are_dropped_without_a_warning(self):
+        # The sheet is telling us to ignore the row, not reporting a problem.
+        before, _ = pa.build_asks(SHEET, "Data Foundation", "2026 Q4")
+        inbound, warnings = self._with_status("Not an ask - intra-pillar")
+        self.assertEqual(len(inbound), len(before["inbound"]) - 1)
+        self.assertEqual(warnings, [])
+
+    def test_a_spelling_neither_skill_knows_still_warns(self):
+        inbound, warnings = self._with_status("Mostly Committed")
+        self.assertEqual(inbound[0]["status"], "Mostly Committed")
+        self.assertTrue(any("unknown Ask Status" in w for w in warnings), warnings)
+
+
+class TestNeedByFormats(unittest.TestCase):
+    """Sheets `get_values` returns FORMATTED values, so a Need-By arrives however
+    the sheet displays it. These are the forms the live list uses."""
+
+    def _with_need_by(self, text):
+        rows = edited(lambda header, rows: rows[1].__setitem__(
+            header.index("Need-By (date)"), text))
+        asks, warnings = pa.build_asks(rows, "Data Foundation", "2026 Q4")
+        return asks["inbound"][0], warnings
+
+    def test_us_date_is_read(self):
+        ask, warnings = self._with_need_by("11/30/2026")
+        self.assertEqual(ask["need_by"], "2026-11-30")
+        self.assertEqual(ask["need_by_raw"], "11/30/2026")
+        self.assertEqual(warnings, [])
+
+    def test_month_name_date_is_read(self):
+        ask, warnings = self._with_need_by("Nov 15, 2026")
+        self.assertEqual(ask["need_by"], "2026-11-15")
+        self.assertEqual(warnings, [])
+
+    def test_iso_date_passes_through_untouched(self):
+        ask, warnings = self._with_need_by("2026-11-30")
+        self.assertEqual(ask["need_by"], "2026-11-30")
+        self.assertNotIn("need_by_raw", ask)
+        self.assertEqual(warnings, [])
+
+    def test_a_quarter_resolves_to_its_last_day(self):
+        ask, warnings = self._with_need_by("2026 Q4")
+        self.assertEqual(ask["need_by"], "2026-12-31")
+        self.assertEqual(warnings, [])
+
+    def test_two_digit_year_stays_a_warning(self):
+        # Deliberately NOT accepted: 11/30/26 is ambiguous by day/month order.
+        # parse_jira.py refuses it for milestone dates for the same reason, and
+        # references/jira_field_map.md documents the refusal.
+        ask, warnings = self._with_need_by("11/30/26")
+        self.assertIsNone(ask["need_by"])
+        self.assertEqual(ask["need_by_raw"], "11/30/26")
+        self.assertTrue(any("not a date we can read" in w for w in warnings), warnings)
+
+    def test_free_text_is_still_no_date(self):
+        ask, warnings = self._with_need_by("end of the quarter, hopefully")
+        self.assertIsNone(ask["need_by"])
+        self.assertTrue(any("not a date we can read" in w for w in warnings), warnings)
 
 
 class TestJiraMerge(unittest.TestCase):

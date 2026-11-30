@@ -138,10 +138,21 @@ neither is ever reported as missing.
 | `2026-08-31`                                      | `date` `2026-08-31`, precision `day`                            |
 | `2026-Q4`                                         | last day of that quarter, precision `quarter`                   |
 | `12/15/2026` (month first, four-digit year)       | `date` `2026-12-15`, precision `day`; text after it is dropped and warned |
+| `Nov 15, 2026`, `November 15 2026`                | `date` `2026-11-15`, precision `day`                            |
 | `08-31`                                           | year inferred from the target quarter's year, precision `month` |
 | `Yes`                                             | no date, display `Planned — TBD`                                |
 | `No`, `N/A`, `na`, `none`, `tbd`, `-`, `—`, empty | no date, display `—`                                            |
 | anything else                                     | no date, display = raw text trimmed to 23 chars, plus a warning |
+
+`12/15/26` is NOT accepted. A two-digit year is ambiguous by day/month order,
+and a milestone silently read a year or a month wrong is worse than one the
+coverage slide reports; it warns and the slot shows the raw text. A month name
+is unambiguous whatever the locale, so that form is accepted.
+
+`parse_asks.py` reads the asks list's `Need-By (date)` through this same
+`normalize_date`, so a date in the sheet and a date in a ticket obey one
+contract. Google Sheets `get_values` returns FORMATTED values, which is why the
+sheet's `11/30/2026` and `Nov 15, 2026` arrive as text and must be read here.
 
 `Planned — TBD` is a DETAIL-SLIDE display string, not a plan column. The
 plan has no `TBD` column and no `Earlier` column: `Later` is its ONLY overflow

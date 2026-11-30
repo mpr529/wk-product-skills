@@ -25,10 +25,14 @@ import json
 import re
 import sys
 
-from parse_jira import BROWSE_BASE, parse_quarter
+from parse_jira import BROWSE_BASE, normalize_date, parse_quarter
 
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 JIRA_KEY_RE = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
+# A Jira key anywhere in a cell. The Dependency Ticket column is hand-kept and
+# holds browse URLs and trailing notes as well as bare keys, so the key is
+# searched for rather than required to be the whole cell.
+JIRA_KEY_IN_TEXT_RE = re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")
 RANGE_ROW_RE = re.compile(r"![A-Z]+(\d+)")
 
 # Header text in the Asks tab -> field name. Columns are found by header, not by
@@ -54,15 +58,32 @@ REQUIRED = ("status", "asking_pillar", "dependent_pillar", "ask")
 # is common in hand-kept sheets).
 HEADER_SEARCH_ROWS = 5
 
-# The ask statuses the sheet uses, by normalized spelling. Committed and In
-# Discussion are the planned ones; generate-lib.js PLANNED_ASK_STATUSES holds the
-# same two and decides what is drawn. Anything else is kept verbatim and warned.
+# Every Ask Status the Pillar-to-Pillar Asks list uses, by normalized spelling.
+# The list is the same one tpm-skills' tpm-initiative-review-deck works from
+# (its references/cross_team_asks.md has a rule per status), so a status the
+# sheet offers is known here and never warns -- a warning is reserved for a
+# spelling neither skill has seen, which is a sheet to fix.
+#
+# Committed, Previously Committed and In Discussion are the planned ones;
+# generate-lib.js PLANNED_ASK_STATUSES holds the same three and decides what is
+# drawn. Previously Committed is work the pillar already agreed to and is
+# re-confirming this cycle, so it belongs on the plan. The rest -- Completed,
+# Deferred, Flagged, Needs Scoping, New, Not Committed -- are known but not
+# planned: the coverage slide reports them, with no warning.
 KNOWN_STATUSES = {
     "committed": "Committed",
+    "previously committed": "Previously Committed",
     "in discussion": "In Discussion",
+    "needs scoping": "Needs Scoping",
     "new": "New",
     "not committed": "Not Committed",
+    "deferred": "Deferred",
+    "flagged": "Flagged",
+    "completed": "Completed",
 }
+# Rows the list marks as not a cross-pillar ask at all. Dropped without a
+# warning: the sheet is telling us to ignore them, not reporting a problem.
+SKIP_STATUSES = {"not an ask - intra-pillar"}
 # Ticket cells that mean "no ticket yet", not a malformed key.
 NO_TICKET_WORDS = {"tbd", "n/a", "na", "none", "-", "—", "tbc"}
 NO_STATUS = "(no status)"
@@ -166,8 +187,13 @@ def build_asks(sheet, pillar, quarter, jira=None):
         if not (is_inbound or is_outbound):
             continue
         named = True
-        # Name warnings by the ticket only when it is one: "TBD" is not a label.
-        label = cell("key").upper() if JIRA_KEY_RE.match(cell("key").upper()) else f"row {number}"
+        if norm(cell("status")) in SKIP_STATUSES:
+            continue
+        # Name warnings by the ticket when the cell holds one, including a cell
+        # that wraps it in a URL or a note; "TBD" is not a label, so those fall
+        # back to the sheet row, which is what a reader would go and fix.
+        key_in_cell = JIRA_KEY_IN_TEXT_RE.search(cell("key").upper())
+        label = key_in_cell.group(0) if key_in_cell else f"row {number}"
 
         raw_quarter = cell("quarter")
         if raw_quarter:
@@ -217,14 +243,40 @@ def build_asks(sheet, pillar, quarter, jira=None):
         if not ask["key"]:
             warnings.append(f"{label}: '{ask['ask']}' has no Dependency Ticket")
         elif not JIRA_KEY_RE.match(ask["key"]):
-            warnings.append(f"{label}: Dependency Ticket is not a single Jira key — treated as none")
-            ask["ticket_raw"], ask["key"] = ask["key"], None
+            # The cell is not a bare key. Take the first Jira key out of it, so a
+            # browse URL or a key with a note beside it still links and still
+            # reaches the Step 2b Jira fetch. The raw cell is kept either way.
+            found = JIRA_KEY_IN_TEXT_RE.findall(ask["key"].upper())
+            ask["ticket_raw"] = ask["key"]
+            ask["key"] = found[0] if found else None
+            if not found:
+                warnings.append(f"{label}: Dependency Ticket holds no Jira key — treated as none")
+            elif len(found) > 1:
+                warnings.append(
+                    f"{label}: Dependency Ticket names {len(found)} Jira keys "
+                    f"({', '.join(found)}) — using {found[0]}"
+                )
         if ask["key"]:
             ask["url"] = BROWSE_BASE + ask["key"]
 
         if ask["need_by"] and not ISO_DATE_RE.match(ask["need_by"]):
-            warnings.append(f"{label}: Need-By '{ask['need_by']}' is not YYYY-MM-DD — treated as no date")
-            ask["need_by"] = None
+            # Sheets `get_values` returns FORMATTED values, so a Need-By arrives
+            # however the sheet displays it: 11/30/2026, Nov 15, 2026, 2026 Q4.
+            # normalize_date is the same reader parse_jira.py uses for milestone
+            # dates, so both obey one contract -- including its refusal of
+            # MM/DD/YY, which is ambiguous by day/month order (jira_field_map.md).
+            slot, note = normalize_date(ask["need_by"], want_quarter)
+            if slot["date"]:
+                ask["need_by_raw"] = ask["need_by"]
+                ask["need_by"] = slot["date"]
+                if note:
+                    warnings.append(f"{label}: Need-By {note}")
+            else:
+                warnings.append(
+                    f"{label}: Need-By '{ask['need_by']}' is not a date we can read "
+                    f"— treated as no date"
+                )
+                ask["need_by_raw"], ask["need_by"] = ask["need_by"], None
 
         if lookup is not None and ask["key"]:
             info = lookup.get(ask["key"])
