@@ -214,3 +214,12 @@ test('no Capability Group key when no row has a group', { skip: skip() }, () => 
   const { slides } = render();
   assert.ok(!slides.flatMap(texts).includes('CAPABILITY GROUPS'));
 });
+
+test('control characters in names and notes never reach the slide XML', { skip: skip() }, () => {
+  const { slides } = render((d) => {
+    d.initiatives[0].capabilities[0].name = 'Carbon\x08 Analysis\x0b Agent';
+    d.notes = [{ key: d.initiatives[0].capabilities[0].key, note: 'Call\x01 made', by: 'A B', on: '2026-10-15' }];
+  });
+  slides.forEach((xml, i) => assert.ok(!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(xml), `slide ${i + 1} has a control character`));
+  assert.ok(slides.flatMap(texts).some((t) => t.includes('Carbon Analysis Agent')));
+});

@@ -6,7 +6,16 @@
 
 const path = require('node:path');
 
-const plan = require(path.join(__dirname, '..', '..', 'pillar-proposed-roadmap', 'scripts', 'generate-lib.js'));
+const PLAN_LIB = path.join(__dirname, '..', '..', 'pillar-proposed-roadmap', 'scripts', 'generate-lib.js');
+let plan;
+try {
+  plan = require(PLAN_LIB);
+} catch (err) {
+  if (err && err.code === 'MODULE_NOT_FOUND') {
+    throw new Error(`pillar-final-roadmap needs its sibling skill: cannot load ${PLAN_LIB}. Install pillar-proposed-roadmap next to this skill (same repo, sibling folder).`);
+  }
+  throw err;
+}
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MILESTONE_KINDS = [['c0', 'C0'], ['eap', 'EAP'], ['ga', 'GA']];
@@ -65,13 +74,21 @@ function capabilityMarks(cap, win, today) {
     const tent = (((cap || {}).tentative || {})[slot] || {}).date;
     const date = firm || tent;
     if (!date) return;
-    const mark = { kind, date, tentative: !firm, released: done && date <= today, passed: !done && !!firm && date < today };
+    const hedged = !!(((cap || {}).tentative || {})[slot] || {}).hedged;
+    const mark = { kind, date, tentative: !firm || hedged, released: done && date <= today, passed: !done && !!firm && date < today };
     if (date > win.end) later.push(mark);
     else if (date >= win.start) marks.push(mark);
   });
   marks.sort((a, b) => a.date.localeCompare(b.date) || kindOrder(a.kind) - kindOrder(b.kind));
   later.sort((a, b) => a.date.localeCompare(b.date));
   return { marks, later: later[0] || null };
+}
+
+// Drawn text is clean XML text: C0 control characters (a stray \x08 or \x0b from a
+// pasted Jira field) make a slide that PowerPoint offers to repair. Tab, newline
+// and carriage return stay.
+function cleanText(text) {
+  return typeof text === 'string' ? text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '') : text;
 }
 
 function kindOrder(kind) {
@@ -367,6 +384,7 @@ function laterLabel(mark, year) {
 
 module.exports = {
   plan,
+  cleanText,
   PILL,
   windowColumns,
   locate,

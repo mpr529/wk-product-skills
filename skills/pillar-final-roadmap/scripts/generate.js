@@ -30,13 +30,14 @@ const ASSETS_DIR =
 if (!fs.existsSync(path.join(ASSETS_DIR, 'workiva-logo-white.png'))) {
   console.warn(
     `generate.js: WARNING — no brand assets in ${ASSETS_DIR}; the deck builds without the logo and cover art.\n` +
-      '  Run: python3 ../pillar-proposed-roadmap/scripts/stage1_extract.py'
+      `  Run: python3 ${path.join(__dirname, '..', '..', 'pillar-proposed-roadmap', 'scripts', 'stage1_extract.py')}`
   );
 }
 
 const DATA_PATH = path.resolve(process.cwd(), process.env.PFR_DATA || 'roadmap_data.json');
 const OUT_PATH = path.resolve(process.cwd(), process.env.PFR_OUT || 'final_roadmap.pptx');
-const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'));
+// Every string that reaches a slide passes through cleanText here, once.
+const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'), (_key, value) => lib.cleanText(value));
 const TODAY = data.today || new Date().toISOString().slice(0, 10);
 
 const deck = new pptxgen();

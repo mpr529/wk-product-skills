@@ -354,3 +354,15 @@ test('group tone is stable, case-folded by key, and within the 8-tone palette', 
     assert.strictEqual(lib.groupTone(key), lib.GROUP_TONES[i]);
   });
 });
+
+test('cleanText strips C0 control characters but keeps tab, newline and carriage return', () => {
+  assert.strictEqual(lib.cleanText('Carbon\x08 Analysis\x0b Agent'), 'Carbon Analysis Agent');
+  assert.strictEqual(lib.cleanText('a\tb\nc\rd'), 'a\tb\nc\rd');
+  assert.strictEqual(lib.cleanText(7), 7);
+});
+
+test('a hedged firm date draws as tentative; an unhedged one stays firm', () => {
+  const mk = (tentative) => ({ status: 'In Progress', milestones: { ga: { date: '2026-12-15' } }, tentative });
+  assert.strictEqual(lib.capabilityMarks(mk({ ga: { date: '2026-12-15', hedged: true } }), WIN, '2026-10-19').marks[0].tentative, true);
+  assert.strictEqual(lib.capabilityMarks(mk({}), WIN, '2026-10-19').marks[0].tentative, false);
+});

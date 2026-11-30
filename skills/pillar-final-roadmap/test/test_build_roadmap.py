@@ -646,5 +646,80 @@ class CapabilityGroupTest(unittest.TestCase):
         self.assertIsNone(out["initiatives"][0]["capabilities"][1]["group"])
 
 
+class ReviewFixesTest(unittest.TestCase):
+    """Fixes from the PR review: ownership of a rebuilt L1, "Mon YYYY" dates,
+    hedged four-digit dates, Previously Committed, merged candidates, the
+    sibling-skill contract."""
+
+    def test_rebuilt_host_l1_follows_the_pillar_label(self):
+        data = load_plan()
+        data["label"] = "sm"
+        host = "TPMO-HOST"
+        data.setdefault("excluded", {}).setdefault("capabilities_by_status", []).append(
+            {"initiative": host, "key": "TPMO-SHIP", "name": "Shipped", "status": "Done"})
+        raw = raw_for(data)
+        raw["initiatives"].append({
+            "key": host,
+            "fields": {"summary": "Another team", "status": {"name": "Done"}, "labels": ["other"], "description": ""},
+            "capabilities": [{"key": "TPMO-SHIP", "fields": {
+                "summary": "Shipped", "status": {"name": "Done"}, "description": "",
+                "customfield_39725": "2026-10-09", "labels": []}}]})
+        out = build_roadmap.build(data, raw, today=datetime.date(2026, 10, 19), catalog=CATALOG)
+        rebuilt = next(i for i in out["initiatives"] if i["key"] == host)
+        self.assertFalse(rebuilt["owned"], "a host L1 without the pillar label is not the pillar's own")
+
+    def test_month_and_year_is_not_read_as_a_day(self):
+        qs = datetime.date(2026, 10, 1)
+        self.assertEqual(build_roadmap.loose_date("Nov 2026", 2026, qs), datetime.date(2026, 11, 30))
+        self.assertEqual(build_roadmap.loose_date("Dec 2026", 2026, qs), datetime.date(2026, 12, 31))
+        self.assertEqual(build_roadmap.loose_date("February 2027", 2026, qs), datetime.date(2027, 2, 28))
+        self.assertEqual(build_roadmap.loose_date("Nov 20, 2026", 2026, qs), datetime.date(2026, 11, 20))
+        self.assertEqual(build_roadmap.loose_date("Nov 20 target", 2026, qs), datetime.date(2026, 11, 20))
+
+    def test_hedged_four_digit_date_is_marked_tentative(self):
+        issue = {"key": "TPMO-1", "fields": {"description": "h2. GA Date\n12/15/2026 (tentative, pending legal)\n"}}
+        slots = {"ga": {"date": "2026-12-15"}}
+        got = build_roadmap.tentative_milestones(issue, slots, 2026)
+        self.assertEqual(got["ga"]["date"], "2026-12-15")
+        self.assertTrue(got["ga"]["hedged"])
+        firm = {"key": "TPMO-1", "fields": {"description": "h2. GA Date\n2026-12-15\n"}}
+        self.assertEqual(build_roadmap.tentative_milestones(firm, slots, 2026), {})
+        target = {"key": "TPMO-1", "fields": {"description": "h2. GA Date\nDec 15, 2026 target\n"}}
+        self.assertTrue(build_roadmap.tentative_milestones(target, slots, 2026)["ga"]["hedged"])
+
+    def test_previously_committed_is_still_committed(self):
+        ask = lambda status: {"key": "A-1", "row": 1, "asking_pillar": "Frameworks", "l2_key": "TPMO-94",
+                              "l2_name": "Audit", "status": status, "need_by": "2026-12-15", "ask": "Do it"}
+        data = load_plan()
+        data["asks"] = {"inbound": [ask("Previously Committed")], "outbound": []}
+        plan_asks = {"asks": {"inbound": [ask("Committed")], "outbound": []}}
+        out = build_roadmap.build(data, raw_for(data), since="2026-10-12", plan_asks=plan_asks,
+                                  today=datetime.date(2026, 10, 19), catalog=CATALOG)
+        self.assertNotIn("DROPPED", [c["kind"] for c in out["change_candidates"]])
+
+    def test_same_added_found_twice_is_one_candidate_with_both_sources(self):
+        data = load_plan()
+        cap = data["initiatives"][0]["capabilities"][0]
+        raw = raw_for(data)
+        for i in raw["initiatives"]:
+            for c in i["capabilities"]:
+                if c["key"] == cap["key"]:
+                    c["fields"]["created"] = "2026-10-14T09:00:00.000+0000"
+        baseline = copy.deepcopy(data)
+        for i in baseline["initiatives"]:
+            i["capabilities"] = [c for c in i["capabilities"] if c["key"] != cap["key"]]
+        out = build_roadmap.build(data, raw, baseline=baseline, since="2026-10-12",
+                                  today=datetime.date(2026, 10, 19), catalog=CATALOG)
+        added = [c for c in out["change_candidates"] if c["kind"] == "ADDED" and c["key"] == cap["key"]]
+        self.assertEqual(len(added), 1)
+        self.assertIn("Jira", added[0]["source"])
+        self.assertIn("plan snapshot", added[0]["source"])
+
+    def test_sibling_skill_exposes_what_this_skill_uses(self):
+        for name in ("split_sections", "normalize_heading", "pick", "_owned", "_description_of", "build_initiative",
+                     "build_capability", "quarter_end", "parse_quarter", "BROWSE_BASE", "C0_NAMES", "EAP_NAMES", "GA_NAMES"):
+            self.assertTrue(hasattr(build_roadmap.parse_jira, name), "pillar-proposed-roadmap parse_jira.%s" % name)
+
+
 if __name__ == "__main__":
     unittest.main()

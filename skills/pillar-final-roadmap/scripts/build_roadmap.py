@@ -35,7 +35,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN_SCRIPTS = os.path.join(HERE, "..", "..", "pillar-proposed-roadmap", "scripts")
 sys.path.insert(0, os.path.abspath(PLAN_SCRIPTS))
-import parse_jira  # noqa: E402  (sibling skill; see SKILL.md Prerequisites)
+try:
+    import parse_jira  # noqa: E402  (sibling skill; see SKILL.md Prerequisites)
+except ModuleNotFoundError as exc:
+    raise SystemExit(
+        "build_roadmap.py: cannot import parse_jira from %s (%s). Install pillar-proposed-roadmap "
+        "next to pillar-final-roadmap (same repo, sibling folder); see SKILL.md Prerequisites."
+        % (os.path.abspath(PLAN_SCRIPTS), exc))
 
 SOLUTION_LABEL_PREFIX = "solution-"
 CATALOG_PATH = os.path.join(HERE, "solutions_catalog.json")
@@ -51,7 +57,14 @@ MILESTONE_LABEL = {"c0": "C0", "eap": "EAP", "ga": "GA"}
 # purpose (a two-digit year is ambiguous), so the roadmap only ever draws them as
 # tentative, never as a firm date.
 LOOSE_US_RE = re.compile(r"^\s*(\d{1,2})/(\d{1,2})/(\d{2})(?!\d)")
-MONTH_NAME_RE = re.compile(r"^\s*([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:,?\s*(\d{4}))?")
+MONTH_NAME_RE = re.compile(r"^\s*([A-Za-z]{3,9})\.?\s+(\d{1,2})(?!\d)(?:,?\s*(\d{4}))?")
+# "Nov 2026": a month with no day. Drawn on the month's last day (a "by" date).
+MONTH_YEAR_RE = re.compile(r"^\s*([A-Za-z]{3,9})\.?,?\s+(\d{4})(?!\d)")
+# Words after a date that hedge it ("12/15/2026 (tentative, pending legal)").
+DATE_TOKEN_RE = re.compile(
+    r"\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2}(?!\d)(?:,?\s*\d{4})?|[A-Za-z]{3,9}\.?,?\s+\d{4}|Q[1-4]\s*\d{4}|\d{4}\s*Q[1-4]", re.I)
+HEDGE_RE = re.compile(r"\b(?:tentative|target|tbc|estimate[d]?|approx\w*|pending|subject to)\b|\?", re.I)
+
 MONTHS = {m.lower(): i + 1 for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"])}
 
@@ -115,6 +128,13 @@ def loose_date(text, default_year, quarter_start=None):
             return datetime.date(2000 + yy, month, day)
         except ValueError:
             return None
+    m = MONTH_YEAR_RE.match(text or "")
+    if m and m.group(1)[:3].lower() in MONTHS:
+        month, year = MONTHS[m.group(1)[:3].lower()], int(m.group(2))
+        try:
+            return datetime.date(year + (month == 12), month % 12 + 1, 1) - datetime.timedelta(days=1)
+        except ValueError:
+            return None
     m = MONTH_NAME_RE.match(text or "")
     if m and m.group(1)[:3].lower() in MONTHS:
         month = MONTHS[m.group(1)[:3].lower()]
@@ -150,9 +170,15 @@ def tentative_milestones(issue, slots, year, quarter_start=None):
     names = {"c0": parse_jira.C0_NAMES, "eap": parse_jira.EAP_NAMES, "ga": parse_jira.GA_NAMES}
     out = {}
     for slot in MILESTONES:
-        if (slots.get(slot) or {}).get("date"):
-            continue
+        firm = (slots.get(slot) or {}).get("date")
         text = parse_jira.pick(sections, names[slot]) or ""
+        if firm:
+            # The plan parse reads "12/15/2026 (tentative, pending legal)" as a firm
+            # date and drops the hedge: keep the date, but draw it as tentative.
+            line = text.splitlines()[0] if text else ""
+            if HEDGE_RE.search(DATE_TOKEN_RE.sub("", line, count=1)):
+                out[slot] = {"date": firm, "text": text.strip()[:80], "hedged": True}
+            continue
         found = loose_date(text.splitlines()[0] if text else "", year, quarter_start)
         if found:
             out[slot] = {"date": found.isoformat(), "text": text.strip()[:80]}
@@ -231,7 +257,7 @@ def attach_released(out, released, raw, year, q):
             continue
         issue = next((i for i in raw.get("initiatives", []) if i.get("key") == init_key), None)
         if issue:
-            owned = parse_jira._owned(issue, None, [])
+            owned = parse_jira._owned(issue, out.get("label"), [])
             rebuilt = parse_jira.build_initiative(
                 issue, caps, (year, q), [], next_color, owned=owned)
             next_color += 1
@@ -399,7 +425,7 @@ def ask_diff(old, new, year, source, direction="inbound"):
         entry["keys"].append(_ask_label(ask))
         entry["names"].append(name)
 
-    committed = lambda a: (a or {}).get("status") == "Committed"
+    committed = lambda a: (a or {}).get("status") in COMMITTED_STATUSES
     for key, ask in new_asks.items():
         prev = old_asks.get(key)
         need = ", need-by %s" % fmt(ask["need_by"]) if ask.get("need_by") else ", no need-by date"
@@ -451,6 +477,10 @@ def _iso_day(value):
         return None
 
 
+# The asks list re-confirms a Committed ask as "Previously Committed": still planned.
+COMMITTED_STATUSES = ("Committed", "Previously Committed")
+
+
 def _candidate_id(kind, key, extra=""):
     return "-".join(x for x in (kind.lower().replace(" ", "-"), str(key or "").lower(), extra) if x)
 
@@ -497,7 +527,7 @@ def ask_candidates(current, since, year, today):
         status = ask.get("status") or ""
         name = "%s · %s" % (ask.get("asking_pillar"), short_ask(ask.get("ask")))
         key = ask.get("key") or "row %s" % ask.get("row")
-        if status != "Committed":
+        if status not in COMMITTED_STATUSES:
             out.append({"id": _candidate_id("ask", key), "kind": "ASK", "grade": MINOR,
                         "key": key, "name": name,
                         "text": "Still %s, needed by %s" % (status or "untriaged", fmt(need)),
@@ -607,11 +637,21 @@ def build(data, raw, baseline=None, notes=None, today=None, warn=None, catalog=N
             extra = "asks" if c["source"] == "Asks list" else ""
             candidates.append(dict(c, id=_candidate_id(c["kind"], c["key"], extra),
                                    source=snapshot if c["source"] == "Jira" else "%s vs %s" % (c["source"], snapshot)))
-    ids = {}
+    # The same ADDED/RELEASED found by Jira dates and by the plan snapshot is one
+    # change with both sources, not two lines to confirm. Other repeats are numbered.
+    merged, seen, ids = [], {}, {}
     for c in candidates:
+        first = seen.get(c["id"])
+        if first is not None and c["kind"] in ("ADDED", "RELEASED"):
+            if c["source"] not in first["source"].split(" + "):
+                first["source"] += " + " + c["source"]
+            continue
+        seen[c["id"]] = c
         n = ids[c["id"]] = ids.get(c["id"], 0) + 1
         if n > 1:
             c["id"] = "%s-%d" % (c["id"], n)
+        merged.append(c)
+    candidates = merged
     out["change_candidates"] = _sorted(candidates)
     out["changes_since"] = since
     changes = confirmed_changes(notes, candidates, warn)
