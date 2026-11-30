@@ -119,6 +119,31 @@ order is tried. The EAP section is consulted even when `customfield_39724`
 already won, so a placeholder still gets reported rather than hidden behind the
 custom field.
 
+### Control characters
+
+XML 1.0 forbids every C0 control character except tab, newline and carriage
+return. `pptxgenjs` writes text into `<a:t>` verbatim — it neither strips nor
+escapes them — and `group.js` splices the shape tree by index without ever
+parsing it, so a single `\x0b` in a Vision or Scope produces a deck that writes
+without error and then makes PowerPoint offer to repair the file, or drop the
+slide. Jira stores these characters without complaint, and text pasted out of
+Word carries them routinely.
+
+They are therefore removed in two places:
+
+- **`parse_jira.py`**, as Jira text enters (`split_sections` and the issue
+  summary), so `pillar_data.json` is clean by construction.
+- **`generate.js`**, at the `pptxgenjs` boundary. Every slide is created through
+  `newSlide(pres)`, which wraps `addText` and `addShape`, so the strip also
+  covers the `Vision` and `Scope` the summarize stage writes directly into
+  `pillar_data.json` without passing through `parse_jira.py`, and the
+  cross-pillar ask cells read from the Google Sheet.
+
+Tab, newline and carriage return are kept — they are legal and meaningful.
+Astral characters such as emoji are kept, since a valid surrogate **pair** is
+legal XML; unpaired surrogates, `U+FFFE` and `U+FFFF` are removed, because none
+of them can be encoded as well-formed XML.
+
 ### Warnings for missing text
 
 An included initiative whose `Vision` resolves to nothing, or an included
@@ -143,6 +168,16 @@ neither is ever reported as missing.
 | `Yes`                                             | no date, display `Planned — TBD`                                |
 | `No`, `N/A`, `na`, `none`, `tbd`, `-`, `—`, empty | no date, display `—`                                            |
 | anything else                                     | no date, display = raw text trimmed to 23 chars, plus a warning |
+
+Each slot renders on the capability card capped at 13 characters, which is the
+widest display string the table above produces on purpose — `Planned — TBD` is
+13 (that dash is an em dash) and `Nov 15, 2026` is 12. The cap exists for the
+last row: an unparseable date carries up to 23 characters, and four of those on
+a `wrap:false` line would run straight through the link chips. It was 12, which
+clipped `Planned — TBD` to `Planned — T…`, so a card read `Beta Planned — T…`.
+If a new display string is ever added here, add it to
+`MILESTONE_INTENDED_DISPLAYS` in `generate-lib.js`; a test fails if the cap
+falls below the widest entry.
 
 `12/15/26` is NOT accepted. A two-digit year is ambiguous by day/month order,
 and a milestone silently read a year or a month wrong is worse than one the
