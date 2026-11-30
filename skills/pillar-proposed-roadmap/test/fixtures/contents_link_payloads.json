@@ -1,0 +1,82 @@
+{
+  "SUS-215": {
+    "link_type": "Contents",
+    "inwardIssue": {
+      "fields": {
+        "issuetype": {
+          "avatarId": 20227,
+          "description": "Created by Jira Software - do not edit or delete. Issue type for a big user story that needs to be broken down.",
+          "iconUrl": "https://jira.atl.workiva.net/secure/viewavatar?size=xsmall&avatarId=20227&avatarType=issuetype",
+          "id": "13",
+          "name": "Epic",
+          "self": "https://jira.atl.workiva.net/rest/api/2/issuetype/13",
+          "subtask": false
+        },
+        "priority": {
+          "iconUrl": "https://jira.atl.workiva.net/images/icons/priorities/major.svg",
+          "id": "3",
+          "name": "Major",
+          "self": "https://jira.atl.workiva.net/rest/api/2/priority/3"
+        },
+        "status": {
+          "description": "",
+          "iconUrl": "https://jira.atl.workiva.net/images/icons/statuses/generic.png",
+          "id": "10051",
+          "name": "New",
+          "self": "https://jira.atl.workiva.net/rest/api/2/status/10051",
+          "statusCategory": {
+            "colorName": "default",
+            "id": 2,
+            "key": "new",
+            "name": "To Do",
+            "self": "https://jira.atl.workiva.net/rest/api/2/statuscategory/2"
+          }
+        },
+        "summary": "Ontology SME Validation"
+      },
+      "id": "15245727",
+      "key": "SUS-215",
+      "self": "https://jira.atl.workiva.net/rest/api/2/issue/15245727"
+    }
+  },
+  "CARB-9058": {
+    "link_type": "Contents",
+    "inwardIssue": {
+      "fields": {
+        "issuetype": {
+          "avatarId": 20226,
+          "description": "",
+          "iconUrl": "https://jira.atl.workiva.net/secure/viewavatar?size=xsmall&avatarId=20226&avatarType=issuetype",
+          "id": "14303",
+          "name": "Initiative",
+          "self": "https://jira.atl.workiva.net/rest/api/2/issuetype/14303",
+          "subtask": false
+        },
+        "priority": {
+          "iconUrl": "https://jira.atl.workiva.net/images/icons/priorities/major.svg",
+          "id": "10001",
+          "name": "Medium",
+          "self": "https://jira.atl.workiva.net/rest/api/2/priority/10001"
+        },
+        "status": {
+          "description": "The issue is considered finished, the resolution is correct. Issues which are closed can be reopened.",
+          "iconUrl": "https://jira.atl.workiva.net/images/icons/statuses/closed.png",
+          "id": "6",
+          "name": "Closed",
+          "self": "https://jira.atl.workiva.net/rest/api/2/status/6",
+          "statusCategory": {
+            "colorName": "success",
+            "id": 3,
+            "key": "done",
+            "name": "Done",
+            "self": "https://jira.atl.workiva.net/rest/api/2/statuscategory/3"
+          }
+        },
+        "summary": "Inv/Calc Evergreen Migration"
+      },
+      "id": "15249887",
+      "key": "CARB-9058",
+      "self": "https://jira.atl.workiva.net/rest/api/2/issue/15249887"
+    }
+  }
+}

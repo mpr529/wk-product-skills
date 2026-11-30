@@ -1,0 +1,301 @@
+{
+  "pillar": "Intelligence",
+  "quarter": "2026 Q4",
+  "months": ["Oct", "Nov", "Dec"],
+  "generated": "2026-09-29",
+  "label": null,
+  "other_initiatives": null,
+  "show_c0": null,
+  "initiatives": [
+    {
+      "key": "TPMO-30",
+      "url": "https://jira.atl.workiva.net/browse/TPMO-30",
+      "name": "AI Platform",
+      "status": "In Progress",
+      "color": 0,
+      "owned": true,
+      "vision": "Workiva is where finance and compliance teams trust AI to act for them, because every action is capable, secure and explainable.",
+      "vision_raw": "Workiva is the platform where enterprise finance and compliance teams trust AI to act on their behalf.",
+      "capabilities": [
+        {
+          "key": "TPMO-403",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-403",
+          "name": "Agent Studio",
+          "status": "In Progress",
+          "scope": "Ship the Workiva-native authoring experience for creating, configuring and deploying agents tied to Workiva workflows and data, including the security infrastructure and feature registry it depends on.",
+          "scope_raw": "Deliver a Workiva-native Agent Studio experience enabling authorized users to create, configure, and deploy AI agents.",
+          "milestones": {
+            "c0": {
+              "date": "2026-08-31",
+              "display": "Aug 31, 2026",
+              "precision": "day"
+            },
+            "eap": {
+              "date": "2026-10-15",
+              "display": "Oct 15, 2026",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-12-15",
+              "display": "Dec 15, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "Product Brief",
+              "url": "https://docs.example.com/brief"
+            },
+            "demo": {
+              "label": "Loom demo",
+              "url": "https://docs.example.com/demo"
+            },
+            "prototype": {
+              "label": "Figma prototype",
+              "url": "https://docs.example.com/proto"
+            }
+          }
+        },
+        {
+          "key": "TPMO-487",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-487",
+          "name": "ClearML Implementation",
+          "status": "Scoping",
+          "scope": "Stand up ClearML as the experiment tracking and model registry layer for Workiva ML work.",
+          "scope_raw": "Stand up ClearML.",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": "2026-11-03",
+              "display": "Nov 3, 2026",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "Planned — TBD",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-11-24",
+              "display": "Nov 24, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": {
+              "label": "PRD",
+              "url": "https://docs.example.com/clearml-prd"
+            },
+            "demo": null,
+            "prototype": null
+          }
+        },
+        {
+          "key": "TPMO-488",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-488",
+          "name": "Always On Frontier Model Access",
+          "status": "In Progress",
+          "scope": "Keep a managed, always-current frontier model endpoint available to product teams.",
+          "scope_raw": "Managed frontier model endpoint.",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2026-12-01",
+              "display": "Dec 1, 2026",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": null,
+            "demo": null,
+            "prototype": null
+          }
+        },
+        {
+          "key": "TPMO-1225",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-1225",
+          "name": "AI Action Attribution",
+          "status": "Discovery",
+          "scope": "Tag agent-initiated actions at the platform layer and surface the attribution in the existing audit and review surfaces.",
+          "scope_raw": "Attribution for agent-initiated actions.",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": "2026-11-17",
+              "display": "Nov 17, 2026",
+              "precision": "day"
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": null,
+              "display": "Planned — TBD",
+              "precision": null
+            }
+          },
+          "links": {
+            "brief": null,
+            "demo": {
+              "label": "Attribution demo",
+              "url": "https://docs.example.com/attribution-demo"
+            },
+            "prototype": null
+          }
+        }
+      ]
+    },
+    {
+      "key": "TPMO-32",
+      "url": "https://jira.atl.workiva.net/browse/TPMO-32",
+      "name": "Intelligent Orchestration",
+      "status": "Scoping",
+      "owned": true,
+      "vision": "Complex reporting workflows that used to need human coordination run as coordinated agents.",
+      "vision_raw": "Complex financial and reporting workflows handled by specialized agents working together.",
+      "capabilities": [
+        {
+          "key": "TPMO-484",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-484",
+          "name": "Coordinated AI for Complex Workflows",
+          "status": "Scoping",
+          "scope": "Build multi-agent authoring and orchestration, parallel and branching execution, and the GraphQL integration behind them.",
+          "scope_raw": "Deliver the authoring tools and runtime infrastructure.",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": "2027-02-15",
+              "display": "Feb 15, 2027",
+              "precision": "day"
+            }
+          },
+          "links": {
+            "brief": null,
+            "demo": null,
+            "prototype": null
+          }
+        },
+        {
+          "key": "TPMO-1107",
+          "url": "https://jira.atl.workiva.net/browse/TPMO-1107",
+          "name": "Dev E2E Evaluation",
+          "status": "Discovery",
+          "scope": "Build end-to-end evaluation coverage for agent development and the agent factory.",
+          "scope_raw": "Evaluation coverage for agent development.",
+          "milestones": {
+            "c0": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "eap": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "beta": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            },
+            "ga": {
+              "date": null,
+              "display": "—",
+              "precision": null
+            }
+          },
+          "links": {
+            "brief": null,
+            "demo": null,
+            "prototype": null
+          }
+        }
+      ]
+    }
+  ],
+  "excluded": {
+    "initiatives_by_status": [
+      {
+        "key": "TPMO-35",
+        "name": "Retired Initiative",
+        "status": "Closed"
+      }
+    ],
+    "initiatives_no_capabilities": [
+      {
+        "key": "TPMO-44",
+        "name": "Platform Hardening"
+      }
+    ],
+    "capabilities_by_status": [
+      {
+        "initiative": "TPMO-30",
+        "key": "TPMO-485",
+        "name": "Seamless AI Conversations at Any Scale",
+        "status": "Done"
+      }
+    ],
+    "capabilities_under_excluded_initiatives": [
+      {
+        "initiative": "TPMO-35",
+        "initiative_status": "Closed",
+        "key": "TPMO-901",
+        "name": "Legacy Migration Tooling",
+        "status": "In Progress"
+      }
+    ],
+    "capabilities_without_dates": [
+      {
+        "initiative": "TPMO-32",
+        "key": "TPMO-1107",
+        "name": "Dev E2E Evaluation",
+        "status": "Discovery"
+      }
+    ],
+    "capabilities_by_request": []
+  },
+  "warnings": []
+}
