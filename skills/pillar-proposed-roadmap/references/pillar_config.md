@@ -126,6 +126,7 @@ dates, and add a row only when the user agrees to have the answer remembered.
 | Pillar | Show C0 | Recorded |
 | ------ | ------- | -------- |
 | Reports and Productivity | yes | 2026-10-14 |
+| Sustainability | yes | 2026-11-30 |
 
 ## Left out by request
 
