@@ -304,21 +304,20 @@ Jira template carries:
 
 | Entity        | Field to fill | Compress from | Target        |
 | ------------- | ------------- | ------------- | ------------- |
-| L1 Initiative | `vision`      | `vision_raw`  | **~40 words** |
-| L2 Capability | `scope`       | `scope_raw`   | **~40 words** |
+| L1 Initiative | `vision`      | `vision_raw`  | **full text** |
+| L2 Capability | `scope`       | `scope_raw`   | **full text** |
 
 An initiative has no `scope` key and a capability has no `vision` key; do not add
 them. Leave a field `null` when its raw source is empty — the slide renders
 "Not documented in Jira".
 
-The raw source is 2–4 sentences (that is what both templates ask for), so ~40
-words is usually a real compression. That word count is what the card actually
-holds: anything longer is cut on a word boundary and ends in an ellipsis at
-render time — the deck never spills a capability into a second box. Compress the
-text yourself rather than letting the renderer decide where the thought stops.
+Copy the full plain-language narrative from the raw field: strip Jira/wiki markup
+and filler, but **do not** shorten to a word budget. The generator renders the
+complete text at a readable font size and spills overflow onto continuation
+slides or scope continuation cards — never an ellipsis mid-thought.
 
-Compress only what Jira says. Do not invent dates, commitments, owners, or
-outcomes. Use plain language; no filler openers, no hype adjectives.
+Edit only what Jira says. Do not invent dates, commitments, owners, or outcomes.
+Use plain language; no filler openers, no hype adjectives.
 
 ## Step 4 — Generate
 
@@ -413,17 +412,16 @@ The deck may contain more than one plan, detail, and coverage slide. Each spills
 onto a `(cont.)` slide rather than drawing past the slide edge. A dense initiative
 is split between capability rows; a capability's EAP/GA pair always stays together.
 
-Every L2 capability gets exactly ONE detail card. The first slide of an
-initiative holds three cards under the vision header, and a continuation holds
-four. A leftover of one card is folded back so it does not sit alone on a
-slide. Cards stay tall enough to read: three under a header, or four without
-one, still fit above the logo. Each card shows ONE text block, its **Scope**, and
-the initiative header block above them shows ONE text block, its **Vision**: one
-narrative per entity, matching the Jira templates after
+Every L2 capability gets at least one detail card. Short capabilities may share a
+slide two-up; long **Scope** text continues on additional cards for the same
+capability (titled `(cont.)`), and long **Vision** text continues in header blocks
+on following slides. Each card shows ONE text block, its **Scope**, and the
+initiative header shows ONE text block, its **Vision** — one narrative per entity,
+matching the Jira templates after
 [Workiva/tpm-utility-apps PR #574](https://github.com/Workiva/tpm-utility-apps/pull/574)
-removed the `Amplify Overview` section. The single block gets the full height the
-old vision/scope pair shared. Text longer than the block holds is truncated with
-an ellipsis; it is never continued into a second card.
+removed the `Amplify Overview` section. Narrative text is rendered at **11pt** on
+detail slides and **12pt** on the overview; overflow uses continuation slides rather
+than ellipsis truncation.
 
 Plan bar labels are fitted per bar: the font drops as far as 6pt and the
 milestone badge moves above the label to free up width before the label is

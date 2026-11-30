@@ -125,9 +125,10 @@ Four stages, each with a file hand-off so any one can be re-run alone:
    **Capabilities with no plan bar** block is the quarter-aware superset of that
    last category, computed by `generate-lib.js`, so its count can exceed the parse
    report's.
-3. **Summarize** — the agent compresses each entity's one raw narrative to slide
-   length in place: an initiative's `vision_raw` into `vision`, a capability's
-   `scope_raw` into `scope`, ~40 words each.
+3. **Summarize** — the agent copies each entity's one raw narrative into its
+   slide field in place: an initiative's `vision_raw` into `vision`, a
+   capability's `scope_raw` into `scope`, as full plain text (no word budget).
+   The generator handles layout and continuation slides.
 4. **Generate** — `scripts/generate.js` renders the deck and `scripts/group.js`
    groups each plan item's shapes.
 

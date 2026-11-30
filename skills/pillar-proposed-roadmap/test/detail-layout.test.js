@@ -126,17 +126,14 @@ for (const showHeader of [false, true]) {
   }
 }
 
-test('detailCardBands shrinks font instead of overlapping when the middle band is starved', () => {
+test('detailCardBands keeps a fixed font scale when the middle band is starved', () => {
   // A pathologically short card: title + footer bands alone consume most of it,
-  // leaving a starved-but-nonzero body band for the Scope block.
+  // leaving a starved-but-nonzero body band for the Scope block. The renderer
+  // paginates long text instead of shrinking the font.
   const cardH = 0.9; // titleH .3 + footerH .32 + only .28 left for the body
   const bands = lib.detailCardBands(cardH);
   assert.ok(bands.middleH < lib.DETAIL_MIN_MIDDLE_H, 'test setup should starve the middle band');
-  assert.ok(bands.fontScale < 1, 'fontScale should shrink below 1 when middle band is too small');
-  assert.ok(
-    bands.fontScale >= lib.DETAIL_MIN_FONT_SCALE,
-    'fontScale should not go below the floor'
-  );
+  assert.strictEqual(bands.fontScale, 1);
   // Even starved, the derived boxes must not overlap or escape the card.
   const boxes = cardBoxes(0, cardH);
   assertNoOverlap(boxes);
