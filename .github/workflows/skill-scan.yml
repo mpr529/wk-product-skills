@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - "skills/**"
+      # The scanner is a security gate, so a change to the scanner itself runs
+      # its own tests. Without this, a PR touching only the scanner skipped
+      # this workflow entirely and nothing checked it.
+      - ".github/scripts/skill-scanner/**"
+      - ".github/workflows/skill-scan.yml"
 
 permissions:
   contents: read
@@ -29,6 +34,9 @@ jobs:
 
       - name: Install dependencies
         run: pip install pyyaml
+
+      - name: Test the scanner itself
+        run: python3 -m unittest discover -s .github/scripts/skill-scanner -p "test_*.py" -v
 
       - name: Scan changed skills
         id: scan

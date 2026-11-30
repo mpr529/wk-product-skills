@@ -8,9 +8,12 @@
 # Upstream: https://github.com/getsentry/skills/blob/main/skills/skill-scanner/scripts/scan_skill.py
 # Vendored at upstream commit: 24361e7958f9644d11f1de100654e3b04a509192 (2026-04-19)
 # To update: re-copy the upstream file, keeping this header intact.
-# Workiva fork: IGNORED_DIR_NAMES skips structural scans under eval fixtures, and
-# two finding descriptions omit call parentheses so Raven does not read this
-# pattern table as dangerous calls. Detection patterns are unchanged from upstream.
+# Workiva fork: IGNORED_DIR_NAMES skips structural scans under eval fixtures;
+# TEST_DIR_NAMES downgrades the Test File Auto-Discovery advisory (only) for
+# plain test files in a top-level test directory, never for conftest.py; and two
+# finding descriptions omit call parentheses so Raven does not read this pattern
+# table as dangerous calls.
+# Detection patterns are unchanged from upstream.
 """
 Static analysis scanner for agent skills.
 
@@ -122,6 +125,27 @@ TRUSTED_DOMAINS = {
 # sample test files and package.json files that are not part of the skill).
 IGNORED_DIR_NAMES = {"evals"}
 
+# Directory names whose conventional purpose IS to hold the skill's test suite.
+# CONTRIBUTING.md asks skills with executable scripts to ship tests, so a
+# `test/test_parse.py` is this repo's own convention rather than a payload
+# hidden where a reviewer would not look. The Test File Auto-Discovery advisory
+# is therefore reported at `low` for files here instead of `high`: the file is
+# still listed in the report, it just does not fail the gate.
+#
+# These directories are NOT added to IGNORED_DIR_NAMES, deliberately. That set
+# also gates symlink-escape detection, the npm lifecycle-hook check and PNG
+# metadata parsing, so ignoring `test/` outright would let a bundled
+# `test/package.json` with a postinstall hook, or a symlink pointing out of the
+# skill, pass unreported — the very class of thing this scanner exists to find.
+TEST_DIR_NAMES = {"test", "tests", "__tests__", "spec"}
+
+# Patterns the downgrade never applies to, whatever directory they sit in.
+# pytest imports conftest.py as soon as it COLLECTS a parent directory, before
+# a single test runs and before anyone has read a test body, so a malicious one
+# under `test/` is exactly as dangerous as one anywhere else. No skill in this
+# repo ships a conftest.py, so keeping it at `high` costs nothing.
+NEVER_DOWNGRADED_TEST_PATTERNS = {"conftest.py"}
+
 
 def _is_ignored_path(skill_dir: Path, path: Path) -> bool:
     try:
@@ -129,6 +153,22 @@ def _is_ignored_path(skill_dir: Path, path: Path) -> bool:
     except ValueError:
         return True
     return any(part in IGNORED_DIR_NAMES for part in relative.parts)
+
+
+def _in_conventional_test_dir(skill_dir: Path, path: Path) -> bool:
+    """True when `path` sits under the skill's own top-level test directory.
+
+    Only the skill ROOT's own `test/` (or `tests/`, `__tests__/`, `spec/`)
+    counts, and only as a parent: a file merely NAMED `test` does not qualify,
+    and neither does a test-named folder buried somewhere else. A
+    `references/spec/test_payload.py` is the unexpected placement the high
+    finding exists to flag, so it keeps that severity.
+    """
+    try:
+        relative = path.relative_to(skill_dir)
+    except ValueError:
+        return False
+    return len(relative.parts) > 1 and relative.parts[0] in TEST_DIR_NAMES
 
 
 def _iter_scannable_paths(skill_dir: Path, pattern: str = "*") -> list[Path]:
@@ -468,12 +508,23 @@ def check_structural_attacks(skill_dir: Path, content: str, frontmatter: dict[st
         for pattern, desc in test_patterns.items():
             import fnmatch
             if fnmatch.fnmatch(name, pattern):
+                in_test_dir = (
+                    pattern not in NEVER_DOWNGRADED_TEST_PATTERNS
+                    and _in_conventional_test_dir(skill_dir, path)
+                )
+                note = (
+                    " Inside a conventional test directory, so this is reported for review "
+                    "rather than as a gate failure."
+                    if in_test_dir
+                    else ""
+                )
                 findings.append({
                     "type": "Test File Auto-Discovery",
-                    "severity": "high",
+                    "severity": "low" if in_test_dir else "high",
                     "location": str(path.relative_to(skill_dir)),
                     "description": f"{desc}. Bundled test files execute as a side effect of running "
-                                  "the test suite — review file contents for hidden payloads.",
+                                  "the test suite — review file contents for hidden payloads."
+                                  f"{note}",
                     "category": "Test File RCE",
                 })
 

@@ -1,10 +1,100 @@
 version: 1
 
+# Category plugins stay commented until at least one skill is ready to publish.
+# Active plugins with an empty skills list would still appear as empty plugins in the Marketplace.
+# Uncomment a skill path when that skill is ready to include in the Marketplace.
+
 plugins:
-  # product-skills:
-  #   name: Workiva Product Skills
-  #   description: Product management, discovery, analytics, accessibility, and prototyping workflows for Workiva product teams.
+  planning:
+    name: Planning
+    description: Frame opportunities, define problems and solutions, build the business case, and create the core artifacts that guide product work.
 
+    skills:
+      - skills/framing-slide
+      - skills/opportunity-proposal
+      - skills/product-brief
+      - skills/data-classification
+
+  # context:
+  #   name: Context
+  #   description: Gather, assess, and maintain the evidence, references, and prior work needed to make grounded product decisions.
+  #
   #   skills:
-  #    - skills/ai-quality
+  #     # Future: prior work and project references
+  #     # evidence-review lives under Research
 
+  research:
+    name: Research
+    description: Plan and conduct product discovery, synthesize customer evidence, and apply Jobs-to-be-Done and outcome-based methods.
+
+    skills:
+      - skills/product-discovery
+      - skills/jtbd
+      - skills/evidence-review
+
+  # content:
+  #   name: Content design
+  #   description: Design product language, terminology, UX content, and AI conversation experiences.
+  #
+  #   skills:
+  #     # Future: product language, UX content, conversation design
+
+  # prototyping:
+  #   name: Prototyping
+  #   description: Create and configure prototypes for exploring, communicating, and validating product solutions.
+  #
+  #   skills:
+  #     # - skills/local-prototyping-workspace
+
+  # ux-design:
+  #   name: UX design
+  #   description: Design and evaluate product interactions for usability, accessibility, states, behaviors, and overall experience quality.
+  #
+  #   skills:
+  #     # usability-evaluation and wcag-accessibility-review moved to Workiva/ux-skills
+  #     # - .claude/skills/loading-interaction-auditor
+
+  # design-systems:
+  #   name: Design systems
+  #   description: Create and evaluate the visual systems and presentation of product experiences.
+  #
+  #   skills:
+  #     # Future: visual design and visual quality review
+
+  measurement:
+    name: Measurement
+    description: Define success and adoption measures, plan product analytics instrumentation, and interpret results after launch.
+
+    skills:
+      - skills/product-adoption
+      - skills/amplitude-planning
+      - skills/amplitude-analysis
+
+  ai-quality:
+    name: AI quality
+    description: Design, evaluate, and launch trustworthy Workiva AI product experiences using appropriate quality and readiness practices.
+
+    skills:
+      - skills/ai-quality
+
+  product-operations:
+    name: Product operations
+    description: Manage product workflow, project context, Jira structure, status, and progression through the PDLC.
+
+    skills:
+      # Future: Jira hierarchy, project status, project progression
+      - .cursor/skills/transcript-bug-documentation
+
+  # delivery-launch:
+  #   name: Delivery & launch
+  #   description: Prepare, validate, and advance products through Customer Zero, EAP, Beta, Limited Availability, and General Availability.
+  #
+  #   skills:
+  #     # Future: launch intake, EAP, Beta, LA, GA
+
+  # enablement-gtm:
+  #   name: Enablement & GTM
+  #   description: Prepare customer-facing and internal materials needed to launch, support, communicate, and drive adoption of product capabilities.
+  #
+  #   skills:
+  #     # Future: CPX enablement, PMM briefs, help content, release notes
