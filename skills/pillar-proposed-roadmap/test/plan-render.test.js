@@ -16,6 +16,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 
+// The plan gutter and grid width these assertions are measured against. Kept in
+// one place so widening the lane chip (generate.js planGeometry) is a one-line
+// change here rather than a hunt through hardcoded pitches.
+const LABEL_W = 2.35;
+const GRID_W = 13.33 - 0.54 - (0.54 + LABEL_W + 0.1);
+
 const skillDir = path.join(__dirname, '..');
 const lib = require(path.join(skillDir, 'scripts', 'generate-lib.js'));
 const FIXTURE = path.join(__dirname, 'fixtures', 'pillar_data_sustainability_2026q4.json');
@@ -187,9 +193,10 @@ test('the plan slide renders four columns, with no TBD and no Earlier', { skip: 
   assert.deepStrictEqual(labels, ['Oct', 'Nov', 'Dec', 'Later']);
   assert.ok(!labels.includes('Earlier'), 'Earlier must not be rendered as a column');
   assert.ok(!labels.includes('TBD'), 'TBD must not be rendered as a column');
-  // colW = 9.80" grid / 4 columns; the pill is colW - 0.08.
-  headers.forEach((h) => assert.ok(Math.abs(h.w - (9.8 / 4 - 0.08)) < 1e-3, `pill width ${h.w}`));
-  assert.ok(Math.abs(headers[1].x - headers[0].x - 9.8 / 4) < 1e-3, 'column pitch must be 2.45"');
+  // colW = GRID_W across four columns; the pill is colW - 0.08.
+  headers.forEach((h) => assert.ok(Math.abs(h.w - (GRID_W / 4 - 0.08)) < 1e-3, `pill width ${h.w}`));
+  // SW 13.33 - MX 0.54 - gridX (MX + labelW 2.8 + 0.1) = 9.35" of grid.
+  assert.ok(Math.abs(headers[1].x - headers[0].x - GRID_W / 4) < 1e-3, 'column pitch must be 2.3375"');
 });
 
 // The plan slides are the ones carrying month header pills; detail and coverage
@@ -209,10 +216,10 @@ test('undated capabilities draw one full-width bar, not a month bar', { skip: sk
   const plan = planSlidesOf(slides);
   assert.ok(plan.length >= 1, 'expected at least one plan slide');
 
-  // The grid is 9.80" across four columns, and a dated bar is colW - 0.18 wide.
+  // The grid is GRID_W across four columns, and a dated bar is colW - 0.18 wide.
   // A spanning bar is gridW - 0.12. Count them separately.
-  const barW = 9.8 / 4 - 0.18;
-  const spanW = 9.8 - 0.12;
+  const barW = GRID_W / 4 - 0.18;
+  const spanW = GRID_W - 0.12;
   const shapes = plan.flatMap((s) => s.shapes);
   const bars = shapes.filter(
     (sh) => sh.prst === 'roundRect' && sh.w !== null && Math.abs(sh.w - barW) < 1e-3
@@ -272,7 +279,7 @@ test(
     // one, in Dec, badged GA.
     const slides = renderedSlides();
     const plan = planSlidesOf(slides);
-    const barW = 9.8 / 4 - 0.18;
+    const barW = GRID_W / 4 - 0.18;
 
     const hits = plan.flatMap((slide) =>
       slide.shapes
@@ -303,9 +310,9 @@ test(
       'the surviving bar must carry a GA badge and nothing else'
     );
 
-    // Dec is the third of four columns; the grid starts at MX + 2.35 + 0.10 = 2.99".
-    const gridX = 0.54 + 2.35 + 0.1;
-    const colIndex = Math.round((bar.x - gridX - 0.09) / (9.8 / 4));
+    // Dec is the third of four columns; the grid starts at MX + labelW + 0.10.
+    const gridX = 0.54 + LABEL_W + 0.1;
+    const colIndex = Math.round((bar.x - gridX - 0.09) / (GRID_W / 4));
     assert.strictEqual(colIndex, 2, `TPMO-675 must sit in Dec, found column ${colIndex}`);
   }
 );

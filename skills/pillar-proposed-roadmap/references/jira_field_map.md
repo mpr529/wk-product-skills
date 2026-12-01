@@ -63,7 +63,25 @@ beginning of a line and run until the next such heading.
 | C0        | `Customer Zero Date`                                                  |
 | EAP       | `customfield_39724`, then `EAP Date`, then `EAP`, then `EAP (yes/no)` |
 | Beta      | `Beta`                                                                |
+| Capability group | `Capability Group`                                             |
 | GA        | `customfield_39725`, then `GA Date`                                   |
+
+### Capability Group
+
+`h2. Capability Group` on an L2 names a set of capabilities that ship together
+("NextGen Carbon CA Climate", "Sustainability Explorer Content"). It is a short
+LABEL, not prose: `parse_jira.py` keeps its first non-empty line, stripped of
+emphasis markup, as the capability's `group`.
+
+It is **optional and sparse** — roughly half of a pillar's L2s leave it out, so a
+missing section is `group: null` and raises no warning. The roadmap draws each
+group as its own lane under the parent L1 (same swimlane colour, the L1 name as
+the chip's eyebrow), and the ungrouped remainder follows in one trailing lane
+labelled with the L1 name. An initiative whose L2s carry no group at all is drawn
+exactly as it was before groups existed.
+
+There is no Capability Group custom field; verified against
+`jira.atl.workiva.net` on 2026-12-01, this section is the only place it lives.
 
 There is no L1 scope slot and no L2 vision slot. `Amplify Overview` appears
 nowhere in this table.

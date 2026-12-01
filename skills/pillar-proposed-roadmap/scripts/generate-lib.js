@@ -482,6 +482,79 @@ function splitInitiatives(data) {
   return { layout: 'separate', owned, hosts, fallback: false };
 }
 
+// ---------- Capability groups ----------
+// An L2's `h2. Capability Group` section (parse_jira.py puts it on the
+// capability as `group`) names a set of capabilities that ship together — e.g.
+// "NextGen Carbon CA Climate". The roadmap draws each group as its OWN lane
+// under the same L1: same swimlane colour, the L1 name as the chip's eyebrow,
+// the group name as the chip's name. Consecutive same-colour lanes therefore
+// read as sub-bands inside that L1's band.
+//
+// Capabilities with no group are NOT invented into one. They follow the groups
+// in a single trailing lane that is labelled with the L1 name exactly as a
+// whole lane is today, so an initiative where nobody filled the section in
+// renders byte-for-byte as it did before groups existed. That no-change
+// property is what the regression test pins.
+// A defensive cap on a pathological Jira value, NOT a width budget: the chip
+// fits the text itself (generate.js fitTextToBox + its font step-down). 48 was
+// a width guess and it clipped a real group name that is 49 characters long
+// ("Sustainability Intelligent Projects Customer Zero") one character short of
+// whole, which the fitter would otherwise have rendered in full.
+const CAPABILITY_GROUP_MAX_CHARS = 120;
+
+function groupKeyOf(capability) {
+  const raw = capability && capability.group;
+  const text = typeof raw === 'string' ? raw.trim() : '';
+  return text || null;
+}
+
+// Groups in order of FIRST APPEARANCE among the capabilities, never alphabetical:
+// the order of `initiatives[].capabilities` is the order the TPM arranged in
+// pillar_data.json, and re-sorting here would silently override it. The
+// ungrouped lane is always last and carries `group: null`.
+function capabilityGroupLanes(capabilities) {
+  const lanes = [];
+  const byGroup = new Map();
+  const ungrouped = [];
+  (capabilities || []).forEach((capability) => {
+    const key = groupKeyOf(capability);
+    if (key === null) {
+      ungrouped.push(capability);
+      return;
+    }
+    if (!byGroup.has(key)) {
+      const lane = { group: key, capabilities: [] };
+      byGroup.set(key, lane);
+      lanes.push(lane);
+    }
+    byGroup.get(key).capabilities.push(capability);
+  });
+  if (ungrouped.length) lanes.push({ group: null, capabilities: ungrouped });
+  return lanes;
+}
+
+// The capabilities of one initiative, reordered so every group's members are
+// adjacent and in lane order. Used for the DETAIL slides, so a reader meets the
+// capabilities there in the same order the roadmap put them in.
+function capabilitiesByGroup(capabilities) {
+  return capabilityGroupLanes(capabilities).flatMap((lane) => lane.capabilities);
+}
+
+// The plan lanes one initiative contributes. `itemsFor(capability)` is the
+// caller's plan-item builder (generate.js keeps the pptxgenjs-adjacent part).
+// An initiative whose capabilities carry no group at all yields exactly ONE
+// lane, with no eyebrow — identical to the pre-groups shape.
+function planLanesForInitiative(initiative, itemsFor) {
+  const lanes = capabilityGroupLanes(initiative.capabilities);
+  const single = lanes.length === 1 && lanes[0].group === null;
+  return lanes.map((lane) => ({
+    name: single ? initiative.name : truncate(lane.group || initiative.name, CAPABILITY_GROUP_MAX_CHARS),
+    eyebrow: single || lane.group === null ? undefined : initiative.name,
+    color: initiative.color,
+    items: lane.capabilities.flatMap((capability) => itemsFor(capability)),
+  })).filter((lane) => lane.items.length > 0);
+}
+
 // The overview band's rows: one per host L1 (its name, then our L2s under it),
 // then one per pillar we deliver L3s to (planned inbound asks only).
 //
@@ -1015,7 +1088,13 @@ const PLAN_BADGE_W = PLAN_BADGE_H * PLAN_BADGE_ASPECT; // 0.384"
 // test/plan-label-fit.test.js rather than left to the constant's say-so.
 const PLAN_BADGE_FONT = 6;
 
-const PLAN_MIN_SLOT_H = 0.17; // smallest bar height still legible at ~6.5pt
+// Two lines of the minimum 6pt bar font plus the vertical pad: 2*(6*1.2)/72 +
+// 0.09. A one-line minimum (it was 0.17) packed more bars onto a slide but gave
+// every bar in a dense lane a single line, so any L2 whose summary runs past
+// ~40 characters was ellipsized. Holding two lines makes planRowLayout report
+// `fits: false` sooner, which spills to another (cont.) slide instead of
+// shrinking the bars — more slides, readable titles.
+const PLAN_MIN_SLOT_H = 0.29;
 const PLAN_MAX_SLOT_H = 0.6;
 const FIT_EPS = 1e-6;
 
@@ -1807,6 +1886,11 @@ module.exports = {
   OTHER_BAND_GAP,
   OTHER_BAND_CARD_MIN_H,
   splitInitiatives,
+  CAPABILITY_GROUP_MAX_CHARS,
+  groupKeyOf,
+  capabilityGroupLanes,
+  capabilitiesByGroup,
+  planLanesForInitiative,
   otherWorkRows,
   otherBandLayout,
   overviewPagesWithBand,

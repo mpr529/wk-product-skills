@@ -401,6 +401,17 @@ All of these are deliberate. Do not "fix" them, and do say so if a reviewer asks
   held to a uniform 0.384" x 0.16"; the legend sits in open space below the grid,
   competes with nothing, and is the one chip a reader has to decode, so it stays
   0.5" x 0.24" at 8.5pt.
+- **One L1 can own several consecutive lanes.** Each `h2. Capability Group`
+  value on an L2 (see
+  [`jira_field_map.md`](references/jira_field_map.md#capability-group)) becomes
+  its own lane under the parent L1: same swimlane colour, the L1 name as the
+  chip's eyebrow, the group name as the chip's name. Same-colour adjacent lanes
+  are therefore sub-bands of one L1's band, not four initiatives that happened to
+  collide in the palette. Capabilities with no group follow in ONE trailing lane
+  labelled with the L1 name; they are never collected into an invented "Other"
+  group. An initiative whose L2s carry no group renders as the single lane it
+  always did. Detail cards are ordered to match, and each names its group beside
+  the capability name.
 - **The swimlane palette cycles over four colours.** A pillar with five or more
   initiatives repeats one — the fifth initiative gets the first colour again.
   Colour is an identity aid within a slide, not a unique key, and the initiative
@@ -432,6 +443,11 @@ label width the neighbouring bar keeps. If labels are
 truncating more than you want, shorten the capability names in
 `pillar_data.json`, or pass a narrower `labelW` in the `buildPlan` call to
 widen the month columns.
+
+Bar labels wrap to at least two lines: `PLAN_MIN_SLOT_H` is the height two lines
+of the minimum 6pt bar font need, so a dense lane spills onto a `(cont.)` slide
+rather than squeezing every L2 name onto one ellipsized line. Do not lower it to
+pack more bars onto a slide — that is the change that made L2 titles unreadable.
 
 Deliver the grouped PPTX and the PDF, and state the counts: initiatives included,
 capabilities included, and what the coverage slide excluded — including any
@@ -543,6 +559,8 @@ Deliver the `slides_url` alongside the local PPTX and PDF, and pass on any
 - `test/test_stage1_extract.py` — asset destination and overwrite-safety tests.
 - `test/test_parse_asks.py`, `test/asks.test.js` — asks parsing, layout, coverage,
   and a rendered fit check; fixtures are real Asks-tab rows and their L3 tickets.
+- `test/capability-groups.test.js` — `h2. Capability Group` parsing and the lane
+  split, including the promise that a groupless initiative renders unchanged.
 - `test/customer-zero.test.js` — C0 placement with `show_c0` on and off, the
   no-bar reasons, and a rendered check of the key.
 - `test/other-initiatives.test.js` — L1s that only host the Pillar's L2s: the

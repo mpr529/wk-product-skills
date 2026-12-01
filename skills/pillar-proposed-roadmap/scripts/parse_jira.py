@@ -130,7 +130,31 @@ L2_SCOPE_NAMES = ["Scope"]
 EAP_NAMES = ["EAP Date", "EAP", "EAP (yes/no)"]
 GA_NAMES = ["GA Date"]
 C0_NAMES = ["Customer Zero Date"]
+# Not part of the single-narrative model above: a short LABEL, not prose. The
+# section names a set of capabilities that ship together ("NextGen Carbon CA
+# Climate"), and the deck draws each group as its own lane under the parent L1.
+# Optional by design — roughly half of a pillar's L2s leave it blank, and a
+# missing group is a trailing unlabelled lane, not a warning.
+CAPABILITY_GROUP_NAMES = ["Capability Group"]
 BETA_NAMES = ["Beta"]
+
+
+def capability_group(sections, on_placeholder=None):
+    """The L2's `h2. Capability Group` label, or None.
+
+    Collapsed to its FIRST non-empty line and stripped of Jira emphasis markup:
+    the section is a label, and a ticket that wrote a sentence under it would
+    otherwise become a lane name wider than the slide. Truncation to a drawable
+    width is the renderer's job, not this one's.
+    """
+    body = pick(sections, CAPABILITY_GROUP_NAMES, on_placeholder)
+    if not body:
+        return None
+    for line in body.splitlines():
+        text = line.strip().strip(HEADING_MARKUP).strip()
+        if text:
+            return text
+    return None
 
 
 def l1_vision(preamble, sections, on_placeholder=None):
@@ -562,6 +586,11 @@ def build_capability(issue, quarter, warnings):
         # above. There is deliberately no `vision`/`vision_raw` key here.
         "scope": None,
         "scope_raw": scope_raw,
+        # Optional grouping label; see capability_group() and
+        # generate-lib.js capabilityGroupLanes().
+        "group": capability_group(
+            sections, _placeholder_warner(warnings, key, "capability group")
+        ),
         "milestones": {
             "c0": _milestone(
                 pick(sections, C0_NAMES, _placeholder_warner(warnings, key, "c0")),

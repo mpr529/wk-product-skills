@@ -384,3 +384,17 @@ test('fitBarLabel never returns overflowing text, even in a box too small for an
   assert.strictEqual(fit.text, '');
   assert.strictEqual(fit.lines, 0);
 });
+
+// PLAN_MIN_SLOT_H is a derived figure, not a taste call: it is the height two
+// lines of the minimum bar font need. Dropping it back to one line is what used
+// to ellipsize every L2 summary past ~40 characters in a dense lane, so pin it
+// to the derivation rather than to the number.
+test('the minimum bar height holds TWO lines of the smallest bar font', () => {
+  const twoLines = (2 * (lib.BAR_LABEL_MIN_FONT * 1.2)) / 72;
+  assert.ok(
+    lib.PLAN_MIN_SLOT_H >= twoLines,
+    `PLAN_MIN_SLOT_H ${lib.PLAN_MIN_SLOT_H}" must hold two ${lib.BAR_LABEL_MIN_FONT}pt lines (${twoLines}")`
+  );
+  // And it must stay well under the maximum, or every lane would be forced tall.
+  assert.ok(lib.PLAN_MIN_SLOT_H < lib.PLAN_MAX_SLOT_H, 'min slot height must stay below the max');
+});

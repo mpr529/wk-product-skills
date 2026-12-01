@@ -181,6 +181,13 @@ function buildCover(pres, { title, subtitle, date, dark = true, variant = 1 }) {
 // initiatives. Shared by the measurement pass and the drawing pass so the two can
 // never disagree about where the grid starts and ends.
 function planGeometry(months, labelWArg) {
+  // Stays 2.35" even though a lane chip now also carries a capability group
+  // name. Widening it to 2.8" was measured on the Sustainability deck and made
+  // things WORSE overall: it bought ~0.45" of chip and took the same off every
+  // month column, which pushed five L2 bar labels into an ellipsis to rescue one
+  // group name that was still too long to fit. The chip steps its font down
+  // instead (see nameFont below), and a group name is shown whole on every
+  // detail card either way.
   const labelW = labelWArg !== undefined ? labelWArg : 2.35;
   const gridX = MX + labelW + 0.1;
   const gridW = SW - MX - gridX;
@@ -520,24 +527,36 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
     // An eyebrow is a short, upper-case line above the name: on the asks slide it
     // names the pillar that owns the lane's L1. It takes a fixed band at the top
     // of the chip and the name keeps the rest.
-    const eyebrowH = init.eyebrow ? 0.18 : 0;
+    // Letter spacing widens the eyebrow, so fit it to 80% of the chip width.
+    // A one-line band holds about 22 upper-case characters at 8.5pt. An L1 name
+    // longer than that ("Agentic Sustainability Management") used to be
+    // ellipsized on EVERY lane of the slide, so the band takes a second line
+    // rather than cut the name: no font size fixes it, because the cost is the
+    // letter spacing, not the glyphs.
+    const EYEBROW_FS = 8.5;
+    const EYEBROW_LINE_H = 0.18;
+    const eyebrowText = init.eyebrow ? String(init.eyebrow).toUpperCase() : '';
+    const eyebrowOneLine = init.eyebrow
+      ? lib.fitTextToBox(eyebrowText, nameW * 0.8, EYEBROW_LINE_H, EYEBROW_FS)
+      : '';
+    const eyebrowLines = init.eyebrow && eyebrowOneLine !== eyebrowText ? 2 : 1;
+    const eyebrowH = init.eyebrow ? EYEBROW_LINE_H * eyebrowLines : 0;
     if (init.eyebrow) {
-      // Letter spacing widens the eyebrow, so fit it to 80% of the chip width.
-      const eyebrow = lib.fitTextToBox(String(init.eyebrow).toUpperCase(), nameW * 0.8, eyebrowH, 8.5);
+      const eyebrow = lib.fitTextToBox(eyebrowText, nameW * 0.8, eyebrowH, EYEBROW_FS);
       slide.addText(eyebrow, {
         x: MX + 0.14,
         y: ry + 0.07,
         w: nameW,
         h: eyebrowH,
         fontFace: FONT,
-        fontSize: 8.5,
+        fontSize: EYEBROW_FS,
         bold: true,
         charSpacing: 1.5,
         color: textOn(initColor),
         align: 'left',
         valign: 'top',
         margin: 0,
-        wrap: false,
+        wrap: eyebrowLines > 1,
       });
     }
     const nameH = Math.max(0.2, rowH - 0.08 - eyebrowH);
@@ -548,7 +567,10 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
     const nameFitW = nameW * (init.eyebrow ? 0.9 : 0.78);
     let nameFont = 11;
     let initName = lib.fitTextToBox(init.name, nameFitW, Math.max(0.2, nameH - 0.02), nameFont);
-    while (init.eyebrow && initName !== init.name && nameFont > 9) {
+    // Down to 8pt, not 9: a capability group name ("Sustainability Intelligent
+    // Projects Customer Zero") is longer than any L1 name, and the last point of
+    // type size is what keeps it whole rather than ellipsized.
+    while (init.eyebrow && initName !== init.name && nameFont > 8) {
       nameFont -= 1;
       initName = lib.fitTextToBox(init.name, nameFitW, Math.max(0.2, nameH - 0.02), nameFont);
     }
@@ -989,7 +1011,12 @@ const milestoneLine = lib.milestoneLine;
 // to other elements (key link / status chip). These are raw Jira strings
 // (slide title, capability summary) with no inherent length limit.
 const SLIDE_TITLE_MAX_CHARS = 70;
-const CAPABILITY_NAME_MAX_CHARS = 60;
+// A defensive cap for a `wrap: false, shrinkText: true` title box, not a design
+// budget: pptxgenjs shrinks the type to fit, so the only thing this guards
+// against is a pathological Jira summary. It used to be 60, which is exactly
+// the length of several real L2 summaries ("New Publications, Revisions, and
+// Patches + Factor Revisioning") and clipped them a character short of whole.
+const CAPABILITY_NAME_MAX_CHARS = 100;
 
 
 // ---------------------------------------------------------------------------
@@ -1281,7 +1308,21 @@ function buildDetail(pres, { initiative, page }) {
           { text: hostTitle.name, options: { bold: true, fontSize: 13, color: 'FFFFFF' } },
           { text: hostTitle.host, options: { bold: false, fontSize: 10, color: C.foggy } },
         ]
-      : lib.truncate(displayName, CAPABILITY_NAME_MAX_CHARS);
+      : lib.groupKeyOf(capability)
+        ? [
+            {
+              text: lib.truncate(displayName, CAPABILITY_NAME_MAX_CHARS),
+              options: { bold: true, fontSize: 13, color: 'FFFFFF' },
+            },
+            {
+              // The capability group, in the same muted style the host-L1
+              // suffix uses, so a card says which group it belongs to without
+              // the reader going back to the roadmap.
+              text: `   ${lib.truncate(lib.groupKeyOf(capability), lib.CAPABILITY_GROUP_MAX_CHARS)}`,
+              options: { bold: false, fontSize: 10, color: C.foggy },
+            },
+          ]
+        : lib.truncate(displayName, CAPABILITY_NAME_MAX_CHARS);
     slide.addText(cardTitle, {
       x: CARD_X + 0.24,
       y: y + bands.titleY + 0.06,
@@ -1881,13 +1922,14 @@ buildPlan(deck, {
   title: `${data.pillar} — ${data.quarter}`,
   months: columns.labels,
   legend: ROADMAP_LEGEND,
-  initiatives: SPLIT.owned.map((init) => ({
-    name: init.name,
-    color: init.color,
-    items: init.capabilities.flatMap((capability) =>
+  // One lane per capability group inside each L1 (same colour, L1 name as the
+  // chip eyebrow), ungrouped capabilities last in a lane labelled with the L1
+  // name. An L1 whose L2s carry no group yields the single lane it always did.
+  initiatives: SPLIT.owned.flatMap((init) =>
+    lib.planLanesForInitiative(init, (capability) =>
       itemsForCapability(capability, columns, bounds)
-    ),
-  })),
+    )
+  ),
 });
 
 // Cross-pillar asks mirror the pillar's own slides: the asks roadmap follows the
@@ -1898,11 +1940,15 @@ if (SPLIT.hosts.length) {
     title: OTHER_TITLES.roadmap,
     months: hostColumns.labels,
     legend: ROADMAP_LEGEND,
+    // A host lane's eyebrow already carries the host L1's key, so the group
+    // cannot also take it. Group members are kept adjacent instead.
     initiatives: SPLIT.hosts.map((init) => ({
       name: init.name,
       eyebrow: init.key,
       color: init.color,
-      items: init.capabilities.flatMap((capability) => itemsForCapability(capability, hostColumns, bounds)),
+      items: lib
+        .capabilitiesByGroup(init.capabilities)
+        .flatMap((capability) => itemsForCapability(capability, hostColumns, bounds)),
     })),
   });
 }
@@ -1915,8 +1961,13 @@ buildDatesNotSet(deck, {
 });
 
 SPLIT.owned.forEach((initiative) => {
-  lib.detailSlidesFor(initiative).forEach((page) => {
-    buildDetail(deck, { initiative, page });
+  // Same order as the roadmap lanes, so a group's cards sit together.
+  const grouped = {
+    ...initiative,
+    capabilities: lib.capabilitiesByGroup(initiative.capabilities),
+  };
+  lib.detailSlidesFor(grouped).forEach((page) => {
+    buildDetail(deck, { initiative: grouped, page });
   });
 });
 if (SPLIT.hosts.length) {
