@@ -22,6 +22,8 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [evidence-review](skills/evidence-review/SKILL.md) | Run an evidence review by searching the UXR tracker spreadsheet (live via Drive MCP) and Google Drive for prior research on a problem area |
 | [amplitude-planning](skills/amplitude-planning/SKILL.md) | *(Draft)* Turn GSM and business questions into a PM-owned `ANALYTICS-PLAN.md` for Amplitude instrumentation review |
 | [amplitude-analysis](skills/amplitude-analysis/SKILL.md) | *(Draft)* Interpret Amplitude results and dashboards against an existing `ANALYTICS-PLAN.md` |
+| [pillar-proposed-roadmap](skills/pillar-proposed-roadmap/SKILL.md) | Build the proposed quarterly roadmap deck for one Pillar from live Jira TPMO data — month-column plan swimlaned by Initiative, a detail slide per Initiative, and a coverage slide |
+| [pillar-final-roadmap](skills/pillar-final-roadmap/SKILL.md) | Build the dated final roadmap for leadership after the quarterly plan review — L1/L2 milestones on exact dates, GTM Solutions, cross-pillar asks, and what changed since the plan |
 | [sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md) *(meta)* | One-command install: copy **all** skills to `~/.cursor/skills` and `~/.claude/skills` for Cursor **and** Claude Code (see How to use) |
 
 ---
