@@ -906,6 +906,11 @@ def main(argv):
     with open(argv[1], encoding="utf-8") as handle:
         raw = json.load(handle)
     data = build_pillar_data(raw)
+    # Solutions, Capability Group and tentative dates for the roadmap rows.
+    # Imported here: roadmap_enrich imports this module.
+    import roadmap_enrich
+
+    roadmap_enrich.enrich(data, roadmap_enrich.raw_issues(raw), warn=data["warnings"].append)
     with open(argv[2], "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=2, ensure_ascii=False)
     excluded = data["excluded"]
@@ -963,6 +968,20 @@ def main(argv):
                 data["other_initiatives"]
                 or "not chosen — ask the user (SKILL.md Step 2); the deck defaults to separate",
             ),
+            file=sys.stderr,
+        )
+    caps = [cap for init in data["initiatives"] for cap in init["capabilities"]]
+    if data["labels_unfetched"]:
+        print(
+            "solutions: labels were not fetched for %s — re-fetch with `labels` (SKILL.md Step 1) "
+            "or the roadmap draws no Solution pills" % ", ".join(data["labels_unfetched"]),
+            file=sys.stderr,
+        )
+    else:
+        untagged = [cap["key"] for cap in caps if not cap["solutions"]]
+        print(
+            "solutions: %d of %d capabilities tagged%s"
+            % (len(caps) - len(untagged), len(caps), "; untagged: " + ", ".join(untagged) if untagged else ""),
             file=sys.stderr,
         )
     for warning in data["warnings"]:

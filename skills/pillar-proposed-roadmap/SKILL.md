@@ -3,8 +3,9 @@ name: pillar-proposed-roadmap
 description: >-
   Build a Workiva-branded proposed quarterly roadmap deck for one Pillar from
   live Jira TPMO data — the working draft a pillar takes INTO its quarterly
-  review: an initiative overview slide, a month-column plan slide swimlaned by
-  L1 Initiative, plus a detail slide per Initiative with each L2 Capability's
+  review: an initiative overview slide, a dated roadmap laned by L1 Initiative
+  (each L2 with its Solutions and C0/EAP/GA on exact dates, drawn as the final
+  roadmap draws it), plus a detail slide per Initiative with each L2 Capability's
   scope, C0/EAP/Beta/GA dates, and brief/demo/prototype links, plus optional
   cross-pillar asks (L3 work committed to other pillars' L2s). Delivers a PPTX,
   or imports it into Google Slides on request. Triggers: proposed roadmap,
@@ -12,7 +13,7 @@ description: >-
   the pillar plan, Q4 pillar plan slides, initiative and capability plan deck,
   pillar plan in Google Slides, cross-pillar dependencies. This is the deck a
   pillar takes INTO the review, not the dated roadmap that goes to leadership
-  after it (a separate pillar-final-roadmap skill, landing in its own PR).
+  after it (the pillar-final-roadmap skill).
 ---
 
 # Pillar Proposed Roadmap
@@ -189,7 +190,9 @@ not switch unless the user says the label is on the Capabilities (Epics).
 For each Initiative read `summary, status, description, issuelinks, labels`. Capabilities
 are the `inwardIssue` entries on `issuelinks` where `type.name == "Contents"`.
 Batch-fetch every capability with `summary, status, description, issuetype,
-customfield_39724, customfield_39725`.
+labels, customfield_39724, customfield_39725`. `labels` carries the `solution-*`
+tags the roadmap draws as Solution pills; fetched without it, the parse report
+says so and the roadmap has no pills.
 
 `issuetype` is carried through so `parse_jira.py` can warn when a `Contents`
 link points at something that is not an Epic. It keeps the issue either way, so
@@ -258,7 +261,11 @@ python3 scripts/parse_jira.py jira_raw.json pillar_data.json
 ```
 
 Read the parse report on stderr. Every `warning:` line is a Jira data problem worth
-mentioning to the user — do not silently ignore them.
+mentioning to the user — do not silently ignore them. The `solutions:` line
+names the L2s with no `solution-*` label; pass them on, since their owners tag
+them in the Initiative Dashboard (Platform when the work serves most Solutions).
+The parse also reads each L2's Capability Group and loosely written dates
+(`scripts/roadmap_enrich.py`, shared with pillar-final-roadmap).
 
 When the report prints `other initiatives: N L1s are not the pillar's own …
 Layout: not chosen`, ask the user how to show them (Inputs: separate or inline),
@@ -339,25 +346,21 @@ If `soffice` or `pdftoppm` is missing, say so. Do not claim the deck was visuall
 verified — verify structurally instead and tell the user the visual pass was
 skipped.
 
-Inspect every page. Confirm: no clipped or overflowing text; EAP/GA badges sit in
-the right month column; the columns are the quarter's three months, plus `Later`
-only when something is genuinely dated after the quarter (there is no `TBD` column
-and no `Earlier` column). A capability with no in-quarter date still draws one
-bar across every column: `TBD` when it has no EAP or GA date (no C0, EAP or GA
-date with `show_c0`), `Prior` when every
-date it has is before the quarter. Undated capabilities are also listed on the
-**Dates not set** slide. Every EAP/GA badge ON A BAR
-is the same size, while the legend key is deliberately larger;
+Inspect every page. Confirm: no clipped or overflowing text; the roadmap's
+columns are the quarter's three months and `Later`; every marker sits in the
+month of its date; each L2 row shows its whole name, its key and its Solution
+pills; a row with no marker carries a note (`Before <quarter>: …` or `Dates
+not set`); the undated ones are also listed on the **Dates not set** slide;
 link chips appear wherever `pillar_data.json` has a link; the coverage slide's
 exclusion counts match the parse report. **Capabilities with no plan bar** stays
-empty, because those capabilities now have a spanning bar.
+empty.
 
 With L2s under other L1s in the `separate` layout: no host L1 has an overview
 card, a lane on the Pillar's roadmap, or a detail slide of its own. The overview
 ends with the **Also delivering outside our initiatives** band, or carries it on a
 `(cont.)` page when the cards fill the first. The **our L2s under other
-initiatives** roadmap has a lane per host L1 headed by its key, and the shared
-detail section names each card's host.
+initiatives** roadmap has an `UNDER` lane per host L1 headed by its name and key,
+and the shared detail section names each card's host.
 
 With asks: the **supporting other pillars** slide has a lane per asking L1 headed
 by its pillar, a bar per asking L2 badged with its L3 count, or `No L3` when its
@@ -367,46 +370,29 @@ problem; our own plan slides
 carry no ask lanes; the **Cross-pillar dependencies** rows stay one line; and the
 coverage ask blocks match the `parse_asks.py` report.
 
-### Plan-slide behaviours that look like bugs but are not
+### Roadmap behaviours that look like bugs but are not
 
-All of these are deliberate. Do not "fix" them, and do say so if a reviewer asks.
+All of these are deliberate, and pillar-final-roadmap's roadmap behaves the same
+way. Do not "fix" them, and do say so if a reviewer asks.
 
-- **GA only when EAP and GA share a month column.** When a capability's EAP and
-  GA fall in the same column, the plan draws a single `GA` badge and no `EAP`
-  badge — two badges in one cell would overlap, and GA is the date stakeholders
-  read. The EAP date is not lost: the detail slide for that capability still
-  lists C0 / EAP / Beta / GA in full. When the two land in different columns,
-  both badges are drawn and stay on the same row.
-  **`Later` is the exception:** that column spans everything after the quarter,
-  so its badge answers "what is the next major milestone?" rather than "what is
-  the biggest one eventually?". When both land in `Later` and EAP genuinely
-  precedes GA, the bar is badged `EAP`. An EAP and GA on the same date have no
-  "next", so GA still wins there.
-- **An undated capability draws one bar across every month column, badged `TBD`.**
-  It does not invent a month, it does not get a `TBD` column, and it does not sit
-  in `Later`. The same capability is listed on the **Dates not set** slide, grouped
-  under its initiative, and it keeps its detail card with EAP and GA shown as `—`.
-- **There is no `Earlier` column.** A pre-quarter EAP with an in-quarter GA still
-  renders ONE bar, badged `GA`, in its GA month. The pre-quarter date stays on the
-  detail card. When every date a capability has precedes the quarter, it draws one
-  bar across every column, badged `Prior`, so the swimlane is not empty and the
-  bar does not claim a month.
-- **C0 yields to EAP or GA in a shared month** (with `show_c0`). A C0 in a
-  month that already holds EAP or GA draws no badge there: the later milestone
-  supersedes it, as GA supersedes EAP, so a bar never carries two chips. The C0
-  date stays on the detail card. A C0 in a month of its own gets its own bar,
-  on the same row as the capability's other bars.
-- **The legend key is bigger than the badges on the bars.** That is deliberate,
-  not a leftover. A bar chip competes with that bar's label for width, so it is
-  held to a uniform 0.384" x 0.16"; the legend sits in open space below the grid,
-  competes with nothing, and is the one chip a reader has to decode, so it stays
-  0.5" x 0.24" at 8.5pt.
-- **The swimlane palette cycles over four colours.** A pillar with five or more
-  initiatives repeats one — the fifth initiative gets the first colour again.
-  Colour is an identity aid within a slide, not a unique key, and the initiative
-  label chip always names the initiative. If a repeat is confusing in a specific
-  deck, reorder the initiatives (each one's `color` index travels with it in
-  `pillar_data.json`) rather than changing the palette.
+- **Dates before the quarter are not drawn.** They are history: a pre-quarter
+  EAP with an in-quarter GA shows only the GA marker. When every date a row has
+  is before the quarter, its timeline says `Before <quarter>: EAP Oct 23 '26`.
+  All dates stay on the detail card.
+- **An undated row has no marker.** Its timeline says `Dates not set`, it is
+  listed on the **Dates not set** slide, and it keeps its detail card.
+- **A dashed marker with `?` is tentative.** The Jira heading names a date the
+  parse cannot commit to (`12/15/26`, `Dec 15 (tentative)`). Fix the heading in
+  Jira to make it firm; do not edit the data file.
+- **`Later` is one column for everything after the quarter.** It shows the next
+  milestone after the quarter, labelled with its month (and year when it is not
+  the quarter's year).
+- **No Jira status on the rows.** Leadership found it too busy; the markers say
+  where the work stands and the detail cards carry the status.
+- **Pills shorten long Solution names and fold the rest into `+N`.** The speaker
+  notes list every row's Solutions and Capability Group in full.
+- **The cross-pillar asks slide still uses swimlane bars.** It shows each
+  asking L2 badged with its L3 count, which the dated rows have no form for.
 
 The deck may contain more than one plan, detail, and coverage slide. Each spills
 onto a `(cont.)` slide rather than drawing past the slide edge. A dense initiative
@@ -423,15 +409,10 @@ removed the `Amplify Overview` section. Narrative text is rendered at **11pt** o
 detail slides and **12pt** on the overview; overflow uses continuation slides rather
 than ellipsis truncation.
 
-Plan bar labels are fitted per bar: the font drops as far as 6pt and the
-milestone badge moves above the label to free up width before the label is
-truncated with an ellipsis. Nothing is drawn outside its bar. The EAP/GA badge
-itself is a fixed 0.16" x 0.384" on every bar and in the legend — it does not
-scale with the bar's font, so one bar's badge never dwarfs another's or steals
-label width the neighbouring bar keeps. If labels are
-truncating more than you want, shorten the capability names in
-`pillar_data.json`, or pass a narrower `labelW` in the `buildPlan` call to
-widen the month columns.
+Roadmap L2 names wrap at the full label width and their rows grow, so a name is
+never cut short. The cross-pillar asks slide's bar labels are fitted per bar
+instead: the font drops as far as 6pt and the badge moves above the label before
+the label is truncated with an ellipsis.
 
 Deliver the grouped PPTX and the PDF, and state the counts: initiatives included,
 capabilities included, and what the coverage slide excluded — including any
@@ -510,7 +491,16 @@ Deliver the `slides_url` alongside the local PPTX and PDF, and pass on any
   colour follows the initiative if the list is reordered; the row index is used
   only when `color` is absent. `generate.js` also cross-checks the top-level
   `months` against the quarter and fails loud if the two disagree.
-- `scripts/group.js` — groups each plan item's shapes.
+- `scripts/group.js` — groups each bar's shapes on the cross-pillar asks slide.
+- `scripts/roadmap-render.js` — draws the dated roadmap slides, for this deck
+  (three months and Later) and for pillar-final-roadmap (four months and Later).
+- `scripts/roadmap-lib.js` — the roadmap's pure layout logic: month window,
+  marker placement, Solution pills, Capability Group runs, pagination.
+- `scripts/roadmap_enrich.py` — adds each L2's Solutions (from `solution-*`
+  labels), Capability Group and tentative dates; `parse_jira.py` runs it, and
+  pillar-final-roadmap's `build_roadmap.py` imports it.
+- `scripts/solutions_catalog.json` — copy of the Initiative Dashboard's Solutions
+  catalog; refresh it as pillar-final-roadmap's reference.md#solutions says.
 - `scripts/parse_asks.py` — Asks tab (+ Jira lookup) → `asks` block in
   `pillar_data.json`. Lanes, columns, layout and coverage rules for asks are in
   `generate-lib.js` (`askLanes`, `askColumns`, `planDependencyPages`, …).

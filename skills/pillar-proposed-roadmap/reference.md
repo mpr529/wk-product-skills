@@ -21,16 +21,19 @@ into a presentable deck is manual. This skill reads Jira and produces the deck.
    together. It lets a presenter cover why each initiative exists before the
    audience sees the delivery grid. Spills onto a `(cont.)` slide rather than
    crushing cards below a readable height.
-3. A quarterly plan slide: swimlane per Initiative, one column per month of the
-   quarter, plus a `Later` column when work is genuinely dated after the quarter.
-   There is no `TBD` column and no `Earlier` column. A capability with a
-   pre-quarter EAP and an in-quarter GA renders one bar, badged `GA`, in its GA
-   month. A capability with no EAP or GA date draws one bar across every column,
-   badged `TBD`, and is listed on a **Dates not set** slide. A capability whose
-   every date precedes the quarter draws one bar across every column, badged
-   `Prior`. Neither spanning bar claims a month or creates a `Later` column.
-   Both keep their detail cards. Spills onto a `(cont.)` plan slide when the
-   swimlanes cannot all fit at a legible bar height.
+3. A quarterly roadmap slide, drawn the way pillar-final-roadmap draws its
+   roadmap (`scripts/roadmap-render.js`, shared by both skills): a lane per
+   Initiative headed by its name, key and Solutions rollup, then one row per L2
+   with its full name (wrapped, never cut short), a small key link, its Solution
+   pills and Capability Group spine. Columns are the quarter's three months and
+   `Later`. C0 (with `show_c0`), EAP and GA markers sit on their exact dates;
+   a date the Jira heading hedges or gives loosely ("12/15/26") is a dashed
+   marker with `?`. Dates before the quarter are not drawn, so a pre-quarter
+   EAP with an in-quarter GA shows one GA marker. A row with nothing to draw
+   says why in its timeline: `Before 2027 Q1: EAP Oct 23 '26`, or `Dates not
+   set` (those are also listed on a **Dates not set** slide). Every row keeps
+   its detail card. Spills onto a `(cont.)` slide, balanced at lane boundaries.
+   Jira status is not on the roadmap rows; it is on the detail cards.
 4. One detail slide per Initiative (spilling to `(cont.)`): the Initiative's
    Vision — its single narrative — then capability cards, each showing its
    single narrative (Scope), C0/EAP/Beta/GA dates, and Brief / Demo / Prototype

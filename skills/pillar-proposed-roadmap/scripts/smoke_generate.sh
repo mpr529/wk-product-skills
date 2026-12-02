@@ -46,11 +46,11 @@ SHAPE_GROUPS="$(
   unzip -p "${SMOKE_ROOT}/pillar_plan_grouped.pptx" 'ppt/slides/slide*.xml' |
     awk '{ count += gsub(/<p:grpSp>/, "") } END { print count + 0 }'
 )"
-# 8 slides: cover, initiative overview, plan, Dates not set, three
+# 8 slides: cover, initiative overview, roadmap, Dates not set, three
 # initiative-detail slides, coverage.
-# 7 shape groups: one per plan BAR. TPMO-1107 has no EAP or GA date and draws one
-# spanning bar. Of the other five, TPMO-403 splits its EAP/GA pair across two
-# columns. 5 - 1 + 1 + 1 = 7.
+# 0 shape groups: the roadmap draws rows and markers (roadmap-render.js), not the
+# old grouped bars. group.js still groups the bars on the cross-pillar asks slide,
+# and the example data has no asks.
 test "${SLIDES}" -eq 8
-test "${SHAPE_GROUPS}" -eq 7
+test "${SHAPE_GROUPS}" -eq 0
 echo "smoke_generate: OK (${SLIDES} slides, ${SHAPE_GROUPS} groups)"

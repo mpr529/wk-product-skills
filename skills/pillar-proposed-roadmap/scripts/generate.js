@@ -1,6 +1,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
 const lib = require('./generate-lib.js');
+const { createRoadmap } = require('./roadmap-render.js');
 
 let pptxgen;
 try {
@@ -375,13 +376,6 @@ const PLAN_LEGEND = {
     { c: C.plasticCheese, t: 'Dates not set', swatch: 'TBD', tw: 1.3 },
     { c: 'D6D6D6', t: 'Before this quarter', swatch: 'Prior', tw: 1.55 },
   ],
-};
-
-// With Customer Zero on the plan (`show_c0`), C0 leads the key: it is the first
-// step of delivery.
-const PLAN_LEGEND_C0 = {
-  status: PLAN_LEGEND.status,
-  badges: [{ c: C.foggy, t: 'Customer Zero', swatch: 'C0', tw: 1.4 }, ...PLAN_LEGEND.badges],
 };
 
 function buildPlan(pres, { title, months, initiatives, labelW: labelWArg, legend }) {
@@ -1560,15 +1554,6 @@ const SPLIT = lib.splitInitiatives(data);
 // any capability has a C0 date). Off, the plan places EAP and GA only; C0 still
 // shows on the detail cards either way.
 const PLAN_OPTS = { c0: data.show_c0 === true };
-const HAS_C0 =
-  PLAN_OPTS.c0 &&
-  data.initiatives.some((init) => init.capabilities.some((c) => ((c.milestones || {}).c0 || {}).date));
-const ROADMAP_LEGEND = HAS_C0 ? PLAN_LEGEND_C0 : PLAN_LEGEND;
-// Each roadmap resolves its own columns, so a host L2 dated after the quarter
-// does not add an empty Later column to the pillar's roadmap.
-const columns = lib.resolveColumns(SPLIT.owned, bounds, PLAN_OPTS);
-const hostColumns = SPLIT.hosts.length ? lib.resolveColumns(SPLIT.hosts, bounds, PLAN_OPTS) : null;
-
 buildCover(deck, {
   title: `${data.pillar} Proposed Roadmap`,
   subtitle: data.quarter,
@@ -1576,44 +1561,6 @@ buildCover(deck, {
   dark: true,
   variant: 1,
 });
-
-// A capability planItemsFor leaves barless still appears on the chart: one bar
-// across every column. No in-quarter date is badged TBD. Dates that all fall
-// before the quarter are badged Prior, which is not a month claim.
-function itemsForCapability(capability, columns, bounds) {
-  const dated = lib.planItemsFor(capability, columns, bounds, PLAN_OPTS).map((item) => ({
-    label: item.label,
-    status: item.status,
-    row: item.row,
-    deliveryMonth: item.column,
-    milestones: item.milestones.map((m) => ({ month: m.column, kind: m.kind })),
-  }));
-  if (dated.length) return dated;
-  const reason = lib.noBarReason(capability, bounds, PLAN_OPTS);
-  if (reason === lib.noDateReason(PLAN_OPTS)) {
-    return [
-      {
-        label: capability.name,
-        status: capability.status,
-        spanAll: true,
-        deliveryMonth: 0,
-        milestones: [{ month: 0, kind: 'TBD' }],
-      },
-    ];
-  }
-  if (reason) {
-    return [
-      {
-        label: capability.name,
-        status: capability.status,
-        spanAll: true,
-        deliveryMonth: 0,
-        milestones: [{ month: 0, kind: 'Prior' }],
-      },
-    ];
-  }
-  return [];
-}
 
 // Capabilities whose dates are not set, grouped under their initiative.
 function buildDatesNotSet(pres, { rows, initiatives }) {
@@ -1666,7 +1613,7 @@ function buildDatesNotSet(pres, { rows, initiatives }) {
       valign: 'middle',
     });
     slide.addText(
-      `These capabilities are on the plan chart as a bar across every column. ${
+      `These capabilities are on the roadmap with no markers yet. ${
         PLAN_OPTS.c0 ? 'C0, EAP and GA are' : 'EAP and GA are'
       } not set yet.`,
       {
@@ -1877,34 +1824,57 @@ const OVERVIEW_TITLE = `${data.pillar} — Initiatives`;
   : lib.overviewPagesForVisions(SPLIT.owned, OVERVIEW_TITLE)
 ).forEach((page) => buildOverview(deck, { page }));
 
-buildPlan(deck, {
-  title: `${data.pillar} — ${data.quarter}`,
-  months: columns.labels,
-  legend: ROADMAP_LEGEND,
-  initiatives: SPLIT.owned.map((init) => ({
-    name: init.name,
-    color: init.color,
-    items: init.capabilities.flatMap((capability) =>
-      itemsForCapability(capability, columns, bounds)
-    ),
-  })),
+// The pillar's roadmap is drawn the way pillar-final-roadmap draws it
+// (roadmap-render.js): the quarter's three months plus Later, one row per L2 with
+// its full name, key, Solution pills and C0/EAP/GA markers on their exact dates.
+function roadmapSlide(title) {
+  const slide = newSlide(deck);
+  slide.background = { color: C.darkMatter };
+  addChrome(slide, true, false);
+  slide.addText(lib.truncate(title, SLIDE_TITLE_MAX_CHARS), {
+    x: MX, y: CONTENT_PAD, w: SW - 2 * MX, h: TITLE_H, fontFace: FONT, fontSize: 28, bold: true,
+    color: 'FFFFFF', align: 'left', valign: 'middle', margin: 0, wrap: false,
+  });
+  return slide;
+}
+const ROADMAP = createRoadmap({
+  deck,
+  darkSlide: roadmapSlide,
+  quarter: data.quarter,
+  today: data.generated || new Date().toISOString().slice(0, 10),
+  catalog: data.solution_catalog,
+  C,
+  laneColor: A4label,
+  font: FONT,
+  geometry: { SW, MX, CONTENT_PAD, TITLE_H },
+  months: 3,
+  showC0: PLAN_OPTS.c0,
+  describeUndated: true,
 });
+const TAGGED = Object.keys((data.solution_catalog || {}).solutions || {}).length > 0;
+const ROADMAP_NOTES =
+  `Markers sit on their Jira dates: ${PLAN_OPTS.c0 ? 'C0 from the description, ' : ''}EAP/GA from the date fields. ` +
+  'A dashed marker with "?" is a date the Jira heading names but does not commit to. ' +
+  'A row with no markers says why: its dates are all before the quarter, or none are set (see Dates not set).' +
+  (TAGGED
+    ? ' Pills are the GTM Solutions each capability drives toward (its solution-* Jira labels, set in the Initiative Dashboard), coloured by Solution Group; dashed pills on a lane roll them up for the L1.'
+    : '');
+
+ROADMAP.roadmapSlides(
+  `${data.pillar} — ${data.quarter}`,
+  SPLIT.owned.map((init) => ROADMAP.capabilityLane(init)),
+  { notes: ROADMAP_NOTES }
+);
 
 // Cross-pillar asks mirror the pillar's own slides: the asks roadmap follows the
 // pillar's roadmap slides, and the dependencies detail follows the L1 detail slides.
 const OTHER_TITLES = lib.otherInitiativeTitles(data.pillar, data.quarter);
 if (SPLIT.hosts.length) {
-  buildPlan(deck, {
-    title: OTHER_TITLES.roadmap,
-    months: hostColumns.labels,
-    legend: ROADMAP_LEGEND,
-    initiatives: SPLIT.hosts.map((init) => ({
-      name: init.name,
-      eyebrow: init.key,
-      color: init.color,
-      items: init.capabilities.flatMap((capability) => itemsForCapability(capability, hostColumns, bounds)),
-    })),
-  });
+  ROADMAP.roadmapSlides(
+    OTHER_TITLES.roadmap,
+    SPLIT.hosts.map((init) => ROADMAP.capabilityLane(init, { eyebrow: 'UNDER', color: C.lavender })),
+    { notes: `${ROADMAP_NOTES} Lanes marked UNDER are our L2s that sit under another team’s L1.` }
+  );
 }
 if (HAS_ASKS) buildAskPlan(deck);
 

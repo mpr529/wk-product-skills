@@ -98,7 +98,7 @@ drawn.
   Platform is mixed with specific Solutions.
 - **Platform pill:** grey, on the row and in the lane rollup like any Solution,
   but never in the group key. Platform is not a Bookings Category, so the
-  scripts add it to the catalog copy (`PLATFORM` in `build_roadmap.py`).
+  scripts add it to the catalog copy (`PLATFORM` in pillar-proposed-roadmap's `roadmap_enrich.py`).
 - **No Solutions:** no pills, and a Step 4 warning that names the L2, for the
   user to sort (SKILL.md Step 4). Fetched without `labels` gets its own
   warning: re-fetch rather than report it untagged. With nothing tagged, the
@@ -106,14 +106,14 @@ drawn.
 - **Unknown labels:** a `solution-*` label that is not in the catalog is not
   drawn, and Step 4 warns.
 
-`scripts/solutions_catalog.json` is a copy of the dashboard's catalog
+`pillar-proposed-roadmap/scripts/solutions_catalog.json` is a copy of the dashboard's catalog, shared by both roadmap decks
 (`apps/initiative-dashboard/src/solutions-catalog.js` in
 `Workiva/tpm-utility-apps`): Salesforce Bookings Categories by Solution Group
 (tpm-utility-apps#735), generated from Salesforce Product2 and Solution Hub data.
 Its `aliases` map labels from the older, finer list (`solution-sec-reporting`)
 to the category that covers them (SEC/SEDAR), as the dashboard does. When Step 4 keeps
 reporting unknown labels, refresh the copy in a wk-product-skills checkout and
-open a PR (never during a deck run), with `SK` set to this skill's folder there:
+open a PR (never during a deck run), with `SK` set to the `skills/pillar-proposed-roadmap` folder there:
 
 ```bash
 node --input-type=module -e "
@@ -141,9 +141,10 @@ a run is inset. The tone is one of 8, picked from the group name the way the
 dashboard picks it, so a group has the same colour in both. A **CAPABILITY
 GROUPS** key under the legend names each group on that slide, and the speaker
 notes list every row's group, so the colour is never the only signal. Nothing is
-drawn when no L2 has a group. `build_roadmap.py` reads the group
+drawn when no L2 has a group. `roadmap_enrich.py` reads the group
 (`capability_group`) into each capability's `group`; `roadmap-lib.js` does the
-clustering, runs and tones.
+clustering, runs and tones. Both live in pillar-proposed-roadmap/scripts, with
+`roadmap-render.js`, so the proposed deck draws its roadmap the same way.
 
 ## Notes file
 
@@ -252,7 +253,7 @@ changes, change it here too.
 | No Solution pills anywhere | Capabilities fetched without `labels` | Re-fetch with `labels` (Step 1) |
 | Some L2s have no pills | Not tagged yet (Step 4 names them) | Ask the user which each is (Platform, or the one or two it is built for); its owner sets it in the Initiative Dashboard drawer |
 | Step 4 says an L2 is tagged with four or more Solutions | Its owner ticked widely to mean "all" | If it serves all or most Solutions, the owner picks Platform instead; otherwise keeps the one or two it is built for |
-| Step 4 warns about an unknown `solution-*` label | The catalog copy is older than the dashboard's | Refresh `scripts/solutions_catalog.json` ([Solutions](#solutions)) |
+| Step 4 warns about an unknown `solution-*` label | The catalog copy is older than the dashboard's | Refresh `pillar-proposed-roadmap/scripts/solutions_catalog.json` ([Solutions](#solutions)) |
 | Every L2 listed as an ADDED candidate | Plan snapshot from another pillar or quarter, or `--since` set too early | Use the plan run's own snapshot, and the date the plan was reviewed |
 | No ask changes, only "(today)" asks | No `--plan-asks` | Use the quarter's copy in `asks_baselines.json`, or ask for a Version history copy (Inputs) |
 | The baseline copy can't be read | It isn't shared with Workiva, or was moved or deleted | Ask its owner to share it as Viewer; otherwise ask the user for a fresh copy ([Asks baselines](#asks-baselines)) |

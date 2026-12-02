@@ -85,7 +85,7 @@ function datesNotSetSlides() {
   // Identify the slide by its subtitle, not by its title: "Dates not set" is
   // also a legend entry on every plan slide.
   cached = slides.filter((shapes) =>
-    shapes.some((s) => s.text.startsWith('These capabilities are on the plan chart'))
+    shapes.some((s) => s.text.startsWith('These capabilities are on the roadmap'))
   );
   return cached;
 }
@@ -130,7 +130,7 @@ test('no dates-not-set shape runs past the card band', { skip: skipReason }, () 
       if (shape.y === null || shape.h === null) return;
       // The slide title sits above the band; cards and their text sit inside it.
       if (shape.text.startsWith('Dates not set')) return;
-      if (shape.text.startsWith('These capabilities are on the plan chart')) return;
+      if (shape.text.startsWith('These capabilities are on the roadmap')) return;
       assert.ok(
         shape.y + shape.h <= CARD_BOTTOM + 0.01,
         `slide ${index + 1}: "${shape.text.slice(0, 40)}" ends at ${(shape.y + shape.h).toFixed(

@@ -255,7 +255,7 @@ test('rendered: separate layout moves the host L1 off our slides and keeps every
   });
 });
 
-test('rendered: a host L2 dated after the quarter adds Later to the host roadmap only', { skip: renderSkip() }, () => {
+test('rendered: a host L2 dated after the quarter is marked in Later on the host roadmap only', { skip: renderSkip() }, () => {
   const { data, host } = fixtureWithHosts('separate');
   // Nothing of ours after the quarter; one host L2 GA next year.
   data.initiatives.forEach((i) => i.capabilities.forEach((c) => {
@@ -265,9 +265,10 @@ test('rendered: a host L2 dated after the quarter adds Later to the host roadmap
   }));
   host.capabilities[0].milestones = { ...host.capabilities[0].milestones, ga: { date: '2027-03-01', display: 'Mar 1, 2027', precision: 'day' } };
   const slides = render(data);
-  const hasLater = (title) => /<a:t>Later<\/a:t>/.test(slides.find((xml) => titleOf(xml) === title) || '');
-  assert.strictEqual(hasLater(`${data.pillar} — ${data.quarter}`), false);
-  assert.strictEqual(hasLater(lib.otherInitiativeTitles(data.pillar, data.quarter).roadmap), true);
+  // A Later marker names its month and, outside the quarter's year, the year.
+  const laterMarker = (title) => /<a:t>GA Mar &apos;27<\/a:t>/.test(slides.find((xml) => titleOf(xml) === title) || '');
+  assert.strictEqual(laterMarker(`${data.pillar} — ${data.quarter}`), false);
+  assert.strictEqual(laterMarker(lib.otherInitiativeTitles(data.pillar, data.quarter).roadmap), true);
 });
 
 test('rendered: inline layout draws the host L1 as one of ours, as before', { skip: renderSkip() }, () => {

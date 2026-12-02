@@ -122,7 +122,7 @@ function roadmapXml(showC0) {
 test('rendered: Customer Zero leads the key and badges a bar only when show_c0 is on', { skip: renderSkip() }, () => {
   const on = roadmapXml(true);
   assert.match(on, /<a:t>Customer Zero<\/a:t>/);
-  assert.ok(on.indexOf('<a:t>Customer Zero</a:t>') < on.indexOf('<a:t>Early Access</a:t>'), 'C0 first in the key');
+  assert.ok(on.indexOf('<a:t>Customer Zero</a:t>') < on.indexOf('<a:t>Early access</a:t>'), 'C0 first in the key');
   assert.ok((on.match(/<a:t>C0<\/a:t>/g) || []).length >= 2, 'a C0 bar badge plus the key swatch');
   const off = roadmapXml(false);
   assert.doesNotMatch(off, /Customer Zero/);
