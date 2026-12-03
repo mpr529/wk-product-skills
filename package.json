@@ -1,15 +1,15 @@
 {
-  "name": "@workiva/wk-product-skills",
-  "version": "0.4.0",
-  "description": "Workiva product-domain agent skills distributed through the Workiva AI Marketplace.",
-  "scripts": {
-    "validate:skills": "find . -name 'SKILL.md' -not -path '*/node_modules/*' -exec dirname {} \\; | xargs -I{} pnpm exec skills-ref validate {}"
-  },
-  "devDependencies": {
-    "skills-ref": "0.1.5"
-  },
-  "engines": {
-    "node": "^24.0.0"
-  },
-  "packageManager": "pnpm@11.27.1"
+    "name": "@workiva/wk-product-skills",
+    "version": "0.4.0",
+    "description": "Workiva product-domain agent skills distributed through the Workiva AI Marketplace.",
+    "scripts": {
+        "validate:skills": "find . -name 'SKILL.md' -not -path '*/node_modules/*' -exec dirname {} \\; | xargs -I{} pnpm exec skills-ref validate {}"
+    },
+    "devDependencies": {
+        "skills-ref": "0.1.5"
+    },
+    "engines": {
+        "node": "^24.0.0"
+    },
+    "packageManager": "pnpm@11.27.1"
 }

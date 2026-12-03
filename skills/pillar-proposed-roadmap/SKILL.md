@@ -605,6 +605,12 @@ The full symptom → cause → fix table is in
 
 ## Related Skills
 
+- **[pillar-final-roadmap](../pillar-final-roadmap/SKILL.md)** — the dated,
+  high-level roadmap for leadership after the review (exact milestone dates,
+  the GTM Solutions each L2 drives toward, what changed since the plan). Any ask
+  for "the final roadmap", "the final deck" or "the final plan" is that skill —
+  this one builds only the proposed roadmap a pillar takes into the review.
+
 - **[framing-slide](../framing-slide/SKILL.md)** — single-slide framing of a
   problem; use it when one slide, not a quarterly deck, is what is wanted.
 - **[product-brief](../product-brief/SKILL.md)** — the brief behind a

@@ -1,0 +1,129 @@
+{
+ "_comment": "Copy of the Initiative Dashboard Solutions catalog (Workiva/tpm-utility-apps apps/initiative-dashboard/src/solutions-catalog.js). Refresh it with the command in reference.md#solutions; do not edit by hand.",
+ "source": {
+  "salesforceCommit": "b8f0c1b661c7ee16260f0058d0044cdb4a817f09",
+  "solutionDataCommit": "177aac1fbd3004787cbf84bfa90091a19273336f"
+ },
+ "groups": [
+  "Financial Reporting",
+  "GRC",
+  "Sustainability"
+ ],
+ "solutions": [
+  {
+   "id": "annual-and-interim-reporting",
+   "name": "Annual & Interim Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "capital-markets",
+   "name": "Capital Markets",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "esef",
+   "name": "ESEF",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "financial-reporting-fs",
+   "name": "Financial Reporting - FS",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "global-statutory-reporting",
+   "name": "Global Statutory Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "management-reporting",
+   "name": "Management Reporting",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "sec-sedar",
+   "name": "SEC/SEDAR",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "transfer-pricing",
+   "name": "Transfer Pricing",
+   "group": "Financial Reporting"
+  },
+  {
+   "id": "audit",
+   "name": "Audit",
+   "group": "GRC"
+  },
+  {
+   "id": "controls",
+   "name": "Controls",
+   "group": "GRC"
+  },
+  {
+   "id": "p-and-p",
+   "name": "P&P",
+   "group": "GRC"
+  },
+  {
+   "id": "risk",
+   "name": "Risk",
+   "group": "GRC"
+  },
+  {
+   "id": "carbon",
+   "name": "Carbon",
+   "group": "Sustainability"
+  },
+  {
+   "id": "sustainability",
+   "name": "Sustainability",
+   "group": "Sustainability"
+  }
+ ],
+ "aliases": {
+  "alternative-investment-reporting": "financial-reporting-fs",
+  "annual-and-interim-financial-reporting": "annual-and-interim-reporting",
+  "audit-management": "audit",
+  "bank-reporting": "financial-reporting-fs",
+  "board-reporting": "management-reporting",
+  "budget-and-forecast-reporting": "management-reporting",
+  "cfo-deck": "management-reporting",
+  "controls-management": "controls",
+  "covenant-reporting": "management-reporting",
+  "enterprise-risk-management": "risk",
+  "esef-reporting": "esef",
+  "financial-and-board-presentations": "management-reporting",
+  "financial-statement-automation": "management-reporting",
+  "flash-and-kpi-reporting": "management-reporting",
+  "fund-financial-statements-for-fund-administrators": "financial-reporting-fs",
+  "fund-reporting-suites-fund": "financial-reporting-fs",
+  "fund-reporting-suites-single-investment-vehicle": "financial-reporting-fs",
+  "government-financial-reporting": "annual-and-interim-reporting",
+  "government-management-reporting": "management-reporting",
+  "ifrs-17-reporting": "financial-reporting-fs",
+  "income-statement-and-balance-sheet-preparation": "management-reporting",
+  "insurance-prospectus": "financial-reporting-fs",
+  "insurance-reporting": "financial-reporting-fs",
+  "insurance-statutory-reporting": "financial-reporting-fs",
+  "integrated-risk-custom": "controls",
+  "investment-prospectus": "financial-reporting-fs",
+  "investment-reporting": "financial-reporting-fs",
+  "it-risk-and-controls": "risk",
+  "living-will": "financial-reporting-fs",
+  "management-reporting-outside-cfo": "management-reporting",
+  "operational-risk-management": "risk",
+  "policies-and-procedures": "p-and-p",
+  "product-line-and-business-unit-reporting": "management-reporting",
+  "quarterly-and-annual-sec-reporting-add-on-single-investment-vehicle": "sec-sedar",
+  "risk-management": "risk",
+  "sec-reporting": "sec-sedar",
+  "sedar-reporting": "sec-sedar",
+  "shareholder-reports": "financial-reporting-fs",
+  "statement-of-cashflows-preparation": "management-reporting",
+  "stress-testing": "financial-reporting-fs",
+  "sustainability-assurance-readiness": "p-and-p",
+  "sustainability-reporting": "sustainability",
+  "variable-insurance-products": "financial-reporting-fs"
+ }
+}
