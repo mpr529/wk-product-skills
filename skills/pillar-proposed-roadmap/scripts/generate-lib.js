@@ -660,7 +660,11 @@ function otherInitiativeTitles(pillar, quarter) {
 // present). Each capability carries `hostL1` so its card can name the host.
 function hostedDetailPages(hosts, title) {
   const capabilities = (hosts || []).flatMap((init) =>
-    (init.capabilities || []).map((c) => ({
+    // Grouped, exactly as the host ROADMAP lane orders them (generate.js builds
+    // that lane with capabilitiesByGroup too). Walking init.capabilities raw here
+    // left the hosted detail section in a different order from the lane it
+    // describes, while owned initiatives reordered both.
+    capabilitiesByGroup(init.capabilities).map((c) => ({
       ...c,
       hostL1: { key: init.key, name: init.name, url: init.url },
     }))
@@ -1197,6 +1201,53 @@ function splitPlanInitiative(initiative, fitsItems) {
   return pages;
 }
 
+// ---------- Lane chip ----------
+// The lane chip's geometry, shared between the renderer (generate.js draws the
+// chip) and planRowLayout's row-height floor. They have to agree: the floor
+// decides how short a row may be, and the renderer then has to fit the eyebrow
+// AND the lane name inside that height. When they disagreed, a lane holding one
+// or two bars got the bare 0.66" floor, a two-line eyebrow took 0.36" of it, and
+// the ~0.20" left held a single 8pt line -- so a capability group name that
+// needs two ("Sustainability Intelligent Projects Customer Zero") was ellipsized
+// even at the font floor meant to keep it whole.
+const LANE_EYEBROW_FS = 8.5;
+const LANE_EYEBROW_LINE_H = 0.18;
+// The step-down floor in generate.js's chip, and the number of lines of it the
+// row must leave room for.
+const LANE_NAME_MIN_FONT = 8;
+const LANE_NAME_MIN_LINES = 2;
+// Vertical padding the chip spends outside its text (0.04 above the name plus
+// 0.04 below), and the floor for a lane with no eyebrow at all.
+const LANE_CHIP_PAD = 0.08;
+const LANE_ROW_MIN_H = 0.66;
+
+// The chip's text width, given the plan's label column. One definition, because
+// both the eyebrow measurement and the renderer need the same number.
+function laneNameW(labelW) {
+  return labelW - 0.28;
+}
+
+// 0 for a lane with no eyebrow, else 1 or 2 -- the renderer lets a long L1 name
+// take a second line rather than cut it, so the floor has to know which.
+function laneEyebrowLines(eyebrow, nameW) {
+  if (!eyebrow) return 0;
+  const text = String(eyebrow).toUpperCase();
+  const oneLine = fitTextToBox(text, nameW * 0.8, LANE_EYEBROW_LINE_H, LANE_EYEBROW_FS);
+  return oneLine === text ? 1 : 2;
+}
+
+// How tall a row must be for its chip to draw an `eyebrowLines`-line eyebrow and
+// still leave LANE_NAME_MIN_LINES lines for the lane name at the smallest font
+// the chip steps down to. Never below LANE_ROW_MIN_H, which is what a chip with
+// no eyebrow has always had.
+function laneChipMinRowH(eyebrowLines) {
+  const nameH = (LANE_NAME_MIN_LINES * LANE_NAME_MIN_FONT * 1.2) / 72 + 0.02;
+  return Math.max(
+    LANE_ROW_MIN_H,
+    LANE_CHIP_PAD + LANE_EYEBROW_LINE_H * (eyebrowLines || 0) + nameH
+  );
+}
+
 // Lay out the rows of one plan slide and report exactly where the lowest bar
 // ends up. `slotsByRow[i]` is the slot count from assignPlanSlots;
 // `naturalSlotH[i]` is that row's preferred bar height at the current font size.
@@ -1238,8 +1289,17 @@ function planRowLayout(slotsByRow, naturalSlotH, opts = {}) {
   // A one-bar row can be shorter than the wrapped initiative name. Hold a
   // minimum so the name stays inside the chip, and let pagination spill
   // before the labels collide.
-  const MIN_ROW_H = opts.minRowH !== undefined ? opts.minRowH : 0.66;
-  const rowHeights = rowContent.map((h) => Math.max(MIN_ROW_H, h));
+  // A number, or one minimum PER ROW: a lane whose chip carries an eyebrow needs
+  // a taller floor than a plain one (laneChipMinRowH), and a single scalar would
+  // either starve the eyebrowed lanes or make every lane tall.
+  const minRowHOpt = opts.minRowH !== undefined ? opts.minRowH : LANE_ROW_MIN_H;
+  const minRowHAt = (i) =>
+    Array.isArray(minRowHOpt)
+      ? minRowHOpt[i] !== undefined
+        ? minRowHOpt[i]
+        : LANE_ROW_MIN_H
+      : minRowHOpt;
+  const rowHeights = rowContent.map((h, i) => Math.max(minRowHAt(i), h));
 
   const rows = [];
   let maxBarBottom = gridTop;
@@ -1954,6 +2014,14 @@ module.exports = {
   planItemGroups,
   splitPlanInitiative,
   planRowLayout,
+  LANE_EYEBROW_FS,
+  LANE_EYEBROW_LINE_H,
+  LANE_NAME_MIN_FONT,
+  LANE_NAME_MIN_LINES,
+  LANE_ROW_MIN_H,
+  laneNameW,
+  laneEyebrowLines,
+  laneChipMinRowH,
   DETAIL_TITLE_BAND_H,
   DETAIL_FOOTER_BAND_H,
   DETAIL_MIN_MIDDLE_H,

@@ -327,6 +327,12 @@ function measurePlanPage(initiatives, g) {
       gridBottom: g.gridBottom,
       rowGap: g.rowGap,
       barGap: g.barGap,
+      // Per lane, not one figure: a chip with a two-line eyebrow needs a taller
+      // row than a plain one, or the group name below it is ellipsized at the
+      // font floor. See generate-lib.js laneChipMinRowH().
+      minRowH: initiatives.map((init) =>
+        lib.laneChipMinRowH(lib.laneEyebrowLines(init.eyebrow, lib.laneNameW(g.labelW)))
+      ),
     });
     best = { initiatives, M, plan, slots };
     if (plan.fits) return best;
@@ -523,7 +529,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
       line: { color: initColor },
       rectRadius: 0.08,
     });
-    const nameW = labelW - 0.28;
+    const nameW = lib.laneNameW(labelW);
     // An eyebrow is a short, upper-case line above the name: on the asks slide it
     // names the pillar that owns the lane's L1. It takes a fixed band at the top
     // of the chip and the name keeps the rest.
@@ -533,13 +539,13 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
     // ellipsized on EVERY lane of the slide, so the band takes a second line
     // rather than cut the name: no font size fixes it, because the cost is the
     // letter spacing, not the glyphs.
-    const EYEBROW_FS = 8.5;
-    const EYEBROW_LINE_H = 0.18;
+    // Shared with the row-height floor (lib.laneChipMinRowH), so the height this
+    // chip needs and the height the row was given are decided by one set of
+    // numbers rather than two that can drift apart.
+    const EYEBROW_FS = lib.LANE_EYEBROW_FS;
+    const EYEBROW_LINE_H = lib.LANE_EYEBROW_LINE_H;
     const eyebrowText = init.eyebrow ? String(init.eyebrow).toUpperCase() : '';
-    const eyebrowOneLine = init.eyebrow
-      ? lib.fitTextToBox(eyebrowText, nameW * 0.8, EYEBROW_LINE_H, EYEBROW_FS)
-      : '';
-    const eyebrowLines = init.eyebrow && eyebrowOneLine !== eyebrowText ? 2 : 1;
+    const eyebrowLines = lib.laneEyebrowLines(init.eyebrow, nameW) || 1;
     const eyebrowH = init.eyebrow ? EYEBROW_LINE_H * eyebrowLines : 0;
     if (init.eyebrow) {
       const eyebrow = lib.fitTextToBox(eyebrowText, nameW * 0.8, eyebrowH, EYEBROW_FS);
@@ -570,7 +576,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
     // Down to 8pt, not 9: a capability group name ("Sustainability Intelligent
     // Projects Customer Zero") is longer than any L1 name, and the last point of
     // type size is what keeps it whole rather than ellipsized.
-    while (init.eyebrow && initName !== init.name && nameFont > 8) {
+    while (init.eyebrow && initName !== init.name && nameFont > lib.LANE_NAME_MIN_FONT) {
       nameFont -= 1;
       initName = lib.fitTextToBox(init.name, nameFitW, Math.max(0.2, nameH - 0.02), nameFont);
     }

@@ -411,3 +411,118 @@ test('the overview slide sits before the plan slide', { skip: skipReason }, () =
   assert.ok(overviewAt > 0, 'the overview must come after the cover');
   assert.ok(overviewAt < planAt, `overview at ${overviewAt} must precede the plan at ${planAt}`);
 });
+
+// ---------------------------------------------------------------------------
+// The lane chip's row floor, measured on a RENDERED deck.
+//
+// generate-lib.js owns laneChipMinRowH(); generate.js has to actually pass it to
+// planRowLayout. A unit test of the helper passes whether or not that wiring is
+// there, which is exactly the gap this closes: removing the minRowH argument from
+// generate.js broke no test until this one existed.
+// ---------------------------------------------------------------------------
+
+const LONG_L1 = 'Agentic Sustainability Management';
+const LONG_GROUP = 'Sustainability Intelligent Projects Customer Zero';
+
+// One L1 with a name too long for a single eyebrow line, and two capability
+// groups of one capability each -- so every lane holds ONE bar and takes the row
+// height FLOOR, the case where the chip had the least room.
+function groupedFixture(dir) {
+  const capability = (key, group, ga) => ({
+    key,
+    url: `https://jira.atl.workiva.net/browse/${key}`,
+    name: `${group} capability ${key}`,
+    status: 'In Progress',
+    group,
+    scope: 'Scope for the grouped capability.',
+    ga_date: ga,
+  });
+  const data = {
+    pillar: 'Sustainability',
+    quarter: '2027 Q1',
+    months: ['Jan', 'Feb', 'Mar'],
+    generated: '2027-01-01',
+    initiatives: [
+      {
+        key: 'TPMO-29',
+        url: 'https://jira.atl.workiva.net/browse/TPMO-29',
+        name: LONG_L1,
+        status: 'In Progress',
+        color: 0,
+        vision: 'Vision for the initiative.',
+        capabilities: [
+          capability('TPMO-9001', LONG_GROUP, '2027-02-15'),
+          capability('TPMO-9002', 'NextGen Carbon CA Climate', '2027-03-15'),
+        ],
+      },
+    ],
+    excluded: {},
+    warnings: [],
+  };
+  const file = path.join(dir, 'grouped.json');
+  fs.writeFileSync(file, JSON.stringify(data));
+  return file;
+}
+
+function renderGrouped() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pqr-grouped-'));
+  const out = path.join(root, 'deck.pptx');
+  const run = spawnSync('node', [path.join(skillDir, 'scripts', 'generate.js')], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PQP_DATA: groupedFixture(root),
+      PQP_OUT: out,
+      PQP_ASSETS_DIR: path.join(root, 'assets'),
+    },
+  });
+  assert.strictEqual(run.status, 0, run.stderr || run.stdout);
+  const listed = spawnSync('unzip', ['-Z1', out], { encoding: 'utf8' });
+  assert.strictEqual(listed.status, 0, listed.stderr);
+  return listed.stdout
+    .split('\n')
+    .filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+    .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]))
+    .map((name) => {
+      const got = spawnSync('unzip', ['-p', out, name], { encoding: 'utf8', maxBuffer: 1 << 28 });
+      assert.strictEqual(got.status, 0, got.stderr);
+      return { name, shapes: parseShapes(got.stdout) };
+    });
+}
+
+test('a one-bar grouped lane renders its group name WHOLE', { skip: skipReason }, () => {
+  const slides = renderGrouped();
+  const texts = slides.flatMap((s) => s.shapes.map((sh) => sh.text));
+  assert.ok(
+    texts.includes(LONG_GROUP),
+    `the group name must appear whole somewhere in the deck; got ${JSON.stringify(
+      texts.filter((t) => t.startsWith('Sustainability Intelligent'))
+    )}`
+  );
+  // And specifically on the roadmap, next to the eyebrow carrying the L1 name --
+  // not only on the detail card, which has always had room for it.
+  const planSlide = slides.find((s) => s.shapes.some((sh) => sh.text === LONG_L1.toUpperCase()));
+  assert.ok(planSlide, 'expected a plan slide with the L1 name as a lane eyebrow');
+  assert.ok(
+    planSlide.shapes.some((sh) => sh.text === LONG_GROUP),
+    'the lane chip must draw the group name whole, not ellipsized'
+  );
+});
+
+test('the lane row track is at least the chip floor', { skip: skipReason }, () => {
+  const slides = renderGrouped();
+  const planSlide = slides.find((s) => s.shapes.some((sh) => sh.text === LONG_L1.toUpperCase()));
+  assert.ok(planSlide, 'expected a plan slide with the L1 name as a lane eyebrow');
+  const floor = lib.laneChipMinRowH(lib.laneEyebrowLines(LONG_L1, lib.laneNameW(LABEL_W)));
+  // The lane chip is the roundRect that sits in the label gutter, left of the grid.
+  const chips = planSlide.shapes.filter(
+    (sh) => sh.prst === 'roundRect' && sh.x !== null && sh.x < 0.54 + LABEL_W && sh.w > 1
+  );
+  assert.ok(chips.length >= 2, `expected a chip per group lane, found ${chips.length}`);
+  chips.forEach((chip) => {
+    assert.ok(
+      chip.h >= floor - 1e-6,
+      `lane chip is ${chip.h.toFixed(3)}" tall, floor is ${floor.toFixed(3)}"`
+    );
+  });
+});
