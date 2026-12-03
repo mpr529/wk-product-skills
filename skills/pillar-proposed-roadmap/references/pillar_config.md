@@ -63,6 +63,12 @@ the parser.
 SKILL.md Step 2b reads the **Asks** tab of the P&T Pillar to Pillar Asks List:
 `https://docs.google.com/spreadsheets/d/11qE_BugVS6ao2hIgr6GsItBhmIJwr4o7SHCq-uDUzd8`.
 
+Its **Quarter** column is column A, but the header cell currently reads
+`Column 1` rather than `Quarter` (noticed 2026-12-03). `parse_asks.py` recovers
+the column from its values and warns; fixing the header in the sheet removes the
+warning. Before that recovery existed, every row read as undated and a deck took
+the whole sheet regardless of quarter.
+
 The sheet names pillars in its Asking Pillar / Dependent Pillar columns, not
 always the way this deck does. Pass the sheet's spelling to `parse_asks.py
 --pillar`:

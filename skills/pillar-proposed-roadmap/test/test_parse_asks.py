@@ -120,6 +120,69 @@ class TestBuildAsks(unittest.TestCase):
         self.assertIn("DPLT-2239", keys(asks["inbound"]))
         self.assertTrue(any("no Quarter" in w for w in warnings))
 
+    def test_require_quarter_skips_a_blank_quarter(self):
+        # The opposite of the default above, and the reason the flag exists: while
+        # the sheet still holds the CURRENT quarter's asks, a blank Quarter is an
+        # ask about to be closed out, not next quarter's work. Pinned together with
+        # the default test so neither can be changed without the other being seen.
+        header, *rows = SHEET["values"]
+        rows = [list(r) for r in rows]
+        rows[1][0] = ""
+        asks, warnings = pa.build_asks(
+            {"values": [header] + rows}, "Data Foundation", "2026 Q4", require_quarter=True
+        )
+        self.assertNotIn("DPLT-2239", keys(asks["inbound"]))
+        self.assertTrue(any("DPLT-2239" in w and "no Quarter" in w for w in warnings))
+
+    def test_require_quarter_keeps_rows_that_name_the_quarter(self):
+        # The flag must only drop BLANK cells -- a row that names the quarter is
+        # unaffected, or the flag would be a way to empty the asks slides.
+        asks, warnings = pa.build_asks(SHEET, "Data Foundation", "2026 Q4", require_quarter=True)
+        default, _ = pa.build_asks(SHEET, "Data Foundation", "2026 Q4")
+        self.assertEqual(keys(asks["inbound"]), keys(default["inbound"]))
+        self.assertEqual(keys(asks["outbound"]), keys(default["outbound"]))
+
+    def test_quarter_column_is_recovered_when_its_header_is_lost(self):
+        # The live Asks tab heads its quarter column "Column 1". Without recovery
+        # every row maps no quarter at all and a quarter-scoped deck silently takes
+        # the whole sheet -- the failure this guard exists for.
+        header, *rows = SHEET["values"]
+        header = list(header)
+        header[0] = "Column 1"
+        asks, warnings = pa.build_asks({"values": [header] + [list(r) for r in rows]},
+                                       "Data Foundation", "2026 Q4")
+        default, _ = pa.build_asks(SHEET, "Data Foundation", "2026 Q4")
+        self.assertEqual(keys(asks["inbound"]), keys(default["inbound"]))
+        self.assertTrue(any("Column 1" in w and "fix the sheet header" in w for w in warnings))
+
+    def test_a_lost_quarter_header_still_filters_by_quarter(self):
+        # Recovery is only worth anything if the recovered column is then USED to
+        # filter: a row in another quarter must still be dropped.
+        header, *rows = SHEET["values"]
+        header = list(header)
+        header[0] = "Column 1"
+        asks, _ = pa.build_asks({"values": [header] + [list(r) for r in rows]},
+                                "Data Foundation", "2027 Q1")
+        other, _ = pa.build_asks(SHEET, "Data Foundation", "2027 Q1")
+        self.assertEqual(keys(asks["inbound"]), keys(other["inbound"]))
+
+    def test_no_quarter_like_column_is_not_invented(self):
+        # The recovery must not adopt a Need-By or Priority column. With the
+        # quarter cells themselves emptied there is nothing to find, and the
+        # parser says so rather than picking some other column.
+        header, *rows = SHEET["values"]
+        header = list(header)
+        header[0] = "Column 1"
+        blanked = []
+        for r in rows:
+            r = list(r)
+            r[0] = ""
+            blanked.append(r)
+        asks, warnings = pa.build_asks({"values": [header] + blanked},
+                                       "Data Foundation", "2026 Q4")
+        self.assertTrue(any("every row treated as undated" in w for w in warnings))
+        self.assertFalse(any("fix the sheet header" in w for w in warnings))
+
     def test_bad_quarter_raises(self):
         with self.assertRaises(ValueError):
             pa.build_asks(SHEET, "Data Foundation", "Q4")

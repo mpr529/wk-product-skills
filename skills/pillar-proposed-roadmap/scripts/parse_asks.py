@@ -34,6 +34,15 @@ JIRA_KEY_RE = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
 # searched for rather than required to be the whole cell.
 JIRA_KEY_IN_TEXT_RE = re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")
 RANGE_ROW_RE = re.compile(r"![A-Z]+(\d+)")
+# A cell that is nothing but a quarter, in either spelling the sheet and this
+# skill use ("Q1 2027", "2027 Q1"). Used ONLY to find a Quarter column whose
+# header has been lost -- see recover_quarter_column().
+QUARTER_CELL_RE = re.compile(r"^(?:Q[1-4]\s*\d{4}|\d{4}\s*Q[1-4])$", re.IGNORECASE)
+# What recover_quarter_column() demands before it believes a column is the
+# quarter: enough filled cells to be a column rather than a stray note, and
+# nearly all of them quarter-shaped. A Need-By or Priority column holds neither.
+QUARTER_MIN_CELLS = 3
+QUARTER_MIN_SHARE = 0.8
 
 # Header text in the Asks tab -> field name. Columns are found by header, not by
 # letter, so a column inserted into the sheet does not shift every field.
@@ -126,6 +135,36 @@ def column_index(header):
     return found, missing
 
 
+def recover_quarter_column(rows, header_at):
+    """Index of a Quarter column whose HEADER is missing, or None.
+
+    `Quarter` is the one optional column this parser reads, so a sheet that has
+    lost its header text -- the live Asks tab heads it "Column 1" -- maps no
+    quarter at all and silently treats every row as undated. That is the worst
+    possible failure for a quarter-scoped deck, so rather than alias the
+    placeholder header (the next person renames it something else), the column is
+    recognised by its VALUES: almost nothing but "Q1 2027"-shaped cells.
+
+    Deliberately strict. A column must have at least QUARTER_MIN_CELLS filled
+    cells and at least QUARTER_MIN_SHARE of them quarter-shaped, so a Need-By,
+    Priority or notes column can never be adopted by accident. The leftmost
+    match wins; the caller warns, because a sheet header is still what should
+    be fixed.
+    """
+    best = None
+    width = max((len(row) for row in rows[header_at + 1:]), default=0)
+    for col in range(width):
+        cells = [" ".join(str(row[col]).split()) for row in rows[header_at + 1:] if col < len(row)]
+        filled = [c for c in cells if c]
+        if len(filled) < QUARTER_MIN_CELLS:
+            continue
+        hits = sum(1 for c in filled if QUARTER_CELL_RE.match(c))
+        if hits / len(filled) >= QUARTER_MIN_SHARE:
+            best = col
+            break
+    return best
+
+
 def find_header(rows):
     """Index of the header row and its column map; raises if none is found."""
     for i, row in enumerate(rows[:HEADER_SEARCH_ROWS]):
@@ -157,16 +196,41 @@ def jira_lookup(batch):
     return out
 
 
-def build_asks(sheet, pillar, quarter, jira=None):
-    """Return (asks, warnings) for one pillar and quarter ('2026 Q4')."""
+def build_asks(sheet, pillar, quarter, jira=None, require_quarter=False):
+    """Return (asks, warnings) for one pillar and quarter ('2026 Q4').
+
+    `require_quarter` governs the one judgement call in here: a row whose
+    Quarter cell is EMPTY. By default such a row is kept for `quarter`, on the
+    reasoning that a blank cell is a sheet someone has not filled in yet and
+    losing a real dependency is worse than carrying an extra one. Set it True
+    and a blank Quarter is skipped instead, which is what a Pillar wants while
+    the sheet still holds the CURRENT quarter's asks: those rows are about to
+    be closed out, and taking them as next quarter's would overstate the plan.
+    Either way the row is reported in `warnings`, so it is never silent.
+    """
     rows, first_row = sheet_rows(sheet)
     if not rows:
         return {"inbound": [], "outbound": []}, ["asks sheet is empty"]
     header_at, cols = find_header(rows)
+    inbound, outbound, warnings = [], [], []
+    if "quarter" not in cols:
+        recovered = recover_quarter_column(rows, header_at)
+        if recovered is not None:
+            cols["quarter"] = recovered
+            head = rows[header_at]
+            label = (" ".join(str(head[recovered]).split()) if recovered < len(head) else "") or "(blank)"
+            warnings.append(
+                f"no '{COLUMNS['quarter']}' column header — read column "
+                f"{chr(ord('A') + recovered)} ('{label}') as the quarter by its values; "
+                "fix the sheet header"
+            )
+        else:
+            warnings.append(
+                f"no '{COLUMNS['quarter']}' column — every row treated as undated"
+            )
     want_pillar = norm(pillar)
     want_quarter = parse_quarter(quarter)
     lookup = jira_lookup(jira) if jira else None
-    inbound, outbound, warnings = [], [], []
     seen = {}  # normalized pillar name -> spelling, for the not-found message
     named = False
 
@@ -204,6 +268,9 @@ def build_asks(sheet, pillar, quarter, jira=None):
                 continue
             if row_quarter != want_quarter:
                 continue
+        elif require_quarter:
+            warnings.append(f"{label}: no Quarter — skipped (--require-quarter)")
+            continue
         else:
             warnings.append(f"{label}: no Quarter — included for {quarter}")
 
@@ -300,6 +367,11 @@ def main(argv=None):
     parser.add_argument("pillar_data", help="pillar_data.json to update in place")
     parser.add_argument("--pillar", required=True, help="pillar name as the sheet spells it, e.g. 'Data Foundation'")
     parser.add_argument("--jira", help="saved Jira MCP batch response for the asks' L3 tickets")
+    parser.add_argument(
+        "--require-quarter",
+        action="store_true",
+        help="skip rows whose Quarter cell is empty instead of keeping them for this quarter",
+    )
     args = parser.parse_args(argv)
 
     with open(args.sheet, encoding="utf-8") as handle:
@@ -312,7 +384,9 @@ def main(argv=None):
             jira = json.load(handle)
 
     try:
-        asks, warnings = build_asks(sheet, args.pillar, data.get("quarter"), jira)
+        asks, warnings = build_asks(
+            sheet, args.pillar, data.get("quarter"), jira, require_quarter=args.require_quarter
+        )
     except PillarNotFound as err:
         print(f"parse_asks.py: {err}", file=sys.stderr)
         return 3
