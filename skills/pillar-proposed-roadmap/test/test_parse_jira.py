@@ -1709,3 +1709,108 @@ class TestFinding5IssueType(unittest.TestCase):
         cap = pj.build_capability(copy.deepcopy(issue), (2026, 4), warnings)
         self.assertEqual(cap["key"], "TPMO-362")
         self.assertEqual([w for w in warnings if "issue type" in w], [])
+
+
+class TestL1Brief(unittest.TestCase):
+    """The L1 brief sections the per-L1 overview slide shows beside Vision."""
+
+    def _initiative(self, description):
+        issue = {
+            "key": "TPMO-1",
+            "fields": {"summary": "An initiative", "status": {"name": "In Progress"},
+                       "description": description},
+        }
+        return pj.build_initiative(issue, [], "2027 Q1", [], 0)
+
+    def test_every_brief_field_is_read(self):
+        init = self._initiative(
+            "h2. Vision\nThe vision.\n"
+            "h2. Priorities\n1. One\n2. Two\n"
+            "h2. North Star Metric (through 12/31/2027)\nUp 10%.\n"
+            "h2. Rationale for Initiative\nBecause.\n"
+            "h2. Partner Strategy\nWith partners.\n"
+            "h2. Vision Demo\n[Demo|https://x.test/d]\n"
+        )
+        self.assertEqual(init["brief"]["priorities"], "1. One\n2. Two")
+        self.assertEqual(init["brief"]["north_star"], "Up 10%.")
+        self.assertEqual(init["brief"]["rationale"], "Because.")
+        self.assertEqual(init["brief"]["partner_strategy"], "With partners.")
+        self.assertEqual(init["brief"]["demo"], "[Demo|https://x.test/d]")
+
+    def test_north_star_is_matched_by_prefix_whatever_window_it_names(self):
+        # Every Sustainability L1 heads it "North Star Metric (through
+        # 12/31/2027)" and that window moves each year. An exact-match lookup
+        # silently returns None and the slide loses the field.
+        for heading in (
+            "North Star Metric",
+            "North Star Metric (through 12/31/2027)",
+            "North Star Metric (through 6/30/2028)",
+            "North Star Metric:",
+        ):
+            init = self._initiative(f"h2. Vision\nV.\nh2. {heading}\nUp 10%.\n")
+            self.assertEqual(init["brief"]["north_star"], "Up 10%.", heading)
+
+    def test_a_prefix_match_does_not_reach_an_unrelated_heading(self):
+        init = self._initiative("h2. Vision\nV.\nh2. Northern Lights\nNope.\n")
+        self.assertIsNone(init["brief"]["north_star"])
+
+    def test_every_brief_key_is_present_even_when_the_sections_are_not(self):
+        # generate.js reads these by key; a missing key would be a TypeError on a
+        # pillar whose template predates them.
+        init = self._initiative("h2. Vision\nOnly a vision.\n")
+        self.assertEqual(
+            sorted(init["brief"]),
+            ["demo", "north_star", "partner_strategy", "priorities", "rationale"],
+        )
+        self.assertTrue(all(v is None for k, v in init["brief"].items()))
+
+    def test_a_template_placeholder_resolves_to_nothing_and_warns(self):
+        warnings = []
+        issue = {
+            "key": "TPMO-2",
+            "fields": {
+                "summary": "An initiative",
+                "status": {"name": "In Progress"},
+                "description": "h2. Vision\nV.\nh2. Priorities\n[List the priorities here]\n",
+            },
+        }
+        init = pj.build_initiative(issue, [], "2027 Q1", warnings, 0)
+        self.assertIsNone(init["brief"]["priorities"])
+        self.assertTrue(any("priorities" in w for w in warnings), warnings)
+
+    def test_a_placeholder_under_a_PREFIX_matched_heading_also_resolves_to_nothing(self):
+        # pick_prefixed has its own placeholder branch; without it the template's
+        # own instruction text renders on the slide as if it were the metric.
+        warnings = []
+        issue = {
+            "key": "TPMO-4",
+            "fields": {
+                "summary": "An initiative",
+                "status": {"name": "In Progress"},
+                "description": (
+                    "h2. Vision\nV.\n"
+                    "h2. North Star Metric (through 12/31/2027)\n"
+                    "[What measure proves this worked?]\n"
+                ),
+            },
+        }
+        init = pj.build_initiative(issue, [], "2027 Q1", warnings, 0)
+        self.assertIsNone(init["brief"]["north_star"])
+        self.assertTrue(any("north star" in w.lower() for w in warnings), warnings)
+
+    def test_the_brief_never_feeds_the_vision(self):
+        # The single-narrative rule: a missing Vision stays missing and warns; it
+        # does not borrow Rationale or any other brief section.
+        warnings = []
+        issue = {
+            "key": "TPMO-3",
+            "fields": {
+                "summary": "An initiative",
+                "status": {"name": "In Progress"},
+                "description": "h2. Rationale for Initiative\nBecause.\nh2. Priorities\nOne.\n",
+            },
+        }
+        init = pj.build_initiative(issue, [], "2027 Q1", warnings, 0)
+        self.assertIsNone(init["vision_raw"])
+        self.assertEqual(init["brief"]["rationale"], "Because.")
+        self.assertTrue(any("vision" in w for w in warnings), warnings)

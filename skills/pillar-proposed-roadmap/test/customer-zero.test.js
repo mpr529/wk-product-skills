@@ -102,7 +102,11 @@ function roadmapXml(showC0) {
     env: { ...process.env, PQP_DATA: dataPath, PQP_OUT: out, PQP_ASSETS_DIR: path.join(root, 'assets') },
   });
   assert.strictEqual(run.status, 0, run.stderr || run.stdout);
-  const title = `${data.pillar} — ${data.quarter}`;
+  // The roadmap is per-L1 now (`<L1 name> — <quarter>`), not one combined
+  // `<pillar> — <quarter>` slide, so it is found by the title SUFFIX. The first
+  // such slide is the first owned L1's roadmap, which is the one carrying the
+  // C0 bar this test is about.
+  const suffix = ` — ${data.quarter}`;
   let xml = '';
   for (let i = 1; i <= 30; i += 1) {
     const part = spawnSync('unzip', ['-p', out, `ppt/slides/slide${i}.xml`], {
@@ -110,12 +114,13 @@ function roadmapXml(showC0) {
       maxBuffer: 1 << 28,
     });
     if (part.status !== 0) break;
-    if (part.stdout.includes(`<a:t>${title}</a:t>`)) {
+    const first = /<a:t>([^<]*)<\/a:t>/.exec(part.stdout);
+    if (first && first[1].endsWith(suffix) && part.stdout.includes('<a:t>Early Access</a:t>')) {
       xml = part.stdout;
       break;
     }
   }
-  assert.ok(xml, `roadmap slide titled ${JSON.stringify(title)} must exist`);
+  assert.ok(xml, `a roadmap slide titled "<L1>${suffix}" must exist`);
   return xml;
 }
 

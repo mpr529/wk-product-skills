@@ -742,6 +742,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
         });
         const textTop = mby + bH + 0.04;
         slide.addText(labelFit.text, {
+          ...barLabelLink(it),
           x: bx + textPadL,
           y: textTop,
           objectName: gid,
@@ -791,6 +792,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
           labelX = mbx + bW + 0.1;
         }
         slide.addText(labelFit.text, {
+          ...barLabelLink(it),
           x: labelX,
           y: by + 0.03,
           objectName: gid,
@@ -895,10 +897,18 @@ const CARD_W = SW - 2 * MX;
 // Returns the chip's width. `rightEdge` positions it by its right-hand side
 // instead of its left, which is what callers need when the chip must sit inside
 // a card: its width follows the status text, so a fixed left x overhangs.
+// The chip's width, WITHOUT drawing it: it sizes to its status text, so a caller
+// that must place something to the left of the chip has to be able to measure it
+// first rather than guess a gutter. Kept beside addStatusChip so the two cannot
+// disagree about the formula.
+function statusChipW(status) {
+  return Math.max(0.9, 0.09 * lib.statusLabel(status).length + 0.3);
+}
+
 function addStatusChip(slide, { x, y, status, rightEdge }) {
   const color = lib.statusStripe(status);
   const text = lib.statusLabel(status);
-  const w = Math.max(0.9, 0.09 * text.length + 0.3);
+  const w = statusChipW(status);
   if (rightEdge !== undefined) x = rightEdge - w;
   slide.addShape(SHAPE_TYPE.roundRect, {
     x,
@@ -1184,6 +1194,231 @@ function addOtherWorkBand(pres, slide, band) {
     });
     y += slot;
   });
+}
+
+// ---------------------------------------------------------------------------
+// Per-L1 block: overview, visuals placeholder, then that L1's own roadmap. The
+// three sit together so a presenter covers one initiative end to end before
+// moving on, which is why the combined all-pillar roadmap is no longer drawn.
+// ---------------------------------------------------------------------------
+
+// The L1 name, key link and status chip every slide in the block carries, so the
+// three read as one unit.
+function addL1SlideHead(slide, initiative, suffix) {
+  // The chip goes first and reports its own width: it sizes to the status text,
+  // so the key has to be placed from the chip's LEFT edge rather than from a
+  // guessed gutter. Guessing put "In Progress" straight over "TPMO-29".
+  const KEY_W = 1.1;
+  const GAP = 0.16;
+  // Measured, not drawn, so the shapes can still be emitted in reading order --
+  // the slide title has to be the FIRST text run for anything reading a deck's
+  // titles out of the XML (the tests do, and so does a thumbnail strip).
+  const chipW = initiative.status ? statusChipW(initiative.status) : 0;
+  const keyRight = SW - MX - (chipW ? chipW + GAP : 0);
+  const title = suffix ? `${initiative.name} — ${suffix}` : initiative.name;
+  slide.addText(lib.truncate(title, SLIDE_TITLE_MAX_CHARS), {
+    x: MX,
+    y: CONTENT_PAD,
+    w: keyRight - KEY_W - GAP - MX,
+    h: TITLE_H,
+    fontFace: FONT,
+    fontSize: 26,
+    bold: true,
+    color: 'FFFFFF',
+    align: 'left',
+    valign: 'middle',
+    wrap: false,
+    shrinkText: true,
+  });
+  slide.addText(initiative.key, {
+    x: keyRight - KEY_W,
+    y: CONTENT_PAD,
+    w: KEY_W,
+    h: TITLE_H,
+    fontFace: FONT,
+    fontSize: 12,
+    color: C.foggy,
+    align: 'right',
+    valign: 'middle',
+    hyperlink: { url: initiative.url, tooltip: initiative.key },
+  });
+  if (initiative.status) {
+    addStatusChip(slide, {
+      rightEdge: SW - MX,
+      y: CONTENT_PAD + (TITLE_H - 0.24) / 2,
+      status: initiative.status,
+    });
+  }
+  // The swimlane colour as a rule under the title, so the block is tied to this
+  // L1's lanes on its roadmap slide without repeating the colour key.
+  const color = A4label(typeof initiative.color === 'number' ? initiative.color : 0);
+  slide.addShape(SHAPE_TYPE.rect, {
+    x: MX,
+    y: CONTENT_PAD + TITLE_H + 0.06,
+    w: SW - 2 * MX,
+    h: 0.05,
+    fill: { color },
+    line: { color },
+  });
+}
+
+// One labelled text card. `h` is the box; the body is given the rest of it and
+// shrinks to fit, so a long Priorities list and a one-line North Star Metric
+// both sit in the same grid without the caller measuring either.
+function addBriefCard(slide, { x, y, w, h, label, text, fontSize = 11 }) {
+  slide.addShape(SHAPE_TYPE.roundRect, {
+    x,
+    y,
+    w,
+    h,
+    fill: { color: '2E2E2E' },
+    line: { color: '3F3F3F' },
+    rectRadius: 0.07,
+  });
+  const padX = 0.18;
+  const labelH = 0.26;
+  slide.addText(String(label).toUpperCase(), {
+    x: x + padX,
+    y: y + 0.08,
+    w: w - 2 * padX,
+    h: labelH,
+    fontFace: FONT,
+    fontSize: 9,
+    bold: true,
+    charSpacing: 1.2,
+    color: C.foggy,
+    align: 'left',
+    valign: 'top',
+    margin: 0,
+    wrap: false,
+    shrinkText: true,
+  });
+  slide.addText(text, {
+    x: x + padX,
+    y: y + 0.08 + labelH,
+    w: w - 2 * padX,
+    h: h - 0.16 - labelH,
+    fontFace: FONT,
+    fontSize,
+    color: 'FFFFFF',
+    align: 'left',
+    valign: 'top',
+    margin: 0,
+    wrap: true,
+    shrinkText: true,
+  });
+}
+
+function buildL1Overview(pres, { initiative }) {
+  const slide = newSlide(pres);
+  slide.background = { color: C.darkMatter };
+  addChrome(slide, true, false);
+  // Suffixed, because buildDetail titles its capability-card slides with the
+  // bare L1 name: two slides reading "AI Platform" in the same deck would be
+  // indistinguishable in a thumbnail strip or a table of contents.
+  addL1SlideHead(slide, initiative, 'Overview');
+
+  const top = CONTENT_Y;
+  const bottom = SH - 0.62;
+  const vision = lib.detailSource(initiative.vision, initiative.vision_raw);
+  const blocks = lib.l1BriefBlocks(initiative);
+
+  // Vision takes the top band and the brief fields share the rest. With no
+  // Vision the brief gets the whole area; with no brief the Vision does. A
+  // pillar whose L1s carry neither still renders a titled slide rather than
+  // failing, and the coverage of that gap is the parse report's warnings.
+  const visionH = vision ? (blocks.length ? 1.55 : bottom - top) : 0;
+  if (vision) {
+    addBriefCard(slide, {
+      x: MX,
+      y: top,
+      w: SW - 2 * MX,
+      h: visionH,
+      label: 'Vision',
+      text: vision,
+      fontSize: 12,
+    });
+  }
+  const gridY = top + (vision ? visionH + 0.18 : 0);
+  lib
+    .briefGrid(blocks.length, { x: MX, y: gridY, w: SW - 2 * MX, h: bottom - gridY })
+    .forEach((box, i) => addBriefCard(slide, { ...box, ...blocks[i] }));
+}
+
+// A deliberately EMPTY frame: the deck is built from Jira, but a short demo or a
+// clickthrough is not in Jira, so this slide is where a human drops one. It
+// carries the Vision Demo link when the ticket has one, so whoever fills it in
+// knows which demo is meant.
+function buildL1Visuals(pres, { initiative }) {
+  const slide = newSlide(pres);
+  slide.background = { color: C.darkMatter };
+  addChrome(slide, true, false);
+  addL1SlideHead(slide, initiative, 'Visuals');
+
+  const top = CONTENT_Y;
+  const bottom = SH - 0.62;
+  const demo = lib.firstLinkIn((initiative.brief || {}).demo);
+  const frameH = bottom - top - (demo ? 0.46 : 0);
+
+  slide.addShape(SHAPE_TYPE.roundRect, {
+    x: MX,
+    y: top,
+    w: SW - 2 * MX,
+    h: frameH,
+    fill: { color: '262626' },
+    line: { color: '4A4A4A', dashType: 'dash', width: 1.25 },
+    rectRadius: 0.1,
+  });
+  slide.addText(
+    [
+      { text: 'Visuals\n', options: { fontSize: 18, bold: true, color: C.foggy } },
+      {
+        text: 'Drop a screenshot, short demo or clickthrough here.',
+        options: { fontSize: 12, color: '9AA0A6' },
+      },
+    ],
+    {
+      x: MX + 0.4,
+      y: top,
+      w: SW - 2 * MX - 0.8,
+      h: frameH,
+      fontFace: FONT,
+      align: 'center',
+      valign: 'middle',
+      margin: 0,
+      wrap: true,
+    }
+  );
+  if (demo) {
+    slide.addText(
+      [
+        { text: 'VISION DEMO   ', options: { fontSize: 9, bold: true, charSpacing: 1.2, color: '9AA0A6' } },
+        {
+          // The hyperlink goes on the RUN, not on the text box: with an array of
+          // segments pptxgenjs writes run properties per segment and a box-level
+          // hyperlink reaches none of them.
+          text: lib.truncate(demo.label, 90),
+          options: {
+            fontSize: 11,
+            color: C.foggy,
+            underline: { style: 'sng' },
+            hyperlink: { url: demo.url, tooltip: demo.url },
+          },
+        },
+      ],
+      {
+        x: MX,
+        y: top + frameH + 0.12,
+        w: SW - 2 * MX,
+        h: 0.3,
+        fontFace: FONT,
+        align: 'left',
+        valign: 'middle',
+        margin: 0,
+        wrap: false,
+      }
+    );
+  }
 }
 
 function buildDetail(pres, { initiative, page }) {
@@ -1627,13 +1862,34 @@ buildCover(deck, {
 // A capability planItemsFor leaves barless still appears on the chart: one bar
 // across every column. No in-quarter date is badged TBD. Dates that all fall
 // before the quarter are badged Prior, which is not a month claim.
+// A bar label's hyperlink options, or nothing. Deliberately ONLY the hyperlink:
+// no colour, underline or weight change, because every L2 on the roadmap gets one
+// and link styling on every bar would read as decoration rather than as a cue.
+// The explicit `color` already on the label's addText keeps PowerPoint and
+// Slides from applying their theme hyperlink colour over it.
+function barLabelLink(item) {
+  if (!item || !item.url) return {};
+  return {
+    hyperlink: { url: item.url, tooltip: item.key || item.url },
+    // pptxgenjs emits u="sng" for ANY hyperlink unless `underline` is given, so
+    // this is the one thing that has to be said out loud: u="none" is what keeps
+    // the bar looking exactly as it did. The label's own `color` already beats the
+    // theme hyperlink colour, so only the underline needed overriding.
+    underline: { style: 'none' },
+  };
+}
+
 function itemsForCapability(capability, columns, bounds) {
+  // `url`/`key` ride along on every item so the bar's label can link to the
+  // ticket. They are carried, never drawn: the label text is unchanged.
+  const link = { url: capability.url, key: capability.key };
   const dated = lib.planItemsFor(capability, columns, bounds, PLAN_OPTS).map((item) => ({
     label: item.label,
     status: item.status,
     row: item.row,
     deliveryMonth: item.column,
     milestones: item.milestones.map((m) => ({ month: m.column, kind: m.kind })),
+    ...link,
   }));
   if (dated.length) return dated;
   const reason = lib.noBarReason(capability, bounds, PLAN_OPTS);
@@ -1645,6 +1901,7 @@ function itemsForCapability(capability, columns, bounds) {
         spanAll: true,
         deliveryMonth: 0,
         milestones: [{ month: 0, kind: 'TBD' }],
+        ...link,
       },
     ];
   }
@@ -1656,6 +1913,7 @@ function itemsForCapability(capability, columns, bounds) {
         spanAll: true,
         deliveryMonth: 0,
         milestones: [{ month: 0, kind: 'Prior' }],
+        ...link,
       },
     ];
   }
@@ -1924,18 +2182,36 @@ const OVERVIEW_TITLE = `${data.pillar} — Initiatives`;
   : lib.overviewPagesForVisions(SPLIT.owned, OVERVIEW_TITLE)
 ).forEach((page) => buildOverview(deck, { page }));
 
-buildPlan(deck, {
-  title: `${data.pillar} — ${data.quarter}`,
-  months: columns.labels,
-  legend: ROADMAP_LEGEND,
-  // One lane per capability group inside each L1 (same colour, L1 name as the
-  // chip eyebrow), ungrouped capabilities last in a lane labelled with the L1
-  // name. An L1 whose L2s carry no group yields the single lane it always did.
-  initiatives: SPLIT.owned.flatMap((init) =>
-    lib.planLanesForInitiative(init, (capability) =>
-      itemsForCapability(capability, columns, bounds)
-    )
-  ),
+// One three-slide block per L1 -- overview, visuals placeholder, then that L1's
+// own roadmap -- instead of a single combined roadmap carrying every pillar
+// lane. Each L1's lanes get the whole grid, and the slides that explain an
+// initiative sit with the bars that schedule it.
+//
+// The lanes inside a block are the same ones the combined roadmap drew for that
+// L1: one per capability group (L1 name as the chip eyebrow), ungrouped
+// capabilities last. An L1 with no groups still yields the single lane it always
+// did, now on a slide of its own.
+SPLIT.owned.forEach((initiative) => {
+  buildL1Overview(deck, { initiative });
+  buildL1Visuals(deck, { initiative });
+  const lanes = lib.planLanesForInitiative(initiative, (capability) =>
+    itemsForCapability(capability, columns, bounds)
+  );
+  // An L1 whose every L2 is undated draws no bar at all. Skip its roadmap slide
+  // rather than emit an empty grid; the capabilities are still on the detail
+  // cards and the coverage slide says why none of them is scheduled.
+  if (!lanes.length) {
+    console.warn(
+      `warning: ${initiative.key} has no capability with a plan bar this quarter — roadmap slide skipped`
+    );
+    return;
+  }
+  buildPlan(deck, {
+    title: `${initiative.name} — ${data.quarter}`,
+    months: columns.labels,
+    legend: ROADMAP_LEGEND,
+    initiatives: lanes,
+  });
 });
 
 // Cross-pillar asks mirror the pillar's own slides: the asks roadmap follows the

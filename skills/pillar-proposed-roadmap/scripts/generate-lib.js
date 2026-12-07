@@ -1201,6 +1201,77 @@ function splitPlanInitiative(initiative, fitsItems) {
   return pages;
 }
 
+// ---------- L1 overview and visuals slides ----------
+// The per-L1 block is three slides: this overview (Vision plus the brief
+// fields), a visuals placeholder, then that L1's own roadmap. parse_jira.py puts
+// the brief on `initiative.brief`; every field is independently optional,
+// because a Jira template section that nobody filled in is the normal case and a
+// deck should show the gap by leaving the block out, not by drawing an empty one.
+//
+// Order here is the order on the slide, and it is the order of the user's
+// request, not alphabetical: Priorities, North Star Metric, Rationale, Partner
+// Strategy.
+const L1_BRIEF_FIELDS = [
+  { key: 'priorities', label: 'Priorities' },
+  { key: 'north_star', label: 'North Star Metric' },
+  { key: 'rationale', label: 'Rationale for Initiative' },
+  { key: 'partner_strategy', label: 'Partner Strategy' },
+];
+
+// The brief fields this L1 actually has, in slide order. A field holding only
+// "TBD" IS kept: that is what the ticket says, and showing it is how the gap
+// reaches the people who can close it. Only genuinely absent text is dropped.
+function l1BriefBlocks(initiative) {
+  const brief = (initiative && initiative.brief) || {};
+  return L1_BRIEF_FIELDS.map((field) => ({
+    key: field.key,
+    label: field.label,
+    text: typeof brief[field.key] === 'string' ? brief[field.key].trim() : '',
+  })).filter((block) => block.text);
+}
+
+// Boxes for `count` brief cards inside `area`, left to right then down. A lone
+// card in the last row spans the full width rather than leaving a hole beside
+// it -- with four optional fields, an odd count is the common case, not the edge.
+function briefGrid(count, area) {
+  const { x, y, w, h } = area;
+  const gap = area.gap !== undefined ? area.gap : 0.18;
+  const columns = area.columns !== undefined ? area.columns : 2;
+  if (!count) return [];
+  const rows = Math.ceil(count / columns);
+  const rowH = (h - gap * (rows - 1)) / rows;
+  const colW = (w - gap * (columns - 1)) / columns;
+  const boxes = [];
+  for (let i = 0; i < count; i++) {
+    const row = Math.floor(i / columns);
+    const col = i % columns;
+    const inRow = Math.min(columns, count - row * columns);
+    const full = inRow === 1;
+    boxes.push({
+      x: full ? x : x + col * (colW + gap),
+      y: y + row * (rowH + gap),
+      w: full ? w : colW,
+      h: rowH,
+    });
+  }
+  return boxes;
+}
+
+// A Jira wiki link `[Label|https://...]` anywhere in `text`, or null. Used for
+// the visuals slide's demo chip: the Vision Demo section is usually one link, so
+// the slide shows it as a chip rather than rendering the markup as prose.
+const WIKI_LINK_RE = /\[([^|\]\n]+)\|(https?:\/\/[^\]\s]+)\]/;
+const BARE_URL_RE = /(https?:\/\/[^\s\]]+)/;
+
+function firstLinkIn(text) {
+  const body = typeof text === 'string' ? text : '';
+  const wiki = WIKI_LINK_RE.exec(body);
+  if (wiki) return { label: wiki[1].trim(), url: wiki[2] };
+  const bare = BARE_URL_RE.exec(body);
+  if (bare) return { label: bare[1], url: bare[1] };
+  return null;
+}
+
 // ---------- Lane chip ----------
 // The lane chip's geometry, shared between the renderer (generate.js draws the
 // chip) and planRowLayout's row-height floor. They have to agree: the floor
@@ -2014,6 +2085,10 @@ module.exports = {
   planItemGroups,
   splitPlanInitiative,
   planRowLayout,
+  L1_BRIEF_FIELDS,
+  l1BriefBlocks,
+  briefGrid,
+  firstLinkIn,
   LANE_EYEBROW_FS,
   LANE_EYEBROW_LINE_H,
   LANE_NAME_MIN_FONT,

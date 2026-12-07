@@ -64,6 +64,11 @@ beginning of a line and run until the next such heading.
 | EAP       | `customfield_39724`, then `EAP Date`, then `EAP`, then `EAP (yes/no)` |
 | Beta      | `Beta`                                                                |
 | Capability group | `Capability Group`                                             |
+| L1 priorities | `Priorities`                                                      |
+| L1 north star | any heading STARTING `North Star Metric` (see below)               |
+| L1 rationale | `Rationale for Initiative`                                         |
+| L1 partner strategy | `Partner Strategy`                                          |
+| L1 vision demo | `Vision Demo`                                                    |
 | GA        | `customfield_39725`, then `GA Date`                                   |
 
 ### Capability Group
@@ -328,3 +333,27 @@ under their initiative in `initiatives` — they keep their detail card, which s
 the missing dates as `—`. The duplication is intentional; removing either entry
 loses one half of the guarantee that an issue is either on a slide or on the
 coverage list.
+
+
+### L1 brief sections
+
+`Priorities`, `North Star Metric`, `Rationale for Initiative` and
+`Partner Strategy` are the four fields the per-L1 **Overview** slide shows beside
+Vision; `Vision Demo` becomes the link chip under the **Visuals** placeholder.
+They are read onto `initiative.brief` in `pillar_data.json`.
+
+None of them is a Vision alternate. The single-narrative rule above still holds:
+a missing `Vision` warns and stays missing rather than borrowing `Rationale`.
+
+Each is independently optional, and that is the normal case — of Sustainability's
+three plan-eligible L1s (checked 2026-12-07), one is missing Partner Strategy and
+Vision Demo, one is missing Priorities and North Star Metric, and one answers
+every field `TBD`. The slide leaves a missing block OFF rather than drawing an
+empty one, and a literal `TBD` **is** rendered: that is what the ticket says, and
+showing it is how the gap reaches whoever can close it.
+
+`North Star Metric` is matched by **prefix**, not exactly. Every Sustainability
+L1 heads it `North Star Metric (through 12/31/2027)`, and that window moves each
+year; the prefix is the field and the parenthetical is a note on it. Prefix
+matching is opted into for this one field (`pick_prefixed`) rather than applied
+to every lookup, because it is looser than the exact match everything else uses.

@@ -111,6 +111,29 @@ def pick(sections, names, on_placeholder=None):
     return None
 
 
+def pick_prefixed(sections, prefix, on_placeholder=None):
+    """Like `pick`, but matches any heading STARTING with `prefix`.
+
+    For a field whose heading carries a note the template varies -- "North Star
+    Metric (through 12/31/2027)". Exact-match `pick` is still the default
+    everywhere else: prefix matching is looser, so it is opted into per field
+    rather than applied to every lookup. Ties are resolved by the heading's own
+    order in the description, the same "first occurrence wins" rule as `pick`.
+    """
+    key = normalize_heading(prefix)
+    for name, body in sections.items():
+        if not name.startswith(key):
+            continue
+        if not (body and body.strip()):
+            continue
+        if is_placeholder(body):
+            if on_placeholder is not None:
+                on_placeholder(name, body.strip())
+            continue
+        return body.strip()
+    return None
+
+
 # SINGLE-NARRATIVE MODEL — DO NOT ADD FALLBACKS HERE.
 #
 # Workiva/tpm-utility-apps PR #574 removed the `Amplify Overview` section from
@@ -136,6 +159,21 @@ C0_NAMES = ["Customer Zero Date"]
 # Optional by design — roughly half of a pillar's L2s leave it blank, and a
 # missing group is a trailing unlabelled lane, not a warning.
 CAPABILITY_GROUP_NAMES = ["Capability Group"]
+
+# The L1 BRIEF sections. Not narrative alternates to Vision -- each is its own
+# field, shown as its own block on the per-L1 overview slide, exactly as the
+# single-narrative note above requires: nothing here is ever read as a Vision,
+# and a missing one leaves its block off the slide rather than borrowing text.
+L1_PRIORITIES_NAMES = ["Priorities"]
+L1_RATIONALE_NAMES = ["Rationale for Initiative"]
+L1_PARTNER_NAMES = ["Partner Strategy"]
+# The slide's visuals placeholder carries this as a link chip, so whoever fills
+# the slide knows which demo to show.
+L1_DEMO_NAMES = ["Vision Demo"]
+# Matched by PREFIX, not exactly: every Sustainability L1 heads it
+# "North Star Metric (through 12/31/2027)", and that window moves each year. The
+# prefix is the field; the parenthetical is a note on it.
+L1_NORTH_STAR_PREFIX = "North Star Metric"
 BETA_NAMES = ["Beta"]
 
 
@@ -664,6 +702,26 @@ def build_initiative(issue, capabilities, quarter, warnings, color, owned=True):
         # note above. There is deliberately no `scope`/`scope_raw` key here.
         "vision": None,
         "vision_raw": vision_raw,
+        # The per-L1 overview slide's other blocks. Each is independently
+        # optional: generate.js leaves a block off rather than drawing an empty
+        # one, and a pillar whose L1s carry none of these renders as before.
+        "brief": {
+            "priorities": pick(
+                sections, L1_PRIORITIES_NAMES, _placeholder_warner(warnings, key, "priorities")
+            ),
+            "north_star": pick_prefixed(
+                sections, L1_NORTH_STAR_PREFIX, _placeholder_warner(warnings, key, "north star metric")
+            ),
+            "rationale": pick(
+                sections, L1_RATIONALE_NAMES, _placeholder_warner(warnings, key, "rationale")
+            ),
+            "partner_strategy": pick(
+                sections, L1_PARTNER_NAMES, _placeholder_warner(warnings, key, "partner strategy")
+            ),
+            # Kept raw: generate.js pulls the wiki link out of it for the visuals
+            # slide's chip, and shows nothing when there is no link to show.
+            "demo": pick(sections, L1_DEMO_NAMES, _placeholder_warner(warnings, key, "vision demo")),
+        },
         "capabilities": capabilities,
     }
 

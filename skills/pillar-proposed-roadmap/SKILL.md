@@ -415,6 +415,22 @@ All of these are deliberate. Do not "fix" them, and do say so if a reviewer asks
   held to a uniform 0.384" x 0.16"; the legend sits in open space below the grid,
   competes with nothing, and is the one chip a reader has to decode, so it stays
   0.5" x 0.24" at 8.5pt.
+- **Each L1 gets a three-slide block, and there is no combined roadmap.** After
+  the pillar's Initiatives slide, every owned L1 contributes `<name> — Overview`
+  (Vision plus whichever of Priorities, North Star Metric, Rationale for
+  Initiative and Partner Strategy the ticket carries), `<name> — Visuals` (a
+  deliberately empty frame for a screenshot, short demo or clickthrough, with the
+  `Vision Demo` link as a chip when the ticket has one), then `<name> — <quarter>`
+  (that L1's own roadmap). A single all-pillar roadmap was replaced by these, so
+  each L1's lanes get the whole grid and the slides explaining an initiative sit
+  with the bars scheduling it. An L1 with no dated capability contributes no
+  roadmap slide and warns.
+- **Every L2 on a roadmap bar links its Jira ticket, with no link styling.** The
+  bar label carries the hyperlink, and `u="none"` is set explicitly because
+  pptxgenjs underlines any hyperlink by default. Do not "fix" that to an
+  underline: every bar on the slide is a link, so link styling on all of them
+  reads as decoration rather than as a cue. The label keeps its own colour, which
+  already beats the theme hyperlink colour in both PowerPoint and Slides.
 - **One L1 can own several consecutive lanes.** Each `h2. Capability Group`
   value on an L2 (see
   [`jira_field_map.md`](references/jira_field_map.md#capability-group)) becomes
@@ -573,6 +589,9 @@ Deliver the `slides_url` alongside the local PPTX and PDF, and pass on any
 - `test/test_stage1_extract.py` — asset destination and overwrite-safety tests.
 - `test/test_parse_asks.py`, `test/asks.test.js` — asks parsing, layout, coverage,
   and a rendered fit check; fixtures are real Asks-tab rows and their L3 tickets.
+- `test/l1-blocks.test.js` — the per-L1 Overview / Visuals / roadmap block, the
+  brief-field grid, and the L2 bar hyperlinks (including that they are NOT
+  underlined).
 - `test/capability-groups.test.js` — `h2. Capability Group` parsing and the lane
   split, including the promise that a groupless initiative renders unchanged.
 - `test/customer-zero.test.js` — C0 placement with `show_c0` on and off, the

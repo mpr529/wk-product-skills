@@ -241,8 +241,17 @@ test('rendered: separate layout moves the host L1 off our slides and keeps every
   const overviews = slides.filter((xml) => titleOf(xml).startsWith(`${pillar} — Initiatives`));
   assert.ok(overviews.some((xml) => xml.includes('Also delivering outside our initiatives')), 'overview band present');
   assert.ok(!overviews.some((xml) => xml.includes(`<a:t>${host.name}</a:t>`)), 'no overview card for the host');
-  const roadmap = slides.find((xml) => titleOf(xml) === `${pillar} — ${data.quarter}`);
-  assert.ok(!roadmap.includes(host.name), 'our roadmap has no lane for the host');
+  // Our roadmaps are per-L1 now; every one of them must be free of the host's
+  // lane, so assert over all of them rather than over a single combined slide.
+  const ourRoadmaps = slides.filter(
+    (xml) =>
+      titleOf(xml).endsWith(` — ${data.quarter}`) &&
+      titleOf(xml) !== `${pillar} — ${data.quarter}: our L2s under other initiatives`
+  );
+  assert.ok(ourRoadmaps.length >= 1, titles.join(' | '));
+  ourRoadmaps.forEach((xml) => {
+    assert.ok(!xml.includes(host.name), `roadmap "${titleOf(xml)}" has no lane for the host`);
+  });
   // A long host name is cut to one line in the band, never drawn over our L2s.
   const band = overviews.find((xml) => xml.includes('Also delivering outside our initiatives'));
   const eyebrow = [...band.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((m) => m[1]).find((t) => t.startsWith('PLATFORM RELIABILITY'));

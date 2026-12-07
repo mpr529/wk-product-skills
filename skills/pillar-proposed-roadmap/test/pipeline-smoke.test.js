@@ -28,5 +28,5 @@ test('smoke script generates and groups the expected deck structure', () => {
     assert.doesNotMatch(output, /smoke_generate: OK/, 'skipped and succeeded at once');
     return;
   }
-  assert.match(output, /smoke_generate: OK \(8 slides, 7 groups\)/);
+  assert.match(output, /smoke_generate: OK \(13 slides, 7 groups\)/);
 });
