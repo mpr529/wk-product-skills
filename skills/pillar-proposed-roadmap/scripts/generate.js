@@ -1871,10 +1871,11 @@ function barLabelLink(item) {
   if (!item || !item.url) return {};
   return {
     hyperlink: { url: item.url, tooltip: item.key || item.url },
-    // pptxgenjs emits u="sng" for ANY hyperlink unless `underline` is given, so
-    // this is the one thing that has to be said out loud: u="none" is what keeps
-    // the bar looking exactly as it did. The label's own `color` already beats the
-    // theme hyperlink colour, so only the underline needed overriding.
+    // u="none" here only stops POWERPOINT underlining the run. Google Slides
+    // ignores both this and the run's colour and repaints every linked run in its
+    // theme hyperlink blue, so this alone is not enough: group.js moves the link
+    // off the run and onto the shape, which neither reader styles. Kept so the
+    // intermediate pillar_plan.pptx (before group.js) is not underlined either.
     underline: { style: 'none' },
   };
 }

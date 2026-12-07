@@ -4,6 +4,7 @@ const fs = require('fs');
 const { execFileSync } = require('child_process');
 const path = require('path');
 const os = require('node:os');
+const lib = require('./generate-lib.js');
 
 // Resolve both env paths against the CURRENT working directory, not against the
 // temp working directory the archive commands run in. PQP_OUT / PQP_GROUPED are
@@ -141,6 +142,7 @@ function getXfrm(spXml) {
 }
 
 let totalGroups = 0;
+let totalLinksMoved = 0;
 for (const f of slideFiles) {
   const p = path.join(slidesDir, f);
   let xml = fs.readFileSync(p, 'utf8');
@@ -148,6 +150,22 @@ for (const f of slideFiles) {
   if (!treeM) continue;
   const inner = treeM[2];
   const parts = splitTopLevel(inner);
+
+  // Before grouping: drop each bar label's RUN-level hyperlink, keeping the
+  // shape-level one pptxgenjs writes alongside it. Google Slides repaints a
+  // linked run in its own hyperlink blue and underlines it, ignoring the colour
+  // in the file, which on a coloured bar is unreadable noise. The shape link is
+  // styled by neither reader, so the bar stays clickable and looks unchanged.
+  // See generate-lib.js stripRunLinkFromShape().
+  for (const part of parts) {
+    if (part.type === 'sp') {
+      const stripped = lib.stripRunLinkFromShape(part.xml);
+      if (stripped !== part.xml) {
+        part.xml = stripped;
+        totalLinksMoved++;
+      }
+    }
+  }
 
   // group consecutive <p:sp> parts sharing the same IT_ name
   const out = [];
@@ -229,4 +247,10 @@ execFileSync('zip', ['-r', '-q', '-X', DEST, '.', '-x', '.*'], { cwd: WORK });
 cleanup();
 // Print the RESOLVED absolute path: this is the file to hand to the user, and a
 // relative echo of PQP_GROUPED would be ambiguous about which directory it means.
-console.log('groups created:', totalGroups, '->', DEST);
+console.log(
+  'groups created:',
+  totalGroups,
+  `(${totalLinksMoved} bar labels unstyled, link kept on the shape)`,
+  '->',
+  DEST
+);

@@ -1201,6 +1201,70 @@ function splitPlanInitiative(initiative, fitsItems) {
   return pages;
 }
 
+// ---------- Bar-label links: text run -> shape ----------
+// WHY THIS EXISTS, and why it cannot be done in generate.js.
+//
+// A hyperlink on a TEXT RUN is restyled by the reader, not by us. pptxgenjs
+// writes the run's own colour and `u="none"`, and PowerPoint honours both --
+// but Google Slides, which is where these decks are actually read, discards
+// them on import and repaints every linked run in its theme hyperlink blue with
+// an underline. On a green or blue swimlane bar that is both unreadable and, at
+// one link per bar, pure noise. Checking the .pptx XML does NOT catch this: the
+// file is correct and the renderer overrides it.
+//
+// A hyperlink on the SHAPE carries no text styling in either reader -- and
+// pptxgenjs already writes one: for a linked text box it emits `a:hlinkClick`
+// inside `p:cNvPr` AND inside every run's `a:rPr`. The shape link is all that is
+// needed, so the run-level copy is removed afterwards, in group.js, which
+// already unpacks and repacks the deck. The bar stays clickable; only the run
+// that made Slides repaint it goes away.
+//
+// Only plan-item shapes are touched (`IT_<n>`, the objectName generate.js tags
+// every bar shape with). The deck's other links -- an initiative key, an ask
+// row's ticket, a detail card's chip -- are SUPPOSED to look like links, and
+// they are left exactly as they are.
+const SHAPE_NAME_RE = /<p:cNvPr\b[^>]*\bname="([^"]*)"/;
+// Matches BOTH forms. The shape-level link pptxgenjs writes into p:cNvPr is
+// self-closing, but the run-level one is a PAIRED element: it wraps an
+// `a:extLst` carrying Microsoft's `ahyp:hlinkClr` extension (the "use the text
+// colour, not the hyperlink colour" hint that PowerPoint honours and Google
+// Slides ignores). A self-closing-only pattern silently matches nothing here,
+// which is exactly the bug that let the blue links ship.
+const RUN_LINK_RE = /<a:hlinkClick\b[^>]*?r:id="([^"]+)"[^>]*?(?:\/>|>[\s\S]*?<\/a:hlinkClick>)/g;
+
+// True for the shapes generate.js tags as one plan item.
+function isPlanItemShape(spXml) {
+  const name = SHAPE_NAME_RE.exec(spXml || '');
+  return !!name && /^IT_\d+$/.test(name[1]);
+}
+
+// Strip a plan-item shape's RUN-level hyperlink, keeping the shape-level one.
+//
+// Returns the rewritten XML, unchanged when there is nothing to strip. Refuses
+// to strip when the shape has no `p:cNvPr` link of its own, because then the run
+// is the only thing making the bar clickable and removing it would silently turn
+// the link into plain text. pptxgenjs writes both, so that is a guard against a
+// future change in pptxgenjs rather than a case seen today -- and it is the
+// difference between "the link is unstyled" and "the link is gone".
+function stripRunLinkFromShape(spXml) {
+  const xml = typeof spXml === 'string' ? spXml : '';
+  if (!isPlanItemShape(xml)) return xml;
+  const bodyAt = xml.indexOf('<p:txBody>');
+  if (bodyAt === -1) return xml;
+  const head = xml.slice(0, bodyAt);
+  const body = xml.slice(bodyAt);
+  if (!new RegExp(RUN_LINK_RE.source).test(body)) return xml;
+  // The shape must already carry the link before the run's copy may go.
+  if (!/<p:cNvPr\b[^>]*>[\s\S]*?<a:hlinkClick/.test(head)) return xml;
+
+  let cleanBody = body.replace(RUN_LINK_RE, '');
+  // u="none" was only ever there to stop PowerPoint underlining the linked RUN.
+  // With no run link left it is noise, and it would override a deliberate
+  // underline if one is ever wanted on a bar label.
+  cleanBody = cleanBody.replace(/(<a:(?:rPr|endParaRPr)\b[^>]*?)\su="none"/g, '$1');
+  return head + cleanBody;
+}
+
 // ---------- L1 overview and visuals slides ----------
 // The per-L1 block is three slides: this overview (Vision plus the brief
 // fields), a visuals placeholder, then that L1's own roadmap. parse_jira.py puts
@@ -2085,6 +2149,8 @@ module.exports = {
   planItemGroups,
   splitPlanInitiative,
   planRowLayout,
+  isPlanItemShape,
+  stripRunLinkFromShape,
   L1_BRIEF_FIELDS,
   l1BriefBlocks,
   briefGrid,

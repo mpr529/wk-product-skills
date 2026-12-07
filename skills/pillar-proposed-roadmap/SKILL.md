@@ -426,11 +426,18 @@ All of these are deliberate. Do not "fix" them, and do say so if a reviewer asks
   with the bars scheduling it. An L1 with no dated capability contributes no
   roadmap slide and warns.
 - **Every L2 on a roadmap bar links its Jira ticket, with no link styling.** The
-  bar label carries the hyperlink, and `u="none"` is set explicitly because
-  pptxgenjs underlines any hyperlink by default. Do not "fix" that to an
-  underline: every bar on the slide is a link, so link styling on all of them
-  reads as decoration rather than as a cue. The label keeps its own colour, which
-  already beats the theme hyperlink colour in both PowerPoint and Slides.
+  link lives on the bar SHAPE, not on its text run. pptxgenjs writes both, and
+  `group.js` removes the run-level one (`stripRunLinkFromShape`), because Google
+  Slides repaints any linked RUN in its theme hyperlink blue with an underline,
+  discarding the colour and the `u="none"` in the file. On a green or blue
+  swimlane that is unreadable, and at one link per bar it is pure noise. A link
+  on the shape is styled by neither reader and the bar stays clickable.
+  - **Check this in Google Slides, not in the `.pptx`.** The file was correct
+    while the deck was wrong: the renderer was overriding it. The test asserts on
+    the GROUPED deck for the same reason — the run link only comes off there.
+  - The deck's OTHER links (an initiative key, an ask row's ticket, a detail
+    card's chip) are supposed to look like links and are left alone. Only shapes
+    named `IT_<n>` are touched.
 - **One L1 can own several consecutive lanes.** Each `h2. Capability Group`
   value on an L2 (see
   [`jira_field_map.md`](references/jira_field_map.md#capability-group)) becomes

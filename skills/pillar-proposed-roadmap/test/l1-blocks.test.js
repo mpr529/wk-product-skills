@@ -191,6 +191,34 @@ function render(data) {
   }));
 }
 
+// generate.js then group.js, i.e. the deck as it is actually delivered.
+function renderGrouped2() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pqr-l1g-'));
+  const file = path.join(root, 'data.json');
+  fs.writeFileSync(file, JSON.stringify(fixture()));
+  const out = path.join(root, 'deck.pptx');
+  const grouped = path.join(root, 'grouped.pptx');
+  const env = { ...process.env, PQP_DATA: file, PQP_OUT: out, PQP_ASSETS_DIR: path.join(root, 'assets') };
+  let run = spawnSync('node', [path.join(skillDir, 'scripts', 'generate.js')], { encoding: 'utf8', env });
+  assert.strictEqual(run.status, 0, run.stderr || run.stdout);
+  run = spawnSync('node', [path.join(skillDir, 'scripts', 'group.js')], {
+    encoding: 'utf8',
+    env: { ...env, PQP_GROUPED: grouped },
+  });
+  assert.strictEqual(run.status, 0, run.stderr || run.stdout);
+  const names = spawnSync('unzip', ['-Z1', grouped], { encoding: 'utf8' })
+    .stdout.split('\n')
+    .filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+    .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+  return names.map((name) => ({
+    name,
+    xml: spawnSync('unzip', ['-p', grouped, name], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout,
+    rels: spawnSync('unzip', ['-p', grouped, name.replace('slides/', 'slides/_rels/') + '.rels'], {
+      encoding: 'utf8',
+    }).stdout,
+  }));
+}
+
 const titleOf = (xml) => {
   const m = /<a:t>([^<]*)<\/a:t>/.exec(xml);
   return m ? m[1] : '';
@@ -275,21 +303,79 @@ test('no Vision Demo leaves the placeholder without a chip', { skip: renderSkip(
   assert.ok(!slide.xml.includes('VISION DEMO'), 'no chip when there is no link');
 });
 
+// ---------------------------------------------------------------------------
+// Bar-label links, unstyled. These assert on the GROUPED deck, because that is
+// the file that gets uploaded -- and on the run-level markup, because Google
+// Slides decides a run is a link from the markup, not from its colour.
+// ---------------------------------------------------------------------------
+
+test('stripRunLinkFromShape removes a PAIRED run link, not just a self-closing one', () => {
+  // The run-level a:hlinkClick wraps an a:extLst (Microsoft's hlinkClr hint), so
+  // it is a paired element. A self-closing-only pattern matches nothing and the
+  // blue links ship -- which is exactly what happened.
+  const paired =
+    '<p:sp><p:nvSpPr><p:cNvPr id="23" name="IT_0"><a:hlinkClick r:id="rId1" tooltip="T-1"/></p:cNvPr>' +
+    '<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/><p:txBody><a:p><a:r>' +
+    '<a:rPr lang="en-US" sz="1000" u="none" dirty="0"><a:solidFill><a:srgbClr val="333333"/></a:solidFill>' +
+    '<a:hlinkClick r:id="rId1" tooltip="T-1" history="1"><a:extLst><a:ext uri="{A12FA001}">' +
+    '<ahyp:hlinkClr xmlns:ahyp="http://schemas.microsoft.com/office/drawing" val="tx"/>' +
+    '</a:ext></a:extLst></a:hlinkClick></a:rPr><a:t>Label</a:t></a:r></a:p></p:txBody></p:sp>';
+  const out = lib.stripRunLinkFromShape(paired);
+  const body = out.slice(out.indexOf('<p:txBody>'));
+  assert.ok(!body.includes('hlinkClick'), 'the run link must be gone');
+  assert.ok(!body.includes('hlinkClr'), 'its extension goes with it');
+  assert.ok(!out.includes('u="none"'), 'u="none" was only there for the run link');
+  // The shape keeps the link, so the bar is still clickable.
+  assert.ok(out.slice(0, out.indexOf('<p:txBody>')).includes('<a:hlinkClick r:id="rId1"'));
+  assert.ok(out.includes('<a:t>Label</a:t>'), 'the label text survives');
+  assert.ok(out.includes('srgbClr val="333333"'), 'the label keeps its colour');
+});
+
+test('stripRunLinkFromShape refuses to strip when the SHAPE has no link', () => {
+  // Then the run is the only thing making the bar clickable: stripping it would
+  // turn the link into plain text rather than into an unstyled link.
+  const runOnly =
+    '<p:sp><p:nvSpPr><p:cNvPr id="23" name="IT_0"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/>' +
+    '<p:txBody><a:p><a:r><a:rPr lang="en-US"><a:hlinkClick r:id="rId1"/></a:rPr>' +
+    '<a:t>Label</a:t></a:r></a:p></p:txBody></p:sp>';
+  assert.equal(lib.stripRunLinkFromShape(runOnly), runOnly);
+});
+
+test('stripRunLinkFromShape leaves every shape that is not a plan item alone', () => {
+  // An initiative key, an ask row's ticket and a detail card's chip are SUPPOSED
+  // to look like links.
+  const other =
+    '<p:sp><p:nvSpPr><p:cNvPr id="9" name="Shape 3"><a:hlinkClick r:id="rId1"/></p:cNvPr>' +
+    '<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/><p:txBody><a:p><a:r>' +
+    '<a:rPr lang="en-US"><a:hlinkClick r:id="rId1"/></a:rPr><a:t>TPMO-29</a:t></a:r></a:p></p:txBody></p:sp>';
+  assert.equal(lib.stripRunLinkFromShape(other), other);
+  assert.equal(lib.isPlanItemShape(other), false);
+  assert.equal(lib.isPlanItemShape('<p:cNvPr id="1" name="IT_12"/>'), true);
+  assert.equal(lib.isPlanItemShape('<p:cNvPr id="1" name="IT_12x"/>'), false);
+  assert.equal(lib.isPlanItemShape(''), false);
+});
+
 test('every L2 bar label links its ticket WITHOUT link styling', { skip: renderSkip() }, () => {
-  const slides = render(fixture());
+  // Asserted on the GROUPED deck: that is the file that is uploaded, and the
+  // run-level link only comes off in group.js. Asserting on generate.js's output
+  // is what let the blue links ship.
+  const slides = renderGrouped2();
   const slide = slides.find((s) => titleOf(s.xml) === 'Agent Platform — 2027 Q1');
   assert.ok(
     slide.rels.includes('https://jira.atl.workiva.net/browse/TPMO-11'),
-    'the L2 ticket must be a slide relationship'
+    'the L2 ticket must still be a slide relationship — the bar stays clickable'
   );
-  const linked = [...slide.xml.matchAll(/<a:r>[\s\S]*?<\/a:r>/g)]
+  // The link lives on the SHAPE, which no reader restyles.
+  assert.ok(
+    /<p:cNvPr[^>]*name="IT_\d+"[^>]*>\s*<a:hlinkClick/.test(slide.xml),
+    'the bar shape must carry the link'
+  );
+  // And NOT on any run, which is the only thing Google Slides looks at before
+  // repainting text in its hyperlink blue.
+  const linkedRuns = [...slide.xml.matchAll(/<a:r>[\s\S]*?<\/a:r>/g)]
     .map((m) => m[0])
     .filter((run) => run.includes('hlinkClick'));
-  assert.ok(linked.length >= 1, 'at least the one L2 bar label is linked');
-  const labelRun = linked.find((run) => run.includes('<a:t>Linked capability</a:t>'));
-  assert.ok(labelRun, 'the bar label itself carries the link, not a separate chip');
-  // The whole point of the request: a link, but no link LOOK.
-  assert.ok(!/ u="sng"/.test(labelRun), 'bar label must not be underlined');
-  assert.ok(/ u="none"/.test(labelRun), 'the hyperlink underline must be explicitly suppressed');
-  assert.ok(/srgbClr val="333333"/.test(labelRun), 'the label keeps its own colour');
+  assert.equal(linkedRuns.length, 0, 'no bar label run may carry a hyperlink');
+  assert.ok(slide.xml.includes('<a:t>Linked capability</a:t>'), 'the label text survives');
+  assert.ok(!slide.xml.includes('hlinkClr'), 'the hyperlink-colour extension goes too');
 });

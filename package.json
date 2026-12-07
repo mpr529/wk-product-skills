@@ -1,6 +1,6 @@
 {
     "name": "@workiva/wk-product-skills",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "description": "Workiva product-domain agent skills distributed through the Workiva AI Marketplace.",
     "scripts": {
         "validate:skills": "find . -name 'SKILL.md' -not -path '*/node_modules/*' -exec dirname {} \\; | xargs -I{} pnpm exec skills-ref validate {}"
