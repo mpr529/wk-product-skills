@@ -32,6 +32,7 @@ function toolingAvailable() {
 }
 
 let cached = null;
+let renderedPath = null;
 function renderedSlides() {
   if (cached) return cached;
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pqr-render-'));
@@ -46,6 +47,7 @@ function renderedSlides() {
     },
   });
   assert.strictEqual(run.status, 0, run.stderr || run.stdout);
+  renderedPath = out;
 
   const listed = spawnSync('unzip', ['-Z1', out], { encoding: 'utf8' });
   assert.strictEqual(listed.status, 0, listed.stderr);
@@ -57,7 +59,16 @@ function renderedSlides() {
   cached = names.map((name) => {
     const got = spawnSync('unzip', ['-p', out, name], { encoding: 'utf8', maxBuffer: 1 << 28 });
     assert.strictEqual(got.status, 0, got.stderr);
-    return { name, shapes: parseShapes(got.stdout) };
+    const relPath = name.replace(/^(ppt\/slides\/)(slide\d+\.xml)$/, '$1_rels/$2.rels');
+    const relsGot = spawnSync('unzip', ['-p', out, relPath], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    assert.strictEqual(relsGot.status, 0, relsGot.stderr);
+    const rels = {};
+    for (const m of relsGot.stdout.matchAll(/<Relationship\b([^>]*)\/>/g)) {
+      const id = /Id="([^"]*)"/.exec(m[1]);
+      const target = /Target="([^"]*)"/.exec(m[1]);
+      if (id && target) rels[id[1]] = target[1].replace(/&amp;/g, '&');
+    }
+    return { name, shapes: parseShapes(got.stdout), rels };
   });
   return cached;
 }
@@ -77,6 +88,14 @@ function parseShapes(xml) {
       .map((t) => t[1])
       .join('')
       .replace(/&amp;/g, '&');
+    const cNvPr = /<p:cNvPr\b([^>]*)>([\s\S]*?)<\/p:cNvPr>/.exec(body);
+    const name = cNvPr && /name="([^"]*)"/.exec(cNvPr[1]);
+    const shapeLink = cNvPr && /<a:hlinkClick\b[^>]*r:id="(rId\d+)"/.exec(cNvPr[2]);
+    const tail = cNvPr ? body.slice(cNvPr.index + cNvPr[0].length) : body;
+    const spPr = body.match(/<p:spPr>([\s\S]*?)<\/p:spPr>/);
+    const fill = spPr && spPr[1].match(/<a:solidFill>\s*<a:srgbClr val="([0-9A-Fa-f]{6})"/);
+    const tx = body.match(/<p:txBody>([\s\S]*?)<\/p:txBody>/);
+    const color = tx && tx[1].match(/<a:srgbClr val="([0-9A-Fa-f]{6})"/);
     shapes.push({
       x: off ? Number(off[1]) / EMU_PER_IN : null,
       y: off ? Number(off[2]) / EMU_PER_IN : null,
@@ -84,6 +103,14 @@ function parseShapes(xml) {
       h: ext ? Number(ext[2]) / EMU_PER_IN : null,
       prst: prst ? prst[1] : null,
       text,
+      name: name ? name[1] : '',
+      shapeLink: shapeLink ? shapeLink[1] : null,
+      runLink: /<a:hlinkClick\b/.test(tail),
+      underline: /<a:rPr\b[^>]*\bu="sng"/.test(tail),
+      bold: /<a:rPr\b[^>]*\bb="1"/.test(tail),
+      color: color ? color[1].toUpperCase() : null,
+      fill: fill ? fill[1].toUpperCase() : null,
+      roboto: /typeface="Roboto"/.test(tail),
     });
   }
   return shapes;
@@ -393,6 +420,99 @@ test('the overview slide carries each initiative name, key and Vision', { skip: 
       `${init.key} Vision missing from the overview (expected text starting ${JSON.stringify(opening)})`,
     );
   });
+});
+
+test('plan pill and bar names link to their Jira issue without looking like links', { skip: skipReason }, () => {
+  const data = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+  const slides = renderedSlides();
+  const plan = planSlidesOf(slides);
+  const shapes = plan.flatMap((s) => s.shapes.map((sh) => ({ ...sh, rels: s.rels })));
+
+  data.initiatives.forEach((init) => {
+    const pill = shapes.find((sh) => sh.name === `PILL_${init.key}`);
+    assert.ok(pill, `${init.key} lane name is not a link`);
+    assert.strictEqual(pill.rels[pill.shapeLink], init.url, `${init.key} links somewhere else`);
+    assert.strictEqual(pill.runLink, false, `${init.key} name is a text link, so it will be underlined`);
+    assert.strictEqual(pill.underline, false, `${init.key} name is underlined`);
+    assert.strictEqual(pill.bold, true, `${init.key} name lost its weight`);
+    assert.strictEqual(pill.roboto, true, `${init.key} name lost Roboto`);
+    const chip = shapes.find(
+      (sh) => sh.prst === 'roundRect' && !sh.text && sh.fill && sh.shapeLink && sh.rels[sh.shapeLink] === init.url
+    );
+    assert.ok(chip, `${init.key} lane chip is not a link`);
+    assert.strictEqual(pill.color, lib.textOn(chip.fill), `${init.key} name changed color`);
+    assert.ok(pill.text.startsWith(init.name.slice(0, 12)), `${init.key} pill text is "${pill.text}"`);
+  });
+
+  const esrs = data.initiatives.flatMap((i) => i.capabilities).find((c) => c.key === 'TPMO-675');
+  const bar = shapes.find((sh) => sh.text === esrs.name && /^IT_\d+$/.test(sh.name));
+  assert.ok(bar, 'ESRS Transition Agent bar name is missing');
+  assert.strictEqual(bar.rels[bar.shapeLink], esrs.url);
+  assert.strictEqual(bar.runLink, false);
+  assert.strictEqual(bar.underline, false);
+  assert.strictEqual(bar.bold, false, 'bar names are not bold');
+  assert.strictEqual(bar.roboto, true);
+  const barBody = shapes
+    .filter((sh) => sh.name === bar.name && sh.prst === 'roundRect' && !sh.text && sh.fill)
+    .sort((a, b) => b.w - a.w)[0];
+  assert.ok(barBody, 'ESRS bar body is missing');
+  assert.strictEqual(bar.color, lib.textOn(barBody.fill));
+  // Stripe, divider and badges sit on top of the bar. Each one carries the same
+  // click, or a click there does nothing.
+  const siblings = shapes.filter((sh) => sh.name === bar.name);
+  assert.ok(siblings.length > 1);
+  siblings.forEach((sh) => {
+    assert.strictEqual(sh.rels[sh.shapeLink], esrs.url, `${sh.text || sh.prst} on the bar is not a link`);
+    assert.strictEqual(sh.runLink, false);
+    assert.strictEqual(sh.underline, false);
+  });
+
+  const month = shapes.find((sh) => sh.text === 'Oct');
+  assert.ok(month && !month.shapeLink && !month.runLink, 'month pills are not Jira issues');
+
+  // Keys on the overview and detail slides stay text links. Quieting the pills
+  // must not strip the underline from those.
+  const key = slides
+    .flatMap((s) => s.shapes)
+    .find((sh) => sh.text === 'TPMO-29' && !sh.name.startsWith('PILL_') && !/^IT_\d+$/.test(sh.name));
+  assert.ok(key && key.runLink && key.underline, 'Jira keys should still read as links');
+
+  // group.js is a required step. Child clicks survive, and the group carries
+  // the same target so a consumer that hits the group still opens the issue.
+  const grouped = path.join(path.dirname(renderedPath), 'grouped.pptx');
+  const groupedRun = spawnSync(process.execPath, [path.join(skillDir, 'scripts', 'group.js')], {
+    encoding: 'utf8',
+    env: { ...process.env, PQP_OUT: renderedPath, PQP_GROUPED: grouped },
+  });
+  assert.strictEqual(groupedRun.status, 0, groupedRun.stderr || groupedRun.stdout);
+  const groupedNames = spawnSync('unzip', ['-Z1', grouped], { encoding: 'utf8' })
+    .stdout.split('\n')
+    .filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n));
+  const groupedSlide = groupedNames
+    .map((name) => ({
+      name,
+      xml: spawnSync('unzip', ['-p', grouped, name], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout,
+    }))
+    .find((slide) => {
+      const at = slide.xml.indexOf(esrs.name);
+      if (at === -1) return false;
+      const start = slide.xml.lastIndexOf('<p:grpSp>', at);
+      return start !== -1 && slide.xml.slice(start, slide.xml.indexOf('</p:grpSp>', at)).includes('name="IT_');
+    });
+  assert.ok(groupedSlide, 'grouped deck lost the ESRS bar');
+  const at = groupedSlide.xml.indexOf(esrs.name);
+  const grp = groupedSlide.xml.slice(groupedSlide.xml.lastIndexOf('<p:grpSp>', at), groupedSlide.xml.indexOf('</p:grpSp>', at));
+  const groupLink = grp.match(/<p:cNvPr\b[^>]*name="IT_\d+_group">([\s\S]*?)<\/p:cNvPr>/);
+  assert.ok(groupLink, 'bar group has no click');
+  const relsXml = spawnSync('unzip', ['-p', grouped, groupedSlide.name.replace('ppt/slides/', 'ppt/slides/_rels/') + '.rels'], {
+    encoding: 'utf8',
+  }).stdout;
+  const rid = groupLink[1].match(/\br:id="(rId\d+)"/);
+  const relAt = relsXml.indexOf(`Id="${rid[1]}"`);
+  const relTag = relsXml.slice(relsXml.lastIndexOf('<', relAt), relsXml.indexOf('>', relAt));
+  const target = relTag.match(/\bTarget="([^"]*)"/);
+  assert.strictEqual(target[1].replace(/&amp;/g, '&'), esrs.url);
+  assert.match(grp, /<p:cNvPr\b[^>]*name="IT_\d+"><a:hlinkClick\b/);
 });
 
 test('the overview slide sits before the plan slide', { skip: skipReason }, () => {

@@ -132,6 +132,42 @@ function getName(spXml) {
   const m = spXml.match(/<p:cNvPr[^>]*\bname="([^"]*)"/);
   return m ? m[1] : null;
 }
+
+// The click on the shape itself (inside cNvPr), not a text-run link.
+function shapeClick(spXml) {
+  const start = spXml.indexOf('<p:cNvPr');
+  const end = spXml.indexOf('</p:cNvPr>');
+  if (start === -1 || end === -1 || end < start) return null;
+  const head = spXml.slice(start, end);
+  const selfClosing = head.match(/<a:hlinkClick\b[^>]*\/>/);
+  if (selfClosing) return selfClosing[0];
+  const paired = head.match(/<a:hlinkClick\b[^>]*>[\s\S]*?<\/a:hlinkClick>/);
+  return paired ? paired[0] : null;
+}
+
+function clickTarget(relsXml, clickXml) {
+  const idMatch = clickXml.match(/\br:id="(rId\d+)"/);
+  if (!idMatch || !relsXml) return null;
+  const idAt = relsXml.indexOf(`Id="${idMatch[1]}"`);
+  if (idAt === -1) return null;
+  const tagStart = relsXml.lastIndexOf('<', idAt);
+  const tagEnd = relsXml.indexOf('>', idAt);
+  if (tagStart === -1 || tagEnd === -1) return null;
+  const target = relsXml.slice(tagStart, tagEnd).match(/\bTarget="([^"]*)"/);
+  return target ? target[1].replace(/&amp;/g, '&') : null;
+}
+
+// One click for the group, or '' when the bar's shapes do not agree. PowerPoint
+// follows a child shape's link. The delivered deck is the group, and a consumer
+// that hits the group never sees the child, so the group carries the same click.
+function groupClick(run, relsXml) {
+  const clicks = run.map((r) => shapeClick(r.xml)).filter(Boolean);
+  if (!clicks.length) return '';
+  const targets = clicks.map((click) => clickTarget(relsXml, click));
+  if (targets.every((target) => target && target === targets[0])) return clicks[0];
+  if (clicks.every((click) => click === clicks[0])) return clicks[0];
+  return '';
+}
 // extract xfrm off/ext (EMU) from a shape
 function getXfrm(spXml) {
   const off = spXml.match(/<a:off x="(-?\d+)" y="(-?\d+)"\/>/);
@@ -144,6 +180,8 @@ let totalGroups = 0;
 for (const f of slideFiles) {
   const p = path.join(slidesDir, f);
   let xml = fs.readFileSync(p, 'utf8');
+  const relPath = path.join(slidesDir, '_rels', `${f}.rels`);
+  const relsXml = fs.existsSync(relPath) ? fs.readFileSync(relPath, 'utf8') : '';
   const treeM = xml.match(/(<p:spTree>)([\s\S]*)(<\/p:spTree>)/);
   if (!treeM) continue;
   const inner = treeM[2];
@@ -189,8 +227,12 @@ for (const f of slideFiles) {
               gcx = maxX - minX,
               gcy = maxY - minY;
             const gid = ++idSeq;
+            const click = groupClick(run, relsXml);
+            const cNvPr = click
+              ? `<p:cNvPr id="${gid}" name="${nm}_group">${click}</p:cNvPr>`
+              : `<p:cNvPr id="${gid}" name="${nm}_group"/>`;
             const grp =
-              `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${gid}" name="${nm}_group"/>` +
+              `<p:grpSp><p:nvGrpSpPr>${cNvPr}` +
               `<p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>` +
               `<p:grpSpPr><a:xfrm>` +
               `<a:off x="${gx}" y="${gy}"/><a:ext cx="${gcx}" cy="${gcy}"/>` +
