@@ -57,7 +57,16 @@ function renderedSlides() {
   cached = names.map((name) => {
     const got = spawnSync('unzip', ['-p', out, name], { encoding: 'utf8', maxBuffer: 1 << 28 });
     assert.strictEqual(got.status, 0, got.stderr);
-    return { name, shapes: parseShapes(got.stdout) };
+    const relPath = name.replace(/^(ppt\/slides\/)(slide\d+\.xml)$/, '$1_rels/$2.rels');
+    const relsGot = spawnSync('unzip', ['-p', out, relPath], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    assert.strictEqual(relsGot.status, 0, relsGot.stderr);
+    const rels = {};
+    for (const m of relsGot.stdout.matchAll(/<Relationship\b([^>]*)\/>/g)) {
+      const id = /Id="([^"]*)"/.exec(m[1]);
+      const target = /Target="([^"]*)"/.exec(m[1]);
+      if (id && target) rels[id[1]] = target[1].replace(/&amp;/g, '&');
+    }
+    return { name, shapes: parseShapes(got.stdout), rels };
   });
   return cached;
 }
@@ -77,6 +86,11 @@ function parseShapes(xml) {
       .map((t) => t[1])
       .join('')
       .replace(/&amp;/g, '&');
+    const cNvPr = /<p:cNvPr\b([^>]*)>([\s\S]*?)<\/p:cNvPr>/.exec(body);
+    const name = cNvPr && /name="([^"]*)"/.exec(cNvPr[1]);
+    const shapeLink = cNvPr && /<a:hlinkClick\b[^>]*r:id="(rId\d+)"/.exec(cNvPr[2]);
+    const tail = cNvPr ? body.slice(cNvPr.index + cNvPr[0].length) : body;
+    const color = /<a:srgbClr val="([0-9A-Fa-f]{6})"/.exec(tail);
     shapes.push({
       x: off ? Number(off[1]) / EMU_PER_IN : null,
       y: off ? Number(off[2]) / EMU_PER_IN : null,
@@ -84,6 +98,13 @@ function parseShapes(xml) {
       h: ext ? Number(ext[2]) / EMU_PER_IN : null,
       prst: prst ? prst[1] : null,
       text,
+      name: name ? name[1] : '',
+      shapeLink: shapeLink ? shapeLink[1] : null,
+      runLink: /<a:hlinkClick\b/.test(tail),
+      underline: /<a:rPr\b[^>]*\bu="sng"/.test(tail),
+      bold: /<a:rPr\b[^>]*\bb="1"/.test(tail),
+      color: color ? color[1].toUpperCase() : null,
+      roboto: /typeface="Roboto"/.test(tail),
     });
   }
   return shapes;
@@ -393,6 +414,48 @@ test('the overview slide carries each initiative name, key and Vision', { skip: 
       `${init.key} Vision missing from the overview (expected text starting ${JSON.stringify(opening)})`,
     );
   });
+});
+
+test('plan pill and bar names link to their Jira issue without looking like links', { skip: skipReason }, () => {
+  const data = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+  const slides = renderedSlides();
+  const plan = planSlidesOf(slides);
+  const shapes = plan.flatMap((s) => s.shapes.map((sh) => ({ ...sh, rels: s.rels })));
+  const dark = new Set(['0074E8', '8C4CBD', '333333', '232323', '0E0E0E', 'A33B32']);
+  const palette = ['66CC66', '0074E8', 'FBAD17', '8C4CBD'];
+
+  data.initiatives.forEach((init) => {
+    const pill = shapes.find((sh) => sh.name === `PILL_${init.key}`);
+    assert.ok(pill, `${init.key} lane name is not a link`);
+    assert.strictEqual(pill.rels[pill.shapeLink], init.url, `${init.key} links somewhere else`);
+    assert.strictEqual(pill.runLink, false, `${init.key} name is a text link, so it will be underlined`);
+    assert.strictEqual(pill.underline, false, `${init.key} name is underlined`);
+    assert.strictEqual(pill.bold, true, `${init.key} name lost its weight`);
+    assert.strictEqual(pill.roboto, true, `${init.key} name lost Roboto`);
+    const bg = palette[(init.color ?? 0) % palette.length];
+    assert.strictEqual(pill.color, dark.has(bg) ? 'FFFFFF' : '333333', `${init.key} name changed color`);
+    assert.ok(pill.text.startsWith(init.name.slice(0, 12)), `${init.key} pill text is "${pill.text}"`);
+  });
+
+  const esrs = data.initiatives.flatMap((i) => i.capabilities).find((c) => c.key === 'TPMO-675');
+  const bar = shapes.find((sh) => sh.text === esrs.name && /^IT_\d+$/.test(sh.name));
+  assert.ok(bar, 'ESRS Transition Agent bar name is missing');
+  assert.strictEqual(bar.rels[bar.shapeLink], esrs.url);
+  assert.strictEqual(bar.runLink, false);
+  assert.strictEqual(bar.underline, false);
+  assert.strictEqual(bar.bold, false, 'bar names are not bold');
+  assert.strictEqual(bar.color, '333333');
+  assert.strictEqual(bar.roboto, true);
+
+  const month = shapes.find((sh) => sh.text === 'Oct');
+  assert.ok(month && !month.shapeLink && !month.runLink, 'month pills are not Jira issues');
+
+  // Keys on the overview and detail slides stay text links. Quieting the pills
+  // must not strip the underline from those.
+  const key = slides
+    .flatMap((s) => s.shapes)
+    .find((sh) => sh.text === 'TPMO-29' && !sh.name.startsWith('PILL_') && !/^IT_\d+$/.test(sh.name));
+  assert.ok(key && key.runLink && key.underline, 'Jira keys should still read as links');
 });
 
 test('the overview slide sits before the plan slide', { skip: skipReason }, () => {

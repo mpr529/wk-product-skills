@@ -348,7 +348,8 @@ date with `show_c0`), `Prior` when every
 date it has is before the quarter. Undated capabilities are also listed on the
 **Dates not set** slide. Every EAP/GA badge ON A BAR
 is the same size, while the legend key is deliberately larger;
-link chips appear wherever `pillar_data.json` has a link; the coverage slide's
+link chips appear wherever `pillar_data.json` has a link; lane names and bar
+names link to their Jira issues and keep the pill's type and color; the coverage slide's
 exclusion counts match the parse report. **Capabilities with no plan bar** stays
 empty, because those capabilities now have a spanning bar.
 
@@ -371,6 +372,11 @@ coverage ask blocks match the `parse_asks.py` report.
 
 All of these are deliberate. Do not "fix" them, and do say so if a reviewer asks.
 
+- **Lane names and bar names are links, and they do not look like links.** Each
+  name opens its Jira issue. The click is on the shape, not the text run, so the
+  name keeps its face, weight, and color — no underline, no link blue. Google
+  Slides recolours text links (the Jira keys and the Brief / Demo / Prototype
+  chips) and leaves these alone. Do not "fix" the names by underlining them.
 - **GA only when EAP and GA share a month column.** When a capability's EAP and
   GA fall in the same column, the plan draws a single `GA` badge and no `EAP`
   badge — two badges in one cell would overlap, and GA is the date stakeholders
@@ -470,10 +476,11 @@ to its owner unless the destination folder is already shared.
 
 QA on the Slides copy: if the Google Slides MCP is available, read the plan slide
 and one detail slide with `read_slide_page_thumbnail` and check them against the
-Step 5 renders. Expect one difference: Google Slides draws hyperlinks — the Jira
-keys and the Brief / Demo / Prototype chips — in its own blue, underlined, rather
-than the grey the PPTX sets. That is Slides' link styling, not a conversion
-fault. Anything else that moved is worth reporting.
+Step 5 renders. Expect one difference: Google Slides draws text hyperlinks — the
+Jira keys and the Brief / Demo / Prototype chips — in its own blue, underlined,
+rather than the grey the PPTX sets. That is Slides' link styling, not a conversion
+fault. Lane names and bar names are shape links, so they keep their color there
+too. Anything else that moved is worth reporting.
 
 Deliver the `slides_url` alongside the local PPTX and PDF, and pass on any
 `NOTICE` lines rclone printed — see

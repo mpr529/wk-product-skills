@@ -30,7 +30,9 @@ into a presentable deck is manual. This skill reads Jira and produces the deck.
    every date precedes the quarter draws one bar across every column, badged
    `Prior`. Neither spanning bar claims a month or creates a `Later` column.
    Both keep their detail cards. Spills onto a `(cont.)` plan slide when the
-   swimlanes cannot all fit at a legible bar height.
+   swimlanes cannot all fit at a legible bar height. The name on each lane pill
+   and the name on each bar link to that Jira issue. The link is on the shape,
+   so the name keeps its face, weight, and color.
 4. One detail slide per Initiative (spilling to `(cont.)`): the Initiative's
    Vision — its single narrative — then capability cards, each showing its
    single narrative (Scope), C0/EAP/Beta/GA dates, and Brief / Demo / Prototype
@@ -230,7 +232,8 @@ they are only shown where they signal risk, on the coverage slide.
 | `import_slides.js` exits 5, `not converted to Google Slides` | Drive stored the `.pptx` as a plain file | Delete that file in Drive and re-run. Check the remote is a `drive` remote with no `import_formats` override |
 | `import_slides.js` exits 5, `holds 2 files named ...` | The folder has two files with the same title, e.g. one uploaded by hand | Remove or rename the extra file in Drive and re-run |
 | Drive shows two `Pillar Plans` folders | Under `drive.file`, rclone cannot see a folder the user made by hand, so it creates its own | Use rclone's folder, or set `PQP_SLIDES_FOLDER` to a different name |
-| Jira keys and link chips are blue and underlined in Google Slides | Google Slides applies its own hyperlink styling on conversion | Expected; the PPTX keeps its grey links. No fix needed |
+| Jira keys and link chips are blue and underlined in Google Slides | Google Slides applies its own hyperlink styling to text links on conversion | Expected for keys and Brief / Demo / Prototype chips; the PPTX keeps its grey links. Lane and bar names are shape links and keep their color. No fix needed |
+| A lane or bar name is blue or underlined | The Jira click was left on the text run | The click belongs on the shape (`PILL_` for a lane, `IT_` for a bar). `quietPillLinkRuns` drops the run link and the underline it adds |
 | `parse_asks.py` exits 3, `no row names '…'` | The Pillar is spelled differently in the asks list (e.g. `Data Foundation` vs `Data Foundations`), or it has no asks at all | Show the user the printed names and ask which is theirs, then record it in `pillar_config.md`. If none is theirs, continue without the asks section and say so |
 | `parse_asks.py` exits 2, `missing column(s)` | The Asks tab's header row changed or was not in the first five rows of the range read | Re-read the whole tab; if a header was renamed, update `COLUMNS` in `parse_asks.py` |
 | The asks section is missing from the deck | No Committed / In Discussion inbound asks, or Step 2b was skipped | Check the `parse_asks.py` report; unplanned asks are on the coverage slide |

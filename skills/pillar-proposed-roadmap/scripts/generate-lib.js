@@ -232,7 +232,13 @@ let ROW_SEQ = 0;
 // layout/row index when rendering the slide.
 function planItemsFor(capability, columns, bounds, opts = {}) {
   const { c0, eap, ga } = renderableMilestoneDates(capability, bounds, opts);
-  const base = { label: capability.name, status: capability.status, key: capability.key };
+  const base = {
+    label: capability.name,
+    status: capability.status,
+    key: capability.key,
+    // The bar name links here. Absent on hand-written data, so the name stays plain.
+    url: capability.url || null,
+  };
   const colOf = (date) => columns.indexOf(bucketOf(date, bounds));
 
   const milestones = [];
@@ -1547,6 +1553,14 @@ function askColumns(inbound, bounds) {
 // need-by among them. With no need-by it spans every column badged TBD; with every
 // need-by before the quarter it spans badged Late (and is listed at risk).
 // A bar is Committed when any of its asks is. Lanes and bars keep first-seen order.
+// Same host parse_jira.py stamps on initiative and capability urls. The asks
+// sheet only gives the lane's L1 and the bar's L2 as keys.
+const JIRA_BROWSE = 'https://jira.atl.workiva.net/browse/';
+function jiraBrowseUrl(key) {
+  if (!key || !/^[A-Z][A-Z0-9]+-\d+$/.test(String(key))) return null;
+  return JIRA_BROWSE + key;
+}
+
 function askLanes(inbound, columns, bounds) {
   const lanes = new Map();
   (inbound || []).filter(isPlannedAsk).forEach((ask) => {
@@ -1554,6 +1568,8 @@ function askLanes(inbound, columns, bounds) {
     if (!lanes.has(laneKey)) {
       lanes.set(laneKey, {
         name: ask.l1_name || ask.l1_key || ask.asking_pillar || NO_L1,
+        key: jiraBrowseUrl(ask.l1_key) ? ask.l1_key : null,
+        url: jiraBrowseUrl(ask.l1_key),
         pillar: ask.asking_pillar,
         l2s: new Map(),
       });
@@ -1565,6 +1581,8 @@ function askLanes(inbound, columns, bounds) {
   });
   return [...lanes.values()].map((lane) => ({
     name: lane.name,
+    key: lane.key,
+    url: lane.url,
     pillar: lane.pillar,
     eyebrow: lane.pillar,
     items: [...lane.l2s.values()].map((l2) => {
@@ -1575,6 +1593,10 @@ function askLanes(inbound, columns, bounds) {
       const tickets = askTicketCount(l2.asks);
       const needBy = l2.asks.map((a) => a.need_by).filter(Boolean).sort().pop();
       const bucket = needBy ? bucketOf(needBy, bounds) : 'undated';
+      const ticket = {
+        key: jiraBrowseUrl(l2.key) ? l2.key : null,
+        url: jiraBrowseUrl(l2.key),
+      };
       if (bucket === 'undated' || bucket === 'earlier') {
         // A spanning bar has one chip and two things to say. No L3 behind a
         // planned ask is the bigger gap, so it takes the chip and the date problem
@@ -1586,6 +1608,8 @@ function askLanes(inbound, columns, bounds) {
         return {
           label: `${label} · ${suffix}`,
           status,
+          key: ticket.key,
+          url: ticket.url,
           spanAll: true,
           deliveryMonth: 0,
           milestones: [{ month: 0, kind }],
@@ -1595,6 +1619,8 @@ function askLanes(inbound, columns, bounds) {
       return {
         label,
         status,
+        key: ticket.key,
+        url: ticket.url,
         deliveryMonth: column,
         milestones: [{ month: column, kind: tickets ? `${tickets} L3` : NO_L3_KIND }],
       };
@@ -1795,6 +1821,28 @@ function askCoverageBlocks(asks, bounds) {
   ];
 }
 
+// Lane pills (`PILL_<key>`) and plan bars (`IT_<n>`) carry their Jira link on
+// the shape. pptxgenjs also writes it on the text run, and a run link is what
+// adds the underline (and what Google Slides recolours). Drop the run link and
+// that underline. Leave every other link — Jira keys, Brief / Demo / Prototype —
+// alone: those are meant to read as links.
+function quietPillLinkRuns(xml) {
+  if (!xml) return xml;
+  return xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, (sp) => {
+    const named = /<p:cNvPr\b[^>]*\bname="([^"]*)"/.exec(sp);
+    if (!named || !(named[1].startsWith('PILL_') || /^IT_\d+$/.test(named[1]))) return sp;
+    const cnvEnd = sp.indexOf('</p:cNvPr>');
+    if (cnvEnd === -1) return sp;
+    const head = sp.slice(0, cnvEnd);
+    let tail = sp.slice(cnvEnd);
+    if (!/<a:hlinkClick\b/.test(tail)) return sp;
+    tail = tail.replace(/ u="sng"/g, '');
+    tail = tail.replace(/<a:hlinkClick\b[^]*?<\/a:hlinkClick>/g, '');
+    tail = tail.replace(/<a:hlinkClick\b[^>]*\/>/g, '');
+    return head + tail;
+  });
+}
+
 module.exports = {
   askTicketCount,
   NO_L3_KIND,
@@ -1913,4 +1961,5 @@ module.exports = {
   milestoneLine,
   stripXmlForbidden,
   stripXmlForbiddenDeep,
+  quietPillLinkRuns,
 };

@@ -1,5 +1,7 @@
 const path = require('node:path');
 const fs = require('node:fs');
+const os = require('node:os');
+const { execFileSync } = require('node:child_process');
 const lib = require('./generate-lib.js');
 
 let pptxgen;
@@ -85,6 +87,14 @@ function milestoneBadgeColor(kind) {
 function textOn(bg) {
   const dark = ['0074E8', '8C4CBD', '333333', '232323', '0E0E0E', 'A33B32'];
   return dark.includes(bg.replace('#', '')) ? 'FFFFFF' : '333333';
+}
+
+// A text-run hyperlink is what pptxgenjs underlines and what Google Slides
+// recolours. Pill and bar names have to keep the face and color they already
+// have, so the link goes on the shape and quietPillLinksInPptx strips the run.
+function ticketLink(ticket) {
+  if (!ticket || !ticket.url) return {};
+  return { hyperlink: { url: ticket.url, tooltip: ticket.key || ticket.url } };
 }
 
 const LOGO_H = 0.42;
@@ -515,6 +525,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
       fill: { color: initColor },
       line: { color: initColor },
       rectRadius: 0.08,
+      ...ticketLink(init),
     });
     const nameW = labelW - 0.28;
     // An eyebrow is a short, upper-case line above the name: on the asks slide it
@@ -565,6 +576,9 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
       valign: 'middle',
       margin: 0,
       wrap: true,
+      // PILL_ marks this run for quietPillLinkRuns: the click stays, the
+      // underline and the link color do not.
+      ...(init.url ? { objectName: `PILL_${init.key || ri}`, ...ticketLink(init) } : {}),
     });
 
     // Row track background
@@ -618,6 +632,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
         fill: { color: initColor },
         line: { color: initColor },
         rectRadius: 0.06,
+        ...ticketLink(it),
       });
 
       // Left status stripe
@@ -727,6 +742,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
           align: 'left',
           valign: 'top',
           wrap: true,
+          ...ticketLink(it),
         });
       } else {
         // Single (or no) badge inline at the left, label to its right, vertically centered
@@ -776,6 +792,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
           align: 'left',
           valign: 'middle',
           wrap: true,
+          ...ticketLink(it),
         });
       }
     });
@@ -1581,9 +1598,12 @@ buildCover(deck, {
 // across every column. No in-quarter date is badged TBD. Dates that all fall
 // before the quarter are badged Prior, which is not a month claim.
 function itemsForCapability(capability, columns, bounds) {
+  const ticket = { key: capability.key, url: capability.url || null };
   const dated = lib.planItemsFor(capability, columns, bounds, PLAN_OPTS).map((item) => ({
     label: item.label,
     status: item.status,
+    key: item.key,
+    url: item.url || null,
     row: item.row,
     deliveryMonth: item.column,
     milestones: item.milestones.map((m) => ({ month: m.column, kind: m.kind })),
@@ -1593,6 +1613,7 @@ function itemsForCapability(capability, columns, bounds) {
   if (reason === lib.noDateReason(PLAN_OPTS)) {
     return [
       {
+        ...ticket,
         label: capability.name,
         status: capability.status,
         spanAll: true,
@@ -1604,6 +1625,7 @@ function itemsForCapability(capability, columns, bounds) {
   if (reason) {
     return [
       {
+        ...ticket,
         label: capability.name,
         status: capability.status,
         spanAll: true,
@@ -1883,6 +1905,8 @@ buildPlan(deck, {
   legend: ROADMAP_LEGEND,
   initiatives: SPLIT.owned.map((init) => ({
     name: init.name,
+    key: init.key,
+    url: init.url,
     color: init.color,
     items: init.capabilities.flatMap((capability) =>
       itemsForCapability(capability, columns, bounds)
@@ -1900,6 +1924,8 @@ if (SPLIT.hosts.length) {
     legend: ROADMAP_LEGEND,
     initiatives: SPLIT.hosts.map((init) => ({
       name: init.name,
+      key: init.key,
+      url: init.url,
       eyebrow: init.key,
       color: init.color,
       items: init.capabilities.flatMap((capability) => itemsForCapability(capability, hostColumns, bounds)),
@@ -1937,4 +1963,35 @@ buildCoverage(deck, {
   noBar: [],
 });
 
-deck.writeFile({ fileName: OUT_PATH }).then(() => console.log('done:', OUT_PATH));
+// pptxgenjs writes the Jira click on the text run as well as the shape, and the
+// run is what gets the underline. Strip those runs after the file exists; the
+// shape click, the face, and the color stay.
+function quietPillLinksInPptx(file) {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'pqp-links-'));
+  const repacked = `${file}.quiet`;
+  try {
+    execFileSync('unzip', ['-o', '-q', file], { cwd: work });
+    const slidesDir = path.join(work, 'ppt/slides');
+    for (const name of fs.readdirSync(slidesDir)) {
+      if (!/^slide\d+\.xml$/.test(name)) continue;
+      const slidePath = path.join(slidesDir, name);
+      const xml = fs.readFileSync(slidePath, 'utf8');
+      const next = lib.quietPillLinkRuns(xml);
+      if (next !== xml) fs.writeFileSync(slidePath, next);
+    }
+    fs.rmSync(repacked, { force: true });
+    execFileSync('zip', ['-r', '-q', '-X', repacked, '.', '-x', '.*'], { cwd: work });
+    fs.renameSync(repacked, file);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+    fs.rmSync(repacked, { force: true });
+  }
+}
+
+deck.writeFile({ fileName: OUT_PATH }).then(() => {
+  quietPillLinksInPptx(OUT_PATH);
+  console.log('done:', OUT_PATH);
+}).catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
