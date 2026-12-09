@@ -4,6 +4,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
 const path = require('node:path');
 
 const lib = require(path.join(__dirname, '..', 'scripts', 'generate-lib.js'));
@@ -81,6 +82,22 @@ test('ask lanes link the lane to the asking L1 and the bar to the asking L2', ()
   assert.strictEqual(lanes[0].items[0].url, 'https://jira.atl.workiva.net/browse/TPMO-94');
 });
 
+test('ask lanes accept a hand-edited Jira key', () => {
+  const rows = [ask({ l1_key: ' tpmo-1422 ', l2_key: 'some_proj-7' })];
+  const lanes = lib.askLanes(rows, lib.askColumns(rows, BOUNDS), BOUNDS);
+  assert.strictEqual(lanes[0].key, 'TPMO-1422');
+  assert.strictEqual(lanes[0].url, 'https://jira.atl.workiva.net/browse/TPMO-1422');
+  assert.strictEqual(lanes[0].items[0].key, 'SOME_PROJ-7');
+  assert.strictEqual(lanes[0].items[0].url, 'https://jira.atl.workiva.net/browse/SOME_PROJ-7');
+});
+
+test('the asks browse host matches parse_jira.py', () => {
+  const py = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'parse_jira.py'), 'utf8');
+  const base = py.match(/^BROWSE_BASE = "([^"]+)"/m);
+  assert.ok(base, 'BROWSE_BASE missing from parse_jira.py');
+  assert.strictEqual(lib.JIRA_BROWSE, base[1]);
+});
+
 test('ask lanes do not invent a link when the sheet has no Jira key', () => {
   const rows = [ask({ l1_key: null, l2_key: null }), ask({ l1_key: 'not a key', l2_key: 'TPMO-94, TPMO-95' })];
   const lanes = lib.askLanes(rows, lib.askColumns(rows, BOUNDS), BOUNDS);
@@ -98,7 +115,21 @@ const PILL = `<p:sp><p:nvSpPr><p:cNvPr id="4" name="PILL_TPMO-29"><a:hlinkClick 
 
 const BAR = PILL.replace('name="PILL_TPMO-29"', 'name="IT_12"').replace('Cost is $&amp; more', 'ESRS Transition Agent');
 
-const KEY_LINK = `<p:sp><p:nvSpPr><p:cNvPr id="8" name="Text 5"><a:hlinkClick r:id="rId9" tooltip="TPMO-29"/></p:cNvPr><p:cNvSpPr/><p:nvPr></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:rPr lang="en-US" sz="1100" u="sng" dirty="0"><a:solidFill><a:srgbClr val="C4E2FF"/></a:solidFill><a:hlinkClick r:id="rId9" tooltip="TPMO-29"/></a:hlinkClick></a:rPr><a:t>TPMO-29</a:t></a:r></a:p></p:txBody></p:sp>`;
+// A Jira key is the same markup as a pill, with a different name and color.
+// Building it from PILL keeps the paired hlinkClick pptxgenjs writes for a
+// colored run, instead of a self-closing tag plus a stray close tag.
+const KEY_LINK = PILL.replace('name="PILL_TPMO-29"', 'name="Text 5"').replace(/val="333333"/g, 'val="C4E2FF"');
+
+// An uncolored (self-closing) run link before a colored (paired) one. A lazy
+// match from the first hlinkClick to the later close tag would delete "before".
+const MIXED =
+  '<p:sp><p:nvSpPr><p:cNvPr id="4" name="PILL_TPMO-29"><a:hlinkClick r:id="rId3" tooltip="TPMO-29"/></p:cNvPr>' +
+  '<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:txBody><a:p><a:r><a:rPr lang="en-US" u="sng">' +
+  '<a:hlinkClick r:id="rId3" tooltip="TPMO-29"/></a:rPr><a:t>before</a:t></a:r><a:r>' +
+  '<a:rPr lang="en-US" u="sng"><a:solidFill><a:srgbClr val="333333"/></a:solidFill>' +
+  '<a:hlinkClick r:id="rId3" tooltip="TPMO-29"><a:extLst><a:ext uri="{A12FA001-AC4F-418D-AE19-62706E023703}">' +
+  '<ahyp:hlinkClr val="tx"/></a:ext></a:extLst></a:hlinkClick></a:rPr><a:t>after</a:t></a:r>' +
+  '</a:p></p:txBody></p:sp>';
 
 test('pill and bar names keep their type and color, and the link stays on the shape', () => {
   const xml = lib.quietPillLinkRuns(`<p:spTree>${PILL}${BAR}${KEY_LINK}</p:spTree>`);
@@ -120,6 +151,15 @@ test('pill and bar names keep their type and color, and the link stays on the sh
   assert.match(bar, /<a:t>ESRS Transition Agent<\/a:t>/);
 
   assert.ok(xml.endsWith(`${KEY_LINK}</p:spTree>`), 'Jira keys elsewhere stay underlined text links');
+});
+
+test('a self-closing run link before a paired one does not eat the label', () => {
+  const xml = lib.quietPillLinkRuns(MIXED);
+  assert.match(xml, /<a:t>before<\/a:t>/);
+  assert.match(xml, /<a:t>after<\/a:t>/);
+  assert.match(xml, /<a:srgbClr val="333333"/);
+  assert.equal(xml.match(/<a:hlinkClick/g).length, 1);
+  assert.doesNotMatch(xml, /u="sng"/);
 });
 
 test('quieting pill links is idempotent', () => {

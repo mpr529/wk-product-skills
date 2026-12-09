@@ -371,6 +371,12 @@ test('rendered: asks slides paginate and every shape stays on the slide', { skip
 
   assert.ok(askSlides.some((xml) => titleOf(xml) === 'Cross-pillar dependencies (cont.)'), 'dependencies spill onto (cont.)');
   assert.ok(askSlides.some((xml) => /supporting other pillars/.test(titleOf(xml))), 'asks plan slide present');
+  const planXml = askSlides.find((xml) => /supporting other pillars/.test(titleOf(xml)));
+  const eyeAt = planXml.indexOf('name="PILL_EYE_');
+  assert.ok(eyeAt !== -1, 'ask lane eyebrow opens the asking L1');
+  const eye = planXml.slice(eyeAt, planXml.indexOf('</p:sp>', eyeAt));
+  assert.equal((eye.match(/<a:hlinkClick/g) || []).length, 1, 'eyebrow click stayed on the text run');
+  assert.doesNotMatch(eye, /u="sng"/);
   askSlides.forEach((xml) => {
     const shapes = [...xml.matchAll(/<a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/g)];
     assert.ok(shapes.length > 10, `expected shapes on "${titleOf(xml)}", parsed ${shapes.length}`);

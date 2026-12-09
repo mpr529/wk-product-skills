@@ -314,6 +314,13 @@ function statusStripe(status) {
   return STATUS_STRIPE[status] || '6B7280';
 }
 
+// Dark fills take white type. Everything else stays 333333. Shared with the
+// render test so a palette change is not re-implemented beside the assertion.
+const TEXT_ON_DARK = ['0074E8', '8C4CBD', '333333', '232323', '0E0E0E', 'A33B32'];
+function textOn(bg) {
+  return TEXT_ON_DARK.includes(String(bg || '').replace('#', '')) ? 'FFFFFF' : '333333';
+}
+
 function statusLabel(status) {
   return STATUS_LABEL[status] || status || '';
 }
@@ -1553,12 +1560,15 @@ function askColumns(inbound, bounds) {
 // need-by among them. With no need-by it spans every column badged TBD; with every
 // need-by before the quarter it spans badged Late (and is listed at risk).
 // A bar is Committed when any of its asks is. Lanes and bars keep first-seen order.
-// Same host parse_jira.py stamps on initiative and capability urls. The asks
-// sheet only gives the lane's L1 and the bar's L2 as keys.
+// Asks rows only carry keys. This host is the same string parse_jira.py stores
+// as BROWSE_BASE; plan-pill-links.test.js fails if the two drift. The sheet is
+// hand-edited, so a key is trimmed and uppercased before the test, and a
+// project key may contain an underscore (Jira allows it).
 const JIRA_BROWSE = 'https://jira.atl.workiva.net/browse/';
-function jiraBrowseUrl(key) {
-  if (!key || !/^[A-Z][A-Z0-9]+-\d+$/.test(String(key))) return null;
-  return JIRA_BROWSE + key;
+function jiraIssueKey(key) {
+  const normalized = String(key ?? '').trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]+-\d+$/.test(normalized)) return null;
+  return normalized;
 }
 
 function askLanes(inbound, columns, bounds) {
@@ -1566,10 +1576,11 @@ function askLanes(inbound, columns, bounds) {
   (inbound || []).filter(isPlannedAsk).forEach((ask) => {
     const laneKey = `${ask.asking_pillar}|${ask.l1_key || ask.l1_name}`;
     if (!lanes.has(laneKey)) {
+      const l1 = jiraIssueKey(ask.l1_key);
       lanes.set(laneKey, {
         name: ask.l1_name || ask.l1_key || ask.asking_pillar || NO_L1,
-        key: jiraBrowseUrl(ask.l1_key) ? ask.l1_key : null,
-        url: jiraBrowseUrl(ask.l1_key),
+        key: l1,
+        url: l1 ? JIRA_BROWSE + l1 : null,
         pillar: ask.asking_pillar,
         l2s: new Map(),
       });
@@ -1593,10 +1604,8 @@ function askLanes(inbound, columns, bounds) {
       const tickets = askTicketCount(l2.asks);
       const needBy = l2.asks.map((a) => a.need_by).filter(Boolean).sort().pop();
       const bucket = needBy ? bucketOf(needBy, bounds) : 'undated';
-      const ticket = {
-        key: jiraBrowseUrl(l2.key) ? l2.key : null,
-        url: jiraBrowseUrl(l2.key),
-      };
+      const issue = jiraIssueKey(l2.key);
+      const ticket = { key: issue, url: issue ? JIRA_BROWSE + issue : null };
       if (bucket === 'undated' || bucket === 'earlier') {
         // A spanning bar has one chip and two things to say. No L3 behind a
         // planned ask is the bigger gap, so it takes the chip and the date problem
@@ -1829,7 +1838,8 @@ function askCoverageBlocks(asks, bounds) {
 function quietPillLinkRuns(xml) {
   if (!xml) return xml;
   return xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, (sp) => {
-    const named = /<p:cNvPr\b[^>]*\bname="([^"]*)"/.exec(sp);
+    // .match, not .exec: the skill scanner treats `exec(` as a child process.
+    const named = sp.match(/<p:cNvPr\b[^>]*\bname="([^"]*)"/);
     if (!named || !(named[1].startsWith('PILL_') || /^IT_\d+$/.test(named[1]))) return sp;
     const cnvEnd = sp.indexOf('</p:cNvPr>');
     if (cnvEnd === -1) return sp;
@@ -1837,8 +1847,12 @@ function quietPillLinkRuns(xml) {
     let tail = sp.slice(cnvEnd);
     if (!/<a:hlinkClick\b/.test(tail)) return sp;
     tail = tail.replace(/ u="sng"/g, '');
-    tail = tail.replace(/<a:hlinkClick\b[^]*?<\/a:hlinkClick>/g, '');
+    // Self-closing first. A lazy match from the first `<a:hlinkClick` to the
+    // next `</a:hlinkClick>` would swallow the text between an uncolored run
+    // and a later colored one. The paired match then refuses to cross another
+    // hlinkClick, so a leftover self-closing tag cannot eat the label.
     tail = tail.replace(/<a:hlinkClick\b[^>]*\/>/g, '');
+    tail = tail.replace(/<a:hlinkClick\b(?:(?!<a:hlinkClick\b)[^])*?<\/a:hlinkClick>/g, '');
     return head + tail;
   });
 }
@@ -1961,5 +1975,7 @@ module.exports = {
   milestoneLine,
   stripXmlForbidden,
   stripXmlForbiddenDeep,
+  textOn,
+  JIRA_BROWSE,
   quietPillLinkRuns,
 };

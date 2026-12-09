@@ -374,8 +374,9 @@ All of these are deliberate. Do not "fix" them, and do say so if a reviewer asks
 
 - **Lane names and bar names are links, and they do not look like links.** Each
   name opens its Jira issue. The click is on the shape, not the text run, so the
-  name keeps its face, weight, and color — no underline, no link blue. Google
-  Slides recolours text links (the Jira keys and the Brief / Demo / Prototype
+  name keeps its face, weight, and color — no underline, no link blue. Grouping
+  copies that click onto the bar's group, so the stripe and badges open it too.
+  Google Slides recolours text links (the Jira keys and the Brief / Demo / Prototype
   chips) and leaves these alone. Do not "fix" the names by underlining them.
 - **GA only when EAP and GA share a month column.** When a capability's EAP and
   GA fall in the same column, the plan draws a single `GA` badge and no `EAP`

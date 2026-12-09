@@ -85,8 +85,7 @@ function milestoneBadgeColor(kind) {
 }
 
 function textOn(bg) {
-  const dark = ['0074E8', '8C4CBD', '333333', '232323', '0E0E0E', 'A33B32'];
-  return dark.includes(bg.replace('#', '')) ? 'FFFFFF' : '333333';
+  return lib.textOn(bg);
 }
 
 // A text-run hyperlink is what pptxgenjs underlines and what Google Slides
@@ -549,6 +548,9 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
         valign: 'top',
         margin: 0,
         wrap: false,
+        // PILL_EYE_ is part of the lane chip. The click is the L1, and the
+        // prefix keeps quietPillLinkRuns from underlining the pillar name.
+        ...(init.url ? { objectName: `PILL_EYE_${init.key || ri}`, ...ticketLink(init) } : {}),
       });
     }
     const nameH = Math.max(0.2, rowH - 0.08 - eyebrowH);
@@ -646,6 +648,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
         fill: { color: stripe },
         line: { color: stripe },
         rectRadius: 0.06,
+        ...ticketLink(it),
       });
       slide.addShape(pres.ShapeType.rect, {
         x: bx + stripeW / 2,
@@ -655,6 +658,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
         objectName: gid,
         fill: { color: stripe },
         line: { color: stripe },
+        ...ticketLink(it),
       });
       // thin dark divider separating the stripe from the bar fill (extra contrast)
       slide.addShape(pres.ShapeType.rect, {
@@ -665,6 +669,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
         objectName: gid,
         fill: { color: C.darkMatter },
         line: { color: C.darkMatter },
+        ...ticketLink(it),
       });
 
       const hasBadge = milestones.length > 0;
@@ -710,6 +715,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
             fill: { color: badgeColor },
             line: { color: badgeColor },
             rectRadius: 0.04,
+            ...ticketLink(it),
           });
           slide.addText(ms.kind, {
             x: bxCur - 0.08,
@@ -724,6 +730,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
             align: 'center',
             valign: 'middle',
             wrap: false,
+            ...ticketLink(it),
           });
           bxCur += bW + 0.06;
         });
@@ -761,6 +768,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
             fill: { color: badgeColor },
             line: { color: badgeColor },
             rectRadius: 0.04,
+            ...ticketLink(it),
           });
           slide.addText(ms.kind, {
             x: mbx - 0.08,
@@ -775,6 +783,7 @@ function renderPlanSlide(pres, { title, months, g, page, indexOffset = 0, legend
             align: 'center',
             valign: 'middle',
             wrap: false,
+            ...ticketLink(it),
           });
           labelX = mbx + bW + 0.1;
         }
