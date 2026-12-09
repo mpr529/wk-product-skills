@@ -1838,7 +1838,6 @@ function askCoverageBlocks(asks, bounds) {
 function quietPillLinkRuns(xml) {
   if (!xml) return xml;
   return xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, (sp) => {
-    // .match, not .exec: the skill scanner treats `exec(` as a child process.
     const named = sp.match(/<p:cNvPr\b[^>]*\bname="([^"]*)"/);
     if (!named || !(named[1].startsWith('PILL_') || /^IT_\d+$/.test(named[1]))) return sp;
     const cnvEnd = sp.indexOf('</p:cNvPr>');
