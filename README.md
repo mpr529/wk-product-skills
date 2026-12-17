@@ -24,6 +24,10 @@ Each skill is a structured document that gives an AI the context, frameworks, te
 | [amplitude-analysis](skills/amplitude-analysis/SKILL.md) | *(Draft)* Interpret Amplitude results and dashboards against an existing `ANALYTICS-PLAN.md` |
 | [pillar-proposed-roadmap](skills/pillar-proposed-roadmap/SKILL.md) | Build the proposed quarterly roadmap deck for one Pillar from live Jira TPMO data — month-column plan swimlaned by Initiative, a detail slide per Initiative, and a coverage slide |
 | [pillar-final-roadmap](skills/pillar-final-roadmap/SKILL.md) | Build the dated final roadmap for leadership after the quarterly plan review — L1/L2 milestones on exact dates, GTM Solutions, cross-pillar asks, and what changed since the plan |
+| [ai-risk-assessment](skills/ai-risk-assessment/SKILL.md) | *(Draft)* Assess an AI feature against the Shared AI Risk Rubric, screen for EU AI Act triggers, and produce a Risk Rubric Summary |
+| [ai-legal-infosec](skills/ai-legal-infosec/SKILL.md) | *(Draft)* Check what to share with Legal and InfoSec early, draft outreach notes, and record answers and threat-modeling rules |
+| [ai-testing-plan](skills/ai-testing-plan/SKILL.md) | *(Draft)* Plan risk-tiered AI testing, record results against PM-set thresholds, write the after-launch plan and Results Summary, and log post-launch proof and alerts |
+| [ai-log-fields](skills/ai-log-fields/SKILL.md) | *(Draft)* Record AI feature and team IDs, validate against `ml-agent-service`, list human-in-the-loop attribution steps, and walk through the AI Activity Audit Trail ID test |
 | [sync-skills-to-user](.cursor/skills/sync-skills-to-user/SKILL.md) *(meta)* | One-command install: copy **all** skills to `~/.cursor/skills` and `~/.claude/skills` for Cursor **and** Claude Code (see How to use) |
 
 ---

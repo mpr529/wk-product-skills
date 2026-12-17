@@ -77,6 +77,17 @@ plugins:
     skills:
       - skills/ai-quality
 
+  # ai-governance:
+  #   name: AI governance
+  #   description: Assess AI feature risk, run early Legal and InfoSec checks, plan and record AI testing, and verify required AI log fields.
+  #
+  #   skills:
+  #     # Draft — uncomment when reviewed and ready for the Marketplace
+  #     - skills/ai-risk-assessment
+  #     - skills/ai-legal-infosec
+  #     - skills/ai-testing-plan
+  #     - skills/ai-log-fields
+
   product-operations:
     name: Product operations
     description: Manage product workflow, project context, Jira structure, status, and progression through the PDLC.
