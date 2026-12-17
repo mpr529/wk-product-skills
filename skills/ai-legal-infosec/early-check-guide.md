@@ -1,5 +1,7 @@
 # What to tell Legal and InfoSec early
 
+Source: the wiki page [Earlier Legal and InfoSec Reviews](https://wiki.atl.workiva.net/spaces/DMA/pages/553818788/Earlier+Legal+and+InfoSec+Reviews) (page `553818788`). When that page changes, change this file too.
+
 A two-minute list for PMs building an AI feature.
 
 It's much easier to change a plan than a finished feature. So before building starts, read the two lists below. If a line fits your feature, say so early. You don't need to know the answer. You only need to point it out.
