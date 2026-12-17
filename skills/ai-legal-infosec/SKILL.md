@@ -85,7 +85,8 @@ Every AI governance skill writes its own section in one shared file, so the next
 and nobody types the same thing twice. The same rules apply in all four skills (in standalone / plugin
 mode, or PDLC mode with no project open yet, present the section in chat and ask once whether to save
 as a **Markdown file (`.md`) or Google Doc**, checking for Google Docs MCP tools if Google Doc is
-chosen and falling back to `.md` if unavailable, using the same title and 5 sections in both formats):
+chosen and falling back to `.md` if unavailable, using the same governance title and section order in
+both formats and writing only the section you worked on — never adding empty headings for other sections):
 
 - **Where (PDLC mode):** `projects/<slug>/artifacts/ai-governance.md` in repo mode. In drive mode, a Google Doc
   called `<project name>: AI Governance` in `drive_folder`. Create it if it doesn't exist.
@@ -232,7 +233,8 @@ then complete Step 6 (PDLC only).
 **Non-PDLC session (standalone / plugin), or PDLC mode with no project open yet:** present the
 section in chat and ask once: **save as a Markdown file (`.md`) or a Google Doc?** If the user
 chooses Google Doc, check whether Google Docs MCP tools are available; if not, say so and fall back
-to `.md`. Use the same title and 5 sections in both formats (no `state.yaml`, no git commands).
+to `.md`. Use the same governance title and section order in both formats, writing only the section
+you worked on (never add empty headings for other sections; no `state.yaml`, no git commands).
 
 ## Step 5. Orient
 

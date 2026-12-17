@@ -461,10 +461,12 @@ what's shared. Then complete Step 12 (PDLC only).
 
 **Non-PDLC session (standalone / plugin), or PDLC mode with no project open yet:**
 
-Present the updated `## Testing record` and the Results Summary in chat and ask once: **save as a
-Markdown file (`.md`) or a Google Doc?** If the user chooses Google Doc, check whether Google Docs
-MCP tools are available; if not, say so and fall back to `.md`. Use the same title and 5 sections in
-both formats (skip Step 12 — no `state.yaml`, no git commands).
+Present the updated `## Testing record` and the Results Summary in chat and ask once: **save as
+Markdown files (`.md`) or Google Docs?** If the user chooses Google Docs, check whether Google Docs
+MCP tools are available; if not, say so and fall back to `.md`. Use the governance file title and
+section order for `## Testing record` (writing only the section you worked on), and save the
+Results Summary as its own separate document using [results-summary-template.md](results-summary-template.md)
+(skip Step 12 — no `state.yaml`, no git commands).
 
 ## Step 10. Orient
 

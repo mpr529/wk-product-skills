@@ -160,11 +160,12 @@ Skip project/entity resolution. Ask the user if they already have an AI Governan
 
 ## Step 1. Gather context
 
-**PDLC session:** load `projects/<slug>/state.yaml`, then read these, skipping any that don't exist.
+**PDLC session:** load `projects/<slug>/state.yaml`.
 
 **Non-PDLC session (standalone / plugin):** ask the user for the feature context (or any Product
-Brief / Technical Plan they want to share) and which repository to check, then read what's
-available:
+Brief / Technical Plan they want to share) and which repository to check.
+
+In both modes, read these (skipping any that don't exist):
 
 1. **Product Brief** (final, else the early draft): what the AI does, what it changes, and
    every point where a person approves, answers, or applies what the AI drafted.
