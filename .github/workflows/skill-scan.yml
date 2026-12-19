@@ -20,7 +20,7 @@ jobs:
     runs-on: small-al2023
     timeout-minutes: 10
     steps:
-      - uses: Workiva/gha-setup-credentials/python@v3.0.5
+      - uses: Workiva/gha-setup-credentials/python@v3.0.10
         with:
           package-manager: pip
       - uses: actions/checkout@v7
@@ -30,7 +30,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.14"
+          python-version: "3.15"
 
       - name: Install dependencies
         run: pip install pyyaml
